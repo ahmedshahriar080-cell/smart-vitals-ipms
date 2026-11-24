@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block title %}Admin · Smart Vitals{% endblock %}
+{% block body %}<h1>Audit log</h1><p class="muted">Who looked at or changed what (most recent 200 entries).</p>
+<table><tr><th>Time</th><th>User</th><th>Action</th><th>Patient</th><th>Detail</th></tr>
+{% for e in log %}<tr><td>{{ e.at[:19].replace('T',' ') }}</td><td>{{ e.username or '–' }}</td><td>{{ e.action }}</td><td>{{ e.patient_id or '' }}</td><td>{{ e.detail or '' }}</td></tr>{% endfor %}</table>{% endblock %}

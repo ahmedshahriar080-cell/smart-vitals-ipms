@@ -1,0 +1,114 @@
+{
+  "chosen": "gradient boosting",
+  "results": {
+    "baseline (always Normal)": {
+      "argmax": {
+        "accuracy": 0.8576514466546112,
+        "balanced accuracy": 0.3333333333333333,
+        "F1 (macro)": 0.30779058802056397,
+        "precision: Normal": 0.8576514466546112,
+        "recall: Normal": 1.0,
+        "precision: Warning": 0.0,
+        "recall: Warning": 0.0,
+        "precision: Critical": 0.0,
+        "recall: Critical": 0.0,
+        "false alarms per 100 Normal": 0.0,
+        "Critical missed": 1173,
+        "Critical readings": 1173
+      }
+    },
+    "logistic regression": {
+      "argmax": {
+        "accuracy": 0.7895569620253164,
+        "balanced accuracy": 0.6984201414648985,
+        "F1 (macro)": 0.6065459198466401,
+        "precision: Normal": 0.9794092025025738,
+        "recall: Normal": 0.8148514199117085,
+        "precision: Warning": 0.22358516866462225,
+        "recall: Warning": 0.5958395245170877,
+        "precision: Critical": 0.5418353576248313,
+        "recall: Critical": 0.6845694799658995,
+        "false alarms per 100 Normal": 1.627462607893523,
+        "Critical missed": 370,
+        "Critical readings": 1173
+      },
+      "tuned": {
+        "accuracy": 0.7219710669077758,
+        "balanced accuracy": 0.5810637864928044,
+        "F1 (macro)": 0.41705370844443923,
+        "precision: Normal": 0.9884343906794796,
+        "recall: Normal": 0.7658298741516769,
+        "precision: Warning": 0.10782241014799154,
+        "recall: Warning": 0.03789004457652303,
+        "precision: Critical": 0.20168374816983894,
+        "recall: Critical": 0.9394714407502132,
+        "false alarms per 100 Normal": 20.70237859919615,
+        "Critical missed": 71,
+        "Critical readings": 1173,
+        "threshold": 0.13
+      }
+    },
+    "random forest": {
+      "argmax": {
+        "accuracy": 0.9473327305605787,
+        "balanced accuracy": 0.8964594527762731,
+        "F1 (macro)": 0.8572473567207325,
+        "precision: Normal": 0.9935299325750868,
+        "recall: Normal": 0.9611912762733082,
+        "precision: Warning": 0.6296900489396411,
+        "recall: Warning": 0.8603268945022289,
+        "precision: Critical": 0.8671209540034072,
+        "recall: Critical": 0.8678601875532822,
+        "false alarms per 100 Normal": 0.38874612901100347,
+        "Critical missed": 155,
+        "Critical readings": 1173
+      },
+      "tuned": {
+        "accuracy": 0.9388562386980108,
+        "balanced accuracy": 0.8770706096889861,
+        "F1 (macro)": 0.8219695843312912,
+        "precision: Normal": 0.9937765011626316,
+        "recall: Normal": 0.9574355933320156,
+        "precision: Warning": 0.6350613915416098,
+        "recall: Warning": 0.6916790490341753,
+        "precision: Critical": 0.7164179104477612,
+        "recall: Critical": 0.9820971867007673,
+        "false alarms per 100 Normal": 0.8697371021941095,
+        "Critical missed": 21,
+        "Critical readings": 1173,
+        "threshold": 0.21
+      }
+    },
+    "gradient boosting": {
+      "argmax": {
+        "accuracy": 0.9586912296564195,
+        "balanced accuracy": 0.9139141150001991,
+        "F1 (macro)": 0.8803864750394146,
+        "precision: Normal": 0.9963481436396835,
+        "recall: Normal": 0.9707452065625618,
+        "precision: Warning": 0.693371757925072,
+        "recall: Warning": 0.8937592867756315,
+        "precision: Critical": 0.8764906303236797,
+        "recall: Critical": 0.8772378516624041,
+        "false alarms per 100 Normal": 0.35580154180668117,
+        "Critical missed": 144,
+        "Critical readings": 1173
+      },
+      "tuned": {
+        "accuracy": 0.9484629294755877,
+        "balanced accuracy": 0.8840930981943189,
+        "F1 (macro)": 0.8378258455651446,
+        "precision: Normal": 0.9966741328989344,
+        "recall: Normal": 0.9675166370165382,
+        "precision: Warning": 0.6983321247280638,
+        "recall: Warning": 0.7154531946508172,
+        "precision: Critical": 0.7178030303030303,
+        "recall: Critical": 0.969309462915601,
+        "false alarms per 100 Normal": 0.7445476708176847,
+        "Critical missed": 36,
+        "Critical readings": 1173,
+        "threshold": 0.05
+      }
+    }
+  }
+}

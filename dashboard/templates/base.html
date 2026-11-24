@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Smart Vitals{% endblock %}</title>
+{% block refresh %}{% endblock %}
+<style>
+ :root{--navy:#1f3a5f;--bg:#f4f6f9;--line:#d8dee6}
+ *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:#1c2430}
+ header{background:var(--navy);color:#fff;padding:12px 24px;display:flex;align-items:center;gap:24px}
+ header a{color:#fff;text-decoration:none;font-weight:500} header .brand{font-weight:700;font-size:18px;margin-right:12px}
+ header form{margin-left:auto;display:flex;gap:12px;align-items:center} header button{background:transparent;border:1px solid #fff;color:#fff;border-radius:6px;padding:4px 12px;cursor:pointer}
+ main{max-width:1180px;margin:20px auto;padding:0 20px}
+ h1{font-size:22px;margin:0 0 14px} h2{font-size:16px;margin:22px 0 8px}
+ .cards{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+ .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 18px;min-width:130px}
+ .card b{font-size:26px;display:block} .card span{color:#5b6670;font-size:13px}
+ table{border-collapse:collapse;width:100%;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14px}
+ th,td{padding:8px 10px;border-bottom:1px solid #edf0f4;text-align:left;vertical-align:top} th{background:#eef2f7;font-weight:600;font-size:13px}
+ .badge{display:inline-block;color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600}
+ .flash{padding:10px 14px;border-radius:8px;margin-bottom:12px} .flash.ok{background:#e3f4ea;border:1px solid #9bd0b0} .flash.error{background:#fde8e7;border:1px solid #f0a8a5}
+ .panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+ img.chart{width:100%;max-width:1050px;border:1px solid var(--line);border-radius:10px;background:#fff}
+ input[type=text],input[type=password],input[type=number]{padding:6px 8px;border:1px solid #b9c2cd;border-radius:6px;width:100%}
+ button.btn{background:var(--navy);color:#fff;border:0;border-radius:6px;padding:7px 14px;cursor:pointer} button.small{padding:3px 10px;font-size:12px}
+ .muted{color:#5b6670;font-size:13px} .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px} .vital{background:#f7f9fb;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+ .vital b{font-size:20px;display:block} a{color:#1d5fa8}
+</style></head><body>
+<header><span class="brand">Smart Vitals</span>
+{% if user %}<a href="{{ url_for('home') }}">Patients</a>{% if role != 'patient' %}<a href="{{ url_for('alerts') }}">Alerts</a>{% endif %}{% if role == 'admin' %}<a href="{{ url_for('admin') }}">Admin</a>{% endif %}
+<form method="post" action="{{ url_for('logout') }}"><span>{{ user }} ({{ role }})</span><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit">Log out</button></form>{% endif %}</header>
+<main>{% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}{% endwith %}
+{% block body %}{% endblock %}
+<p class="muted" style="margin-top:28px">Prototype for teaching. Simulated data only. Not a medical device: the clinician decides.</p></main></body></html>

@@ -1,0 +1,45 @@
+{
+  "name": "gradient boosting",
+  "labels": [
+    "Critical",
+    "Normal",
+    "Warning"
+  ],
+  "features": [
+    "heart_rate",
+    "spo2",
+    "systolic_bp",
+    "diastolic_bp",
+    "temperature",
+    "glucose",
+    "risk_level",
+    "diabetic",
+    "hr_mean5",
+    "spo2_min5",
+    "sbp_mean5",
+    "temp_mean5",
+    "spo2_delta",
+    "hr_delta"
+  ],
+  "critical_threshold": 0.05,
+  "trained": "2026-11-11",
+  "sklearn_version": "1.9.1",
+  "train_patients": 120,
+  "test_patients": 30,
+  "target_recall_critical": 0.9,
+  "test_scores": {
+    "accuracy": 0.9484629294755877,
+    "balanced accuracy": 0.8840930981943189,
+    "F1 (macro)": 0.8378258455651446,
+    "precision: Normal": 0.9966741328989344,
+    "recall: Normal": 0.9675166370165382,
+    "precision: Warning": 0.6983321247280638,
+    "recall: Warning": 0.7154531946508172,
+    "precision: Critical": 0.7178030303030303,
+    "recall: Critical": 0.969309462915601,
+    "false alarms per 100 Normal": 0.7445476708176847,
+    "Critical missed": 36,
+    "Critical readings": 1173,
+    "threshold": 0.05
+  }
+}

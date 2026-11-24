@@ -1,0 +1,10 @@
+__pycache__/
+.ipynb_checkpoints/
+.pytest_cache/
+.venv/
+venv/
+.env
+data/private/
+*.log
+models/first_model.joblib
+*.db

@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Alerts · Smart Vitals{% endblock %}
+{% block refresh %}<meta http-equiv="refresh" content="{{ refresh }}">{% endblock %}
+{% block body %}<h1>Alerts</h1>
+<table><tr><th>Raised</th><th>Patient</th><th>Vitals and why</th><th>Status</th><th></th></tr>
+{% for a in alerts %}<tr><td>{{ a.created_at[:19].replace('T',' ') }}</td><td><a href="{{ url_for('patient', pid=a.patient_id) }}">{{ a.patient_id }}</a></td>
+<td>{% for k,v in a.vitals.items() %}{{ NAMES[k] }} {{ '%g' % v }} {{ UNITS[k] }}{% if not loop.last %} · {% endif %}{% endfor %}<br><span class="muted">{{ a.reasons|join(' · ') }}</span></td>
+<td>{% if a.acknowledged_at %}acknowledged{% elif a.escalated_at %}<b style="color:{{ colour['Critical'] }}">escalated</b>{% else %}<b style="color:{{ colour['Critical'] }}">open</b>{% endif %}</td>
+<td>{% if not a.acknowledged_at %}<form method="post" action="{{ url_for('ack', alert_id=a.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ url_for('alerts') }}"><button class="btn small">Acknowledge</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5">No alerts.</td></tr>{% endfor %}</table>
+<p class="muted">One alert per episode. An alert nobody acknowledges is escalated to the admins after the escalation time.</p>{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block title %}{{ pid }} · Smart Vitals{% endblock %}
+{% block body %}<h1>Patient {{ pid }} <span class="muted">· {{ {1:'Low',2:'Medium',3:'High'}.get(info.risk_level,'') }} risk{% if info.diabetic %} · diabetes{% endif %}{% if info.conditions %} · {{ info.conditions }}{% endif %}</span></h1>
+{% if last %}<div class="grid">{% for v in VITALS %}<div class="vital"><span class="muted">{{ NAMES[v] }}</span><b>{{ '%g' % last[v] if last[v] is not none else '–' }}</b><span class="muted">{{ UNITS[v] }}</span></div>{% endfor %}</div>
+<p>Latest status: <span class="badge" style="background:{{ colour[last.status] }}">{{ last.status }}</span> <span class="muted">at {{ last.measured_at[:19].replace('T',' ') }}{% if last.p_critical is not none %} · model confidence for Critical {{ '%.0f' % (last.p_critical*100) }}%{% endif %}</span></p>{% endif %}
+<h2>Trends (last {{ hours }} hours)</h2>
+<p class="muted">Show: {% for h in ['1','6','12'] %}<a href="?hours={{ h }}">{{ h }} h</a> {% endfor %}</p>
+<img class="chart" src="{{ url_for('chart', pid=pid, hours=hours) }}" alt="Trend charts of each vital sign for patient {{ pid }}">
+<h2>Alerts</h2>
+<table><tr><th>Raised</th><th>Vitals and why</th><th>Status</th><th></th></tr>
+{% for a in alerts %}<tr><td>{{ a.created_at[:19].replace('T',' ') }}<br><span class="muted">measured {{ a.measured_at[11:19] }}</span></td>
+<td>{% for k,v in a.vitals.items() %}{{ NAMES[k] }} {{ '%g' % v }} {{ UNITS[k] }}{% if not loop.last %} · {% endif %}{% endfor %}<br><span class="muted">{{ a.reasons|join(' · ') }}</span></td>
+<td>{% if a.acknowledged_at %}acknowledged{% elif a.escalated_at %}<b style="color:{{ colour['Critical'] }}">escalated</b>{% else %}<b style="color:{{ colour['Critical'] }}">open</b>{% endif %}</td>
+<td>{% if not a.acknowledged_at and role != 'patient' %}<form method="post" action="{{ url_for('ack', alert_id=a.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ url_for('patient', pid=pid) }}"><button class="btn small">Acknowledge</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="4">No alerts for this patient.</td></tr>{% endfor %}</table>
+<h2>Sensor problems handled (latest)</h2>
+<table><tr><th>Measured</th><th>What happened</th><th>Status given</th></tr>
+{% for r in flagged %}<tr><td>{{ r.measured_at[11:19] }}</td><td>{{ r.flags|join(', ') }}</td><td>{{ r.status }}</td></tr>{% else %}<tr><td colspan="3">None in this period.</td></tr>{% endfor %}</table>
+{% if role != 'patient' %}<h2>Alert limits for {{ pid }} only</h2>
+<form method="post" action="{{ url_for('thresholds', pid=pid) }}" class="panel"><input type="hidden" name="csrf" value="{{ csrf }}">
+<p class="muted">Beyond a critical limit the reading is Critical (and raises an alert); beyond a warning limit it is at least Warning. Leave blank to use the model alone. Order: critical low &lt; warning low &lt; warning high &lt; critical high.</p>
+<table><tr><th>Vital</th><th>Critical below</th><th>Warning below</th><th>Warning above</th><th>Critical above</th></tr>
+{% for v in VITALS %}{% if v != 'glucose' or info.diabetic %}<tr><td>{{ NAMES[v] }} ({{ UNITS[v] }})</td>
+{% for k in ['crit_low','warn_low','warn_high','crit_high'] %}<td><input type="number" step="any" name="{{ v }}.{{ k }}" value="{{ limits.get(v, {}).get(k) if limits.get(v, {}).get(k) is not none else '' }}"></td>{% endfor %}</tr>{% endif %}{% endfor %}</table>
+<p><button class="btn" type="submit">Save limits</button></p></form>{% endif %}{% endblock %}

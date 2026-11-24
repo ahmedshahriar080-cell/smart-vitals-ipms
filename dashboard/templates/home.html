@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block title %}Patients · Smart Vitals{% endblock %}
+{% block refresh %}<meta http-equiv="refresh" content="{{ refresh }}">{% endblock %}
+{% block body %}<h1>{{ 'My patients' if role == 'clinician' else 'Patients' }}</h1>
+<div class="cards">
+ <div class="card"><b style="color:{{ colour['Critical'] }}">{{ counts['Critical'] }}</b><span>Critical now</span></div>
+ <div class="card"><b style="color:{{ colour['Warning'] }}">{{ counts['Warning'] }}</b><span>Warning now</span></div>
+ <div class="card"><b style="color:{{ colour['Normal'] }}">{{ counts['Normal'] }}</b><span>Normal</span></div>
+ <div class="card"><b style="color:{{ colour['NoData'] }}">{{ counts['Offline'] }}</b><span>Sensor offline</span></div></div>
+<table><tr><th>Patient</th><th>Risk</th><th>Conditions</th><th>Latest status</th><th>Last reading</th><th>Sensor</th><th>Open alerts</th></tr>
+{% for p in patients %}<tr><td><a href="{{ url_for('patient', pid=p.id) }}">{{ p.id }}</a></td>
+<td>{{ {1:'Low',2:'Medium',3:'High'}[p.risk_level] }}</td><td>{{ p.conditions or '–' }}</td>
+<td>{% if p.last_status %}<span class="badge" style="background:{{ colour[p.last_status] }}">{{ p.last_status }}</span>{% else %}–{% endif %}</td>
+<td>{{ (p.last_measured_at or '–')[:19].replace('T',' ') }}</td>
+<td>{% if p.sensor_offline %}<span class="badge" style="background:{{ colour['NoData'] }}">offline</span>{% else %}online{% endif %}</td>
+<td>{% if p.open_alerts %}<b style="color:{{ colour['Critical'] }}">{{ p.open_alerts }}</b>{% else %}0{% endif %}</td></tr>
+{% else %}<tr><td colspan="7">No patients are assigned to you.</td></tr>{% endfor %}</table>
+<p class="muted">Page refreshes every {{ refresh }} seconds. Sorted with the most urgent first.</p>{% endblock %}

@@ -1,0 +1,447 @@
+"""The Smart Vitals API (cloud side). Run: gunicorn "app.api:create_app()"  or  python -m app.api
+
+  POST /ingest                      device feed: one reading per message (needs X-Device-Key)      R2, R9
+  POST /auth/login                  username + password -> token                                   R5
+  GET  /patients                    the patients this user may see, with latest status             R5, R8
+  GET  /patients/<id>/readings      history of readings, in time order                             R6
+  GET  /patients/<id>/alerts        history of alerts                                              R6
+  GET  /alerts                      alerts for my patients (and escalates overdue ones)            R4
+  POST /alerts/<id>/ack             clinician acknowledges an alert                                R4
+  GET/PUT /patients/<id>/thresholds per-patient alert limits                                       R10
+  GET  /admin/audit, POST /admin/purge   audit log and data retention (admin only)                 R5, R7
+"""
+import json
+import math
+import os
+from datetime import datetime, timedelta, timezone
+from functools import wraps
+from pathlib import Path
+
+from flask import Flask, current_app, g, jsonify, request
+
+from svitals.alerts import AlertPolicy, update_alert_state
+from svitals.cleaning import DELAY_LIMIT_S, clean_vitals, delay_seconds, is_frozen, is_usable, parse_time
+from svitals.explain import reasons
+from svitals.features import row_features
+from svitals.model_io import classify, load_model
+from svitals.vitals import PLAUSIBLE, VITALS
+
+from . import db as database
+from .security import (LOCKOUT_MINUTES, can_view, make_token, read_token, same_secret, too_many_failed_logins,
+                       verify_password)
+
+ROOT = Path(__file__).resolve().parents[1]
+LATE_ALERT_LIMIT_S = 15 * 60       # a Critical reading that arrives out of order can still raise an alert if under 15 minutes old
+
+
+def create_app(config=None):
+    app = Flask(__name__)
+    app.config.update(
+        DATABASE_PATH=os.environ.get("DATABASE_PATH", str(ROOT / "data" / "smartvitals.db")),
+        SECRET_KEY=os.environ.get("SECRET_KEY", ""), DEVICE_KEY=os.environ.get("DEVICE_KEY", ""),
+        MODEL_PATH=os.environ.get("MODEL_PATH", str(ROOT / "models" / "model.joblib")),
+        TOKEN_MINUTES=int(os.environ.get("TOKEN_MINUTES", "60")), ESCALATE_MINUTES=int(os.environ.get("ESCALATE_MINUTES", "5")),
+        OFFLINE_MINUTES=int(os.environ.get("OFFLINE_MINUTES", "5")), ALERT_CONFIRM_N=int(os.environ.get("ALERT_CONFIRM_N", "2")),
+        NOW=lambda: datetime.now(timezone.utc))
+    app.config.update(config or {})
+    if not app.config["SECRET_KEY"] or not app.config["DEVICE_KEY"]:
+        raise RuntimeError("SECRET_KEY and DEVICE_KEY must be set (see .env.example). Keys are never kept in the code.")
+    database.init_db(app.config["DATABASE_PATH"]).close()
+    app.model, app.model_info = load_model(app.config["MODEL_PATH"])
+    app.policy = AlertPolicy(confirm_n=app.config["ALERT_CONFIRM_N"])
+
+    @app.teardown_appcontext
+    def close_db(_):
+        conn = g.pop("db", None)
+        if conn is not None:
+            conn.close()
+
+    register_routes(app)
+    return app
+
+
+# ---------------------------------------------------------------- helpers
+def conn():
+    if "db" not in g:
+        g.db = database.connect(current_app.config["DATABASE_PATH"])
+    return g.db
+
+
+def now():
+    return current_app.config["NOW"]()
+
+
+def iso(t):
+    return t.astimezone(timezone.utc).isoformat()
+
+
+def nan_to_none(x):
+    return None if x is None or (isinstance(x, float) and math.isnan(x)) else x
+
+
+def none_to_nan(x):
+    return float("nan") if x is None else float(x)
+
+
+def audit(user, action, patient_id=None, detail=""):
+    conn().execute("INSERT INTO audit_log(at, user_id, username, action, patient_id, detail) VALUES (?,?,?,?,?,?)",
+                   (iso(now()), user["id"] if user else None, user["username"] if user else None, action, patient_id, detail))
+
+
+def error(code, message):
+    return jsonify({"error": message}), code
+
+
+def login_required(*roles):
+    """The caller must send 'Authorization: Bearer <token>' for a user in one of the roles."""
+    def wrap(fn):
+        @wraps(fn)
+        def inner(*a, **kw):
+            header = request.headers.get("Authorization", "")
+            payload = read_token(header[7:], current_app.config["SECRET_KEY"]) if header.startswith("Bearer ") else None
+            if not payload:
+                return error(401, "log in first")
+            row = conn().execute("SELECT * FROM users WHERE id = ?", (int(payload["sub"]),)).fetchone()
+            if row is None:
+                return error(401, "unknown user")
+            user = dict(row)
+            if roles and user["role"] not in roles:
+                audit(user, "refused:role", detail=request.path)
+                conn().commit()
+                return error(403, "your role may not do this")
+            g.user = user
+            return fn(*a, **kw)
+        return inner
+    return wrap
+
+
+def patient_or_refuse(patient_id):
+    """None if the current user may see this patient, otherwise an error response. Refusals are logged."""
+    if not can_view(conn(), g.user, patient_id):
+        exists = conn().execute("SELECT 1 FROM patients WHERE id = ?", (patient_id,)).fetchone()
+        audit(g.user, "refused:patient", patient_id, request.path)
+        conn().commit()
+        return error(403 if exists else 404, "you may not see this patient" if exists else "no such patient")
+    return None
+
+
+def reading_json(r):
+    d = {k: r[k] for k in ["id", "measured_at", "received_at", "status", "source", "p_critical", "flags"] + VITALS}
+    d["flags"] = [f for f in d["flags"].split(",") if f]
+    return d
+
+
+def alert_json(a):
+    d = dict(a)
+    d["vitals"], d["reasons"] = json.loads(d["vitals"]), json.loads(d["reasons"])
+    d["flags"] = [f for f in d["flags"].split(",") if f]
+    return d
+
+
+# ---------------------------------------------------------------- classification of one reading
+def apply_thresholds(rows, clean, status, source):
+    """Per-patient limits (R10). Beyond a critical limit -> Critical; beyond a warning limit -> at least Warning."""
+    notes = []
+    for t in rows:
+        v = clean.get(t["vital"])
+        if v is None or v != v:
+            continue
+        if (t["crit_low"] is not None and v < t["crit_low"]) or (t["crit_high"] is not None and v > t["crit_high"]):
+            status, source = "Critical", "threshold"
+            notes.append(f"{t['vital']} {v:g} is beyond this patient's critical limit")
+        elif status == "Normal" and ((t["warn_low"] is not None and v < t["warn_low"]) or (t["warn_high"] is not None and v > t["warn_high"])):
+            status, source = "Warning", "threshold"
+            notes.append(f"{t['vital']} {v:g} is beyond this patient's warning limit")
+    return status, source, notes
+
+
+def process_reading(patient, body, received, edge_flag=False):
+    """Clean, classify, store and (maybe) alert for one new reading. Returns the JSON answer."""
+    c = conn()
+    measured = parse_time(body["measured_at"])
+    diabetic = bool(patient["diabetic"])
+    clean, flags, valid_core = clean_vitals({v: body.get(v) for v in VITALS}, diabetic)
+    flags = [f for f in flags if not (f.startswith("missing:glucose") and not diabetic)]
+    if delay_seconds(measured, received) > DELAY_LIMIT_S:
+        flags.append("delayed")
+    if edge_flag:
+        flags.append("edge_critical")
+    state = dict(c.execute("SELECT * FROM patient_state WHERE patient_id = ?", (patient["id"],)).fetchone())
+    last_measured = parse_time(state["last_measured_at"]) if state["last_measured_at"] else None
+    out_of_order = last_measured is not None and measured <= last_measured
+    if out_of_order:
+        flags.append("out_of_order")
+
+    # history: the patient's readings just before this one in time (cleaned values as stored)
+    hist = c.execute("SELECT * FROM readings WHERE patient_id = ? AND measured_at < ? ORDER BY measured_at DESC LIMIT 9",
+                     (patient["id"], iso(measured))).fetchall()[::-1]
+    hist_clean = [{v: none_to_nan(r[v]) for v in VITALS} for r in hist]
+    as_tuple = lambda d: tuple(nan_to_none(d[v]) for v in VITALS)
+    p_crit, source, notes = None, "model", []
+    if is_frozen([as_tuple(h) for h in hist_clean], as_tuple(clean)):
+        status, source = "NoData", "rule"
+        flags.append("frozen_sensor")
+    elif not is_usable(valid_core):
+        status, source = "NoData", "rule"
+        flags.append("sensor_dropout")
+    else:
+        feats = row_features(hist_clean[-4:], clean, {"risk_level": patient["risk_level"], "diabetic": diabetic})
+        status, probs = classify(current_app.model, current_app.model_info, feats)
+        p_crit = probs.get("Critical")
+        limits = c.execute("SELECT * FROM thresholds WHERE patient_id = ?", (patient["id"],)).fetchall()
+        status, source, notes = apply_thresholds(limits, clean, status, source)
+
+    cur = c.execute("INSERT INTO readings(msg_id, patient_id, measured_at, received_at, heart_rate, spo2, systolic_bp, diastolic_bp,"
+                    " temperature, glucose, status, source, p_critical, flags) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (body["message_id"], patient["id"], iso(measured), iso(received), *[nan_to_none(clean[v]) for v in VITALS],
+                     status, source, p_crit, ",".join(flags)))
+    reading_id = cur.lastrowid
+
+    fire = False
+    if status != "NoData":
+        policy = current_app.policy
+        if out_of_order:
+            late_ok = (received - measured).total_seconds() <= LATE_ALERT_LIMIT_S
+            if status == "Critical" and not state["episode_open"] and late_ok:
+                fire, state["episode_open"], state["noncritical_streak"] = True, 1, 0
+        else:
+            new, fire = update_alert_state({"consec_critical": state["consec_critical"], "episode_open": bool(state["episode_open"]),
+                                            "noncritical_streak": state["noncritical_streak"]}, status, p_crit, policy)
+            state.update(new)
+            state["episode_open"] = int(state["episode_open"])
+    newest = measured if last_measured is None or measured > last_measured else last_measured
+    c.execute("UPDATE patient_state SET consec_critical=?, episode_open=?, noncritical_streak=?, last_measured_at=?, last_seen_at=? "
+              "WHERE patient_id=?", (state["consec_critical"], state["episode_open"], state["noncritical_streak"], iso(newest),
+                                     iso(received), patient["id"]))
+    alert_id = None
+    if fire:
+        vitals = {v: clean[v] for v in VITALS if clean[v] == clean[v]}
+        why = reasons(vitals, diabetic, p_crit) + notes
+        cur = c.execute("INSERT INTO alerts(patient_id, clinician_id, reading_id, created_at, measured_at, vitals, reasons, p_critical,"
+                        " source, flags) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                        (patient["id"], patient["clinician_id"], reading_id, iso(received), iso(measured), json.dumps(vitals),
+                         json.dumps(why), p_crit, source, ",".join(f for f in flags if f in ("delayed", "out_of_order"))))
+        alert_id = cur.lastrowid
+        notify_clinician(c, patient, alert_id, vitals, measured, received)
+    c.commit()
+    return {"result": "stored", "reading_id": reading_id, "status": status, "flags": flags, "alert_id": alert_id}
+
+
+def notify_clinician(c, patient, alert_id, vitals, measured, received):
+    """The automated alert (R4). In this prototype the 'send' is a row in the notifications outbox plus a log line;
+    a real deployment would connect the same function to e-mail, SMS or a pager."""
+    text = ", ".join(f"{k} {v:g}" for k, v in vitals.items())
+    subject = f"CRITICAL: patient {patient['id']}"
+    body = f"Patient {patient['id']} · measured {iso(measured)} · vitals: {text}"
+    c.execute("INSERT INTO notifications(created_at, recipient_id, subject, body, alert_id) VALUES (?,?,?,?,?)",
+              (iso(received), patient["clinician_id"], subject, body, alert_id))
+    current_app.logger.warning("ALERT to clinician %s: %s | %s", patient["clinician_id"], subject, body)
+
+
+def escalate_overdue(c, at, minutes):
+    """Alarm-fatigue control: an alert nobody has acknowledged after `minutes` is escalated once, to the admins."""
+    cutoff = iso(at - timedelta(minutes=minutes))
+    rows = c.execute("SELECT * FROM alerts WHERE acknowledged_at IS NULL AND escalated_at IS NULL AND created_at <= ?", (cutoff,)).fetchall()
+    admins = [r["id"] for r in c.execute("SELECT id FROM users WHERE role = 'admin'")]
+    for a in rows:
+        c.execute("UPDATE alerts SET escalated_at = ? WHERE id = ?", (iso(at), a["id"]))
+        for admin in admins:
+            c.execute("INSERT INTO notifications(created_at, recipient_id, subject, body, alert_id) VALUES (?,?,?,?,?)",
+                      (iso(at), admin, f"ESCALATED: patient {a['patient_id']}", f"Alert {a['id']} not acknowledged for {minutes} minutes", a["id"]))
+    c.commit()
+    return len(rows)
+
+
+# ---------------------------------------------------------------- routes
+def register_routes(app):
+    @app.get("/health")
+    def health():
+        return jsonify({"ok": True, "model": app.model_info["name"]})
+
+    @app.post("/ingest")
+    def ingest():
+        if not same_secret(request.headers.get("X-Device-Key"), app.config["DEVICE_KEY"]):
+            return error(401, "bad device key")
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            return error(400, "send a JSON object")
+        mid, pid = body.get("message_id"), body.get("patient_id")
+        if not isinstance(mid, str) or not mid or len(mid) > 80 or not isinstance(pid, str):
+            return error(400, "message_id and patient_id must be text")
+        try:
+            parse_time(body.get("measured_at"))
+        except ValueError:
+            return error(400, "measured_at must be an ISO 8601 time")
+        c = conn()
+        patient = c.execute("SELECT * FROM patients WHERE id = ?", (pid,)).fetchone()
+        if patient is None:
+            return error(404, "unknown patient")
+        if c.execute("SELECT 1 FROM readings WHERE msg_id = ?", (mid,)).fetchone():     # the same message sent twice (MQTT QoS 1)
+            return jsonify({"result": "duplicate", "ignored": True})
+        return jsonify(process_reading(dict(patient), body, now(), bool(body.get("edge_critical"))))
+
+    @app.post("/auth/login")
+    def login():
+        body = request.get_json(silent=True) or {}
+        username, password = str(body.get("username", "")), str(body.get("password", ""))
+        c, at = conn(), now()
+        if too_many_failed_logins(c, username, at):
+            return error(429, f"too many failed logins: wait {LOCKOUT_MINUTES} minutes")
+        row = c.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
+        if row is None or not verify_password(password, row["password_hash"]):
+            c.execute("INSERT INTO login_attempts(username, at) VALUES (?,?)", (username, iso(at)))
+            audit(None, "login:failed", detail=username)
+            c.commit()
+            return error(401, "wrong username or password")
+        user = dict(row)
+        audit(user, "login")
+        c.commit()
+        return jsonify({"token": make_token(user, app.config["SECRET_KEY"], app.config["TOKEN_MINUTES"]), "role": user["role"],
+                        "name": user["display_name"], "user_id": user["id"]})
+
+    @app.get("/patients")
+    @login_required()
+    def patients():
+        c, user, at = conn(), g.user, now()
+        if user["role"] == "admin":
+            rows = c.execute("SELECT * FROM patients ORDER BY id").fetchall()
+        elif user["role"] == "clinician":
+            rows = c.execute("SELECT * FROM patients WHERE clinician_id = ? ORDER BY id", (user["id"],)).fetchall()
+        else:
+            rows = c.execute("SELECT * FROM patients WHERE id = ?", (user["patient_id"],)).fetchall()
+        out = []
+        for p in rows:
+            last = c.execute("SELECT status, measured_at FROM readings WHERE patient_id = ? ORDER BY measured_at DESC LIMIT 1", (p["id"],)).fetchone()
+            seen = c.execute("SELECT last_seen_at FROM patient_state WHERE patient_id = ?", (p["id"],)).fetchone()["last_seen_at"]
+            offline = seen is None or (at - parse_time(seen)) > timedelta(minutes=app.config["OFFLINE_MINUTES"])
+            open_alerts = c.execute("SELECT COUNT(*) FROM alerts WHERE patient_id = ? AND acknowledged_at IS NULL", (p["id"],)).fetchone()[0]
+            out.append({"id": p["id"], "risk_level": p["risk_level"], "diabetic": bool(p["diabetic"]), "age": p["age"],
+                        "conditions": p["conditions"], "last_status": last["status"] if last else None,
+                        "last_measured_at": last["measured_at"] if last else None, "sensor_offline": offline, "open_alerts": open_alerts})
+        audit(user, "list:patients", detail=str(len(out)))
+        c.commit()
+        return jsonify(out)
+
+    @app.get("/patients/<pid>/readings")
+    @login_required()
+    def readings(pid):
+        refused = patient_or_refuse(pid)
+        if refused:
+            return refused
+        hours = min(float(request.args.get("hours", 6)), 72)
+        end = request.args.get("until")
+        until = parse_time(end) if end else now()
+        since = until - timedelta(hours=hours)
+        rows = conn().execute("SELECT * FROM readings WHERE patient_id = ? AND measured_at >= ? AND measured_at <= ? ORDER BY measured_at",
+                              (pid, iso(since), iso(until))).fetchall()
+        audit(g.user, "view:readings", pid)
+        conn().commit()
+        return jsonify([reading_json(r) for r in rows])
+
+    @app.get("/patients/<pid>/alerts")
+    @login_required()
+    def patient_alerts(pid):
+        refused = patient_or_refuse(pid)
+        if refused:
+            return refused
+        rows = conn().execute("SELECT * FROM alerts WHERE patient_id = ? ORDER BY created_at", (pid,)).fetchall()
+        audit(g.user, "view:alerts", pid)
+        conn().commit()
+        return jsonify([alert_json(a) for a in rows])
+
+    @app.get("/alerts")
+    @login_required("clinician", "admin")
+    def alerts():
+        c = conn()
+        escalate_overdue(c, now(), app.config["ESCALATE_MINUTES"])
+        where = "" if g.user["role"] == "admin" else "WHERE clinician_id = ?"
+        args = () if g.user["role"] == "admin" else (g.user["id"],)
+        rows = c.execute(f"SELECT * FROM alerts {where} ORDER BY created_at DESC LIMIT 200", args).fetchall()
+        return jsonify([alert_json(a) for a in rows])
+
+    @app.post("/alerts/<int:alert_id>/ack")
+    @login_required("clinician", "admin")
+    def acknowledge(alert_id):
+        c = conn()
+        a = c.execute("SELECT * FROM alerts WHERE id = ?", (alert_id,)).fetchone()
+        if a is None:
+            return error(404, "no such alert")
+        refused = patient_or_refuse(a["patient_id"])
+        if refused:
+            return refused
+        c.execute("UPDATE alerts SET acknowledged_by = ?, acknowledged_at = COALESCE(acknowledged_at, ?) WHERE id = ?",
+                  (g.user["id"], iso(now()), alert_id))
+        audit(g.user, "ack:alert", a["patient_id"], str(alert_id))
+        c.commit()
+        return jsonify({"acknowledged": alert_id})
+
+    @app.get("/patients/<pid>/thresholds")
+    @login_required("clinician", "admin")
+    def get_thresholds(pid):
+        refused = patient_or_refuse(pid)
+        if refused:
+            return refused
+        rows = conn().execute("SELECT * FROM thresholds WHERE patient_id = ?", (pid,)).fetchall()
+        return jsonify({r["vital"]: {k: r[k] for k in ("warn_low", "warn_high", "crit_low", "crit_high")} for r in rows})
+
+    @app.put("/patients/<pid>/thresholds")
+    @login_required("clinician", "admin")
+    def put_thresholds(pid):
+        refused = patient_or_refuse(pid)
+        if refused:
+            return refused
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict) or not body:
+            return error(400, "send {vital: {warn_low, warn_high, crit_low, crit_high}}")
+        clean_rows = []
+        for vital, lim in body.items():
+            if vital not in VITALS or not isinstance(lim, dict):
+                return error(400, f"unknown vital: {vital}")
+            vals = {}
+            for k in ("warn_low", "warn_high", "crit_low", "crit_high"):
+                x = lim.get(k)
+                if x is None:
+                    vals[k] = None
+                    continue
+                lo, hi = PLAUSIBLE[vital]
+                if isinstance(x, bool) or not isinstance(x, (int, float)) or not lo <= x <= hi:
+                    return error(400, f"{vital}.{k} must be a number between {lo} and {hi}")
+                vals[k] = float(x)
+            order = [vals[k] for k in ("crit_low", "warn_low", "warn_high", "crit_high") if vals[k] is not None]
+            if order != sorted(order) or len(set(order)) != len(order):
+                return error(400, f"{vital}: limits must go crit_low < warn_low < warn_high < crit_high")
+            clean_rows.append((vital, vals))
+        c = conn()
+        for vital, v in clean_rows:
+            c.execute("INSERT OR REPLACE INTO thresholds(patient_id, vital, warn_low, warn_high, crit_low, crit_high, set_by, set_at)"
+                      " VALUES (?,?,?,?,?,?,?,?)", (pid, vital, v["warn_low"], v["warn_high"], v["crit_low"], v["crit_high"], g.user["id"], iso(now())))
+        audit(g.user, "set:thresholds", pid, ",".join(v for v, _ in clean_rows))
+        c.commit()
+        return jsonify({"saved": [v for v, _ in clean_rows]})
+
+    @app.get("/admin/audit")
+    @login_required("admin")
+    def audit_log():
+        rows = conn().execute("SELECT * FROM audit_log ORDER BY id DESC LIMIT 200").fetchall()
+        return jsonify([dict(r) for r in rows])
+
+    @app.post("/admin/purge")
+    @login_required("admin")
+    def purge():
+        """Storage limitation (UK GDPR): delete readings, alerts and notifications older than `days`."""
+        days = (request.get_json(silent=True) or {}).get("days")
+        if not isinstance(days, int) or days < 1:
+            return error(400, "days must be a whole number of at least 1")
+        cutoff = iso(now() - timedelta(days=days))
+        c = conn()
+        n_alerts = c.execute("DELETE FROM alerts WHERE created_at < ?", (cutoff,)).rowcount
+        c.execute("DELETE FROM notifications WHERE created_at < ? AND alert_id IS NULL", (cutoff,))
+        c.execute("DELETE FROM notifications WHERE alert_id IS NOT NULL AND alert_id NOT IN (SELECT id FROM alerts)")
+        n_readings = c.execute("DELETE FROM readings WHERE measured_at < ? AND id NOT IN (SELECT reading_id FROM alerts)", (cutoff,)).rowcount
+        audit(g.user, "purge", detail=f"older than {days} days: {n_readings} readings, {n_alerts} alerts")
+        c.commit()
+        return jsonify({"readings_deleted": n_readings, "alerts_deleted": n_alerts})
+
+
+if __name__ == "__main__":
+    create_app().run(host="127.0.0.1", port=5000)

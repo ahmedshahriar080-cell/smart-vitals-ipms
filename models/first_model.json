@@ -1,0 +1,40 @@
+{
+  "target": "status",
+  "labels": [
+    "Critical",
+    "Normal",
+    "Warning"
+  ],
+  "features": [
+    "risk_level",
+    "diabetic",
+    "heart_rate",
+    "spo2",
+    "systolic_bp",
+    "diastolic_bp",
+    "temperature",
+    "glucose",
+    "hr_mean5",
+    "spo2_min5",
+    "sbp_mean5",
+    "temp_mean5",
+    "spo2_delta",
+    "hr_delta"
+  ],
+  "example_row": {
+    "risk_level": 3.0,
+    "diabetic": 1.0,
+    "heart_rate": 72.0,
+    "spo2": 97.0,
+    "systolic_bp": 140.0,
+    "diastolic_bp": 86.0,
+    "temperature": 36.9,
+    "glucose": 132.0,
+    "hr_mean5": 72.0,
+    "spo2_min5": 97.0,
+    "sbp_mean5": 140.0,
+    "temp_mean5": 36.9,
+    "spo2_delta": 0.0,
+    "hr_delta": 0.0
+  }
+}
