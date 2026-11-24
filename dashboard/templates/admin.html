@@ -1,4 +1,9 @@
-{% extends "base.html" %}{% block title %}Admin · Smart Vitals{% endblock %}
-{% block body %}<h1>Audit log</h1><p class="muted">Who looked at or changed what (most recent 200 entries).</p>
-<table><tr><th>Time</th><th>User</th><th>Action</th><th>Patient</th><th>Detail</th></tr>
-{% for e in log %}<tr><td>{{ e.at[:19].replace('T',' ') }}</td><td>{{ e.username or '–' }}</td><td>{{ e.action }}</td><td>{{ e.patient_id or '' }}</td><td>{{ e.detail or '' }}</td></tr>{% endfor %}</table>{% endblock %}
+{% extends "base.html" %}{% block title %}Audit log · Smart Vitals{% endblock %}
+{% block crumbs %}Administration / <b>Audit log</b>{% endblock %}
+{% block body %}
+<div class="page-head"><div><h1>Audit log</h1><p class="page-sub">Who looked at or changed what (most recent 200 entries).</p></div></div>
+<section class="panel">
+ <div class="panel-head"><div><h2>Activity</h2><p class="muted">Every login, patient view and change of limits is recorded here.</p></div></div>
+ <table><tr><th>Time</th><th>User</th><th>Action</th><th>Patient</th><th>Detail</th></tr>
+ {% for e in log %}<tr><td class="num">{{ e.at[:19].replace('T',' ') }}</td><td><b>{{ e.username or '–' }}</b></td><td><code class="act">{{ e.action }}</code></td><td>{{ e.patient_id or '' }}</td><td class="muted">{{ e.detail or '' }}</td></tr>{% endfor %}</table>
+</section>{% endblock %}

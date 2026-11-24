@@ -1,17 +1,37 @@
 {% extends "base.html" %}{% block title %}Patients · Smart Vitals{% endblock %}
 {% block refresh %}<meta http-equiv="refresh" content="{{ refresh }}">{% endblock %}
-{% block body %}<h1>{{ 'My patients' if role == 'clinician' else 'Patients' }}</h1>
-<div class="cards">
- <div class="card"><b style="color:{{ colour['Critical'] }}">{{ counts['Critical'] }}</b><span>Critical now</span></div>
- <div class="card"><b style="color:{{ colour['Warning'] }}">{{ counts['Warning'] }}</b><span>Warning now</span></div>
- <div class="card"><b style="color:{{ colour['Normal'] }}">{{ counts['Normal'] }}</b><span>Normal</span></div>
- <div class="card"><b style="color:{{ colour['NoData'] }}">{{ counts['Offline'] }}</b><span>Sensor offline</span></div></div>
-<table><tr><th>Patient</th><th>Risk</th><th>Conditions</th><th>Latest status</th><th>Last reading</th><th>Sensor</th><th>Open alerts</th></tr>
-{% for p in patients %}<tr><td><a href="{{ url_for('patient', pid=p.id) }}">{{ p.id }}</a></td>
-<td>{{ {1:'Low',2:'Medium',3:'High'}[p.risk_level] }}</td><td>{{ p.conditions or '–' }}</td>
-<td>{% if p.last_status %}<span class="badge" style="background:{{ colour[p.last_status] }}">{{ p.last_status }}</span>{% else %}–{% endif %}</td>
-<td>{{ (p.last_measured_at or '–')[:19].replace('T',' ') }}</td>
-<td>{% if p.sensor_offline %}<span class="badge" style="background:{{ colour['NoData'] }}">offline</span>{% else %}online{% endif %}</td>
-<td>{% if p.open_alerts %}<b style="color:{{ colour['Critical'] }}">{{ p.open_alerts }}</b>{% else %}0{% endif %}</td></tr>
-{% else %}<tr><td colspan="7">No patients are assigned to you.</td></tr>{% endfor %}</table>
-<p class="muted">Page refreshes every {{ refresh }} seconds. Sorted with the most urgent first.</p>{% endblock %}
+{% block crumbs %}Monitoring / <b>Patients</b>{% endblock %}
+{% block body %}
+<section class="hero">
+  <svg class="ecg" width="420" height="90" viewBox="0 0 420 90" fill="none" aria-hidden="true"><path d="M0 50h150l18-34 26 66 22-52 14 20h190" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div class="greet"><span id="greet">Welcome back</span>, {{ user }}</div>
+  <h1>{{ 'My patients' if role == 'clinician' else 'Patients' }}</h1>
+  <p>Live overview of {{ patients|length }} patients{{ ' assigned to you' if role == 'clinician' }}, with the most urgent at the top.</p>
+  <div class="chips"><span class="chip">{{ patients|length - counts['Offline'] }} sensors online</span><span class="chip">{{ counts['Critical'] + counts['Warning'] }} need attention</span><span class="chip">Refreshes every {{ refresh }} s</span></div>
+</section>
+
+<div class="kpis">
+ <div class="kpi k-crit"><span class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l9.5 16.5h-19L12 3z" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 10v4M12 17h.01" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span>
+  <div><div class="num">{{ counts['Critical'] }}</div><div class="label">Critical now</div><div class="hint">Needs action</div></div></div>
+ <div class="kpi k-warn"><span class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#fff" stroke-width="1.8"/><path d="M12 7.5v5M12 16h.01" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span>
+  <div><div class="num">{{ counts['Warning'] }}</div><div class="label">Warning now</div><div class="hint">Watch closely</div></div></div>
+ <div class="kpi k-ok"><span class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#fff" stroke-width="1.8"/><path d="M8 12.2l2.7 2.7L16 9.6" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  <div><div class="num">{{ counts['Normal'] }}</div><div class="label">Normal</div><div class="hint">Stable</div></div></div>
+ <div class="kpi k-off"><span class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 9.5a10 10 0 0114 0M8 13a5.5 5.5 0 018 0" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M12 17h.01M4 4l16 16" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+  <div><div class="num">{{ counts['Offline'] }}</div><div class="label">Sensor offline</div><div class="hint">No recent readings</div></div></div>
+</div>
+
+<section class="panel">
+ <div class="panel-head"><div><h2>Patient list</h2><p class="muted">Click a patient ID to see their vital signs, trends and alerts.</p></div>
+  <div class="legend"><span><i style="background:var(--crit)"></i>Critical</span><span><i style="background:var(--warn)"></i>Warning</span><span><i style="background:var(--ok)"></i>Normal</span><span><i style="background:var(--off)"></i>Offline</span></div></div>
+ <table><tr><th>Patient ID</th><th>Risk group</th><th>Conditions</th><th>Current status</th><th>Last reading</th><th>Sensor</th><th>Open alerts</th></tr>
+ {% for p in patients %}<tr><td><a href="{{ url_for('patient', pid=p.id) }}"><b>{{ p.id }}</b></a></td>
+ <td><span class="risk r-{{ p.risk_level }}">{{ {1:'Low',2:'Medium',3:'High'}[p.risk_level] }}</span></td>
+ <td>{% if p.conditions %}{% for c in p.conditions.split(',') %}<span class="tag">{{ c }}</span>{% endfor %}{% else %}<span class="muted">None recorded</span>{% endif %}</td>
+ <td>{% if p.last_status %}<span class="pill s-{{ p.last_status }}">{{ p.last_status }}</span>{% else %}<span class="muted">No data</span>{% endif %}</td>
+ <td class="num">{{ (p.last_measured_at or '–')[:19].replace('T',' ') }}</td>
+ <td>{% if p.sensor_offline %}<span class="pill s-offline">Offline</span>{% else %}<span class="pill s-Normal">Online</span>{% endif %}</td>
+ <td>{% if p.open_alerts %}<span class="count">{{ p.open_alerts }}</span>{% else %}<span class="muted">0</span>{% endif %}</td></tr>
+ {% else %}<tr><td colspan="7">No patients are assigned to you.</td></tr>{% endfor %}</table>
+</section>
+<script>try{var h=new Date().getHours();document.getElementById("greet").textContent=h<12?"Good morning":h<18?"Good afternoon":"Good evening"}catch(e){}</script>{% endblock %}

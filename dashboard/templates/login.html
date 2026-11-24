@@ -1,7 +1,79 @@
-{% extends "base.html" %}{% block title %}Log in · Smart Vitals{% endblock %}
-{% block body %}<div class="panel" style="max-width:380px;margin:40px auto"><h1>Log in</h1>
-<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
-<p><label>Username<br><input type="text" name="username" autocomplete="username" autofocus></label></p>
-<p><label>Password<br><input type="password" name="password" autocomplete="current-password"></label></p>
-<button class="btn" type="submit">Log in</button></form>
-<p class="muted">Clinicians see only the patients assigned to them.</p></div>{% endblock %}
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · Smart Vitals</title>
+<style>
+ :root{--deep:#0a1a33;--deep2:#0d2b57;--blue:#2f7de1;--cyan:#22c3e6;--text:#e8f0fa;--soft:#a9bdd6}
+ *{box-sizing:border-box}
+ body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);display:flex;
+  background:radial-gradient(circle at 12% 18%,rgba(34,195,230,.22) 0,rgba(34,195,230,0) 38%),radial-gradient(circle at 88% 85%,rgba(47,125,225,.28) 0,rgba(47,125,225,0) 42%),linear-gradient(135deg,var(--deep) 0%,var(--deep2) 100%)}
+ .grid-bg{position:fixed;inset:0;pointer-events:none;opacity:.07;background-image:linear-gradient(#fff 1px,transparent 1px),linear-gradient(90deg,#fff 1px,transparent 1px);background-size:44px 44px}
+ .wrap{position:relative;flex:1;display:flex;align-items:center;justify-content:center;gap:64px;padding:48px 56px;flex-wrap:wrap}
+ .intro{flex:1 1 440px;max-width:540px}
+ .logo{display:flex;align-items:center;gap:12px;margin-bottom:46px}
+ .logo-mark{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--blue),var(--cyan));display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(34,195,230,.4)}
+ .logo-name{font-weight:700;font-size:20px;line-height:1.1;color:#fff} .logo-tag{font-size:12px;color:var(--soft)}
+ .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#bfeaf5;background:rgba(34,195,230,.12);border:1px solid rgba(34,195,230,.35);border-radius:999px;padding:6px 12px;margin-bottom:18px}
+ .eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 0 4px rgba(34,195,230,.25)}
+ h1{font-size:40px;line-height:1.15;margin:0 0 16px;font-weight:750;letter-spacing:-.02em;color:#fff}
+ h1 span{background:linear-gradient(90deg,#7cc4ff,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+ .intro p{margin:0 0 30px;color:var(--soft);font-size:16px;line-height:1.6}
+ .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+ .stat{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:14px}
+ .stat .ic{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+ .stat b{display:block;font-size:14px;color:#fff} .stat span{font-size:12px;color:var(--soft);line-height:1.4}
+ .ic-a{background:rgba(34,195,230,.16)} .ic-b{background:rgba(245,165,36,.16)} .ic-c{background:rgba(37,162,107,.18)}
+ .card{flex:0 1 420px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:38px 36px;
+  box-shadow:0 24px 60px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+ .card h2{margin:0 0 6px;font-size:26px;color:#fff;letter-spacing:-.01em}
+ .card .sub{margin:0 0 26px;color:var(--soft);font-size:14px}
+ label{display:block;font-size:13px;font-weight:600;margin:0 0 7px;color:#d4e1f1}
+ .field{position:relative;margin-bottom:18px}
+ .field svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);pointer-events:none}
+ input[type=text],input[type=password]{width:100%;padding:12px 12px 12px 42px;font-size:15px;color:#fff;background:rgba(6,18,38,.55);border:1px solid rgba(255,255,255,.16);border-radius:10px;transition:border-color .15s,box-shadow .15s}
+ input::placeholder{color:#7f97b6}
+ input[type=text]:focus,input[type=password]:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(34,195,230,.22)}
+ button{width:100%;padding:13px;font-size:15px;font-weight:650;color:#fff;border:0;border-radius:10px;cursor:pointer;margin-top:6px;
+  background:linear-gradient(135deg,var(--blue),var(--cyan));box-shadow:0 8px 22px rgba(34,195,230,.3);transition:filter .15s,transform .15s}
+ button:hover{filter:brightness(1.08)} button:active{transform:translateY(1px)} button:focus-visible{outline:3px solid rgba(34,195,230,.5);outline-offset:2px}
+ .flash{padding:10px 12px;border-radius:10px;margin-bottom:18px;font-size:14px}
+ .flash.error{background:rgba(229,72,77,.15);border:1px solid rgba(229,72,77,.5);color:#ffd5d6} .flash.ok{background:rgba(37,162,107,.15);border:1px solid rgba(37,162,107,.5);color:#cdf3df}
+ .note{display:flex;gap:10px;align-items:flex-start;margin:22px 0 0;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);color:var(--soft);font-size:13px;line-height:1.45}
+ .help{margin:16px 0 0;text-align:center;color:var(--soft);font-size:13px}
+ footer{position:fixed;left:0;right:0;bottom:16px;text-align:center;color:#7f97b6;font-size:12px}
+ @media (max-width:900px){.wrap{padding:28px 18px 60px;gap:28px}.logo{margin-bottom:24px}h1{font-size:28px}.stats{display:none}.card{flex-basis:100%;padding:28px 22px}footer{position:static;padding:0 0 16px}}
+</style></head>
+<body>
+<div class="grid-bg"></div>
+<div class="wrap">
+  <section class="intro">
+    <div class="logo"><span class="logo-mark"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 12h4l2.5-6 4 12 3-8 1.5 2H22" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <div><div class="logo-name">Smart Vitals</div><div class="logo-tag">Intelligent Patient Monitoring System</div></div></div>
+    <span class="eyebrow"><i></i>Live remote monitoring</span>
+    <h1>See which patients <span>need you first.</span></h1>
+    <p>Vital signs from home sensors are checked by a machine-learning model, so the care team is alerted early when a patient is at risk.</p>
+    <div class="stats">
+      <div class="stat"><span class="ic ic-a"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 12h4l2.5-6 4 12 3-8 1.5 2H22" stroke="#22c3e6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>Live vitals</b><span>Six vital signs, sensor faults handled</span></div>
+      <div class="stat"><span class="ic ic-b"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15L6 16z" stroke="#f5a524" stroke-width="2" stroke-linejoin="round"/><path d="M10 20.5a2 2 0 004 0" stroke="#f5a524" stroke-width="2" stroke-linecap="round"/></svg></span><b>Early alerts</b><span>One per episode, escalated if missed</span></div>
+      <div class="stat"><span class="ic ic-c"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.3-2.9 7.9-7 9.5-4.1-1.6-7-5.2-7-9.5V6l7-3z" stroke="#3cc98a" stroke-width="2" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke="#3cc98a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>Secure access</b><span>Roles, lockout and audit log</span></div>
+    </div>
+  </section>
+
+  <main class="card">
+    <h2>Sign in</h2>
+    <p class="sub">Welcome back. Enter your details to open the monitoring dashboard.</p>
+    {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="flash {{ cat }}" role="alert">{{ m }}</div>{% endfor %}{% endwith %}
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <label for="username">Username</label>
+      <div class="field"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.5" stroke="#7f97b6" stroke-width="1.8"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" stroke="#7f97b6" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <input id="username" type="text" name="username" placeholder="Your username" autocomplete="username" autofocus required></div>
+      <label for="password">Password</label>
+      <div class="field"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2" stroke="#7f97b6" stroke-width="1.8"/><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5" stroke="#7f97b6" stroke-width="1.8"/></svg>
+        <input id="password" type="password" name="password" placeholder="Your password" autocomplete="current-password" required></div>
+      <button type="submit">Sign in securely</button>
+    </form>
+    <p class="note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="flex:none;margin-top:1px"><path d="M12 3l7 3v5.5c0 4.3-2.9 7.9-7 9.5-4.1-1.6-7-5.2-7-9.5V6l7-3z" stroke="#a9bdd6" stroke-width="1.8" stroke-linejoin="round"/></svg>Clinicians see only the patients assigned to them. Every view and change is recorded in the audit log.</p>
+    <p class="help">No account? Ask your system administrator.</p>
+  </main>
+</div>
+<footer>Prototype for teaching · Simulated data only · Not a medical device: the clinician decides.</footer>
+</body></html>
