@@ -1,11 +1,15 @@
-# src/
+# src/svitals/: shared code
 
-Code you use more than once, written as functions, like the Week 5 pipeline (`check_range`, `fill_short_gaps`, ...): the simulator, the API and the notebooks can then share it.
+Functions used by the simulator, the API and the notebooks, so all three work the same way.
 
-In a notebook inside `notebooks/`, add the project folder to the path first:
-
-```python
-import sys
-sys.path.append("..")
-from src.cleaning import check_range
-```
+| File | What it does |
+|---|---|
+| `vitals.py` | The vital signs, their units and what a real sensor can report |
+| `risk.py` | R1: Low, Medium or High risk from conditions, age and hospital admissions |
+| `cleaning.py` | R9: missing and impossible values become gaps with a flag, never real measurements |
+| `labels.py` | The NEWS2-style points rule that labels readings Normal, Warning or Critical |
+| `features.py` | Model inputs: the cleaned vitals plus the last 5 readings (the same code for training and live use) |
+| `training.py` | Trains and compares the models on patients they never saw: `python -m svitals.training` |
+| `model_io.py` | Loads the saved model and turns its probabilities into a status |
+| `alerts.py` | The alert rule: 2 Critical readings in a row, or one at least 90% sure; one alert per episode |
+| `explain.py` | Why a reading alerted: the vitals outside safe ranges, and the model's confidence |

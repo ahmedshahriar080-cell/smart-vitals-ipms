@@ -1,43 +1,96 @@
 # Smart Vitals: Intelligent Patient Monitoring System
 
-> A prototype that streams simulated patient vital signs, classifies each reading as Normal, Warning or Critical, alerts the assigned clinician, and shows trends on a clinician dashboard.
+> A prototype for MedLink Community Health Trust that streams simulated vital signs from patients at home, classifies each reading as Normal, Warning or Critical with a machine-learning model, alerts the patient's clinician, and shows trends on a secure dashboard.
 
-**Student:** your name · **Module:** CMS22301 Intelligent Systems and Emerging Technologies · Ravensbourne University London
+**Student:** Joy · **Module:** CMS22301 Intelligent Systems and Emerging Technologies · Ravensbourne University London · 2026
+
+![Patient list on the dashboard](docs/screenshots/01_patient_list.png)
 
 ## What it does
-Two or three sentences for MedLink: who uses it, and what happens when a reading is Critical.
+Each patient wears sensors for heart rate, blood oxygen (SpO2), blood pressure, temperature and, for patients with diabetes, glucose. Their phone sends one reading a minute to the system. The model labels every reading; when a patient has two Critical readings in a row (or one the model is at least 90% sure of), their clinician gets **one alert per episode**, with the patient ID, the vital signs and the time. An alert nobody acknowledges within 5 minutes is escalated to the admins.
+
+Clinicians see only their own patients. The system is a prototype for teaching, uses only simulated data, and is not a medical device: the clinician decides.
 
 ## Architecture
 ![Architecture](docs/architecture.png)
 
-Where readings come from, where the model runs (edge, cloud or both), what crosses each arrow, and which parts run as containers. Key decisions: [`docs/adr/`](docs/adr/).
+| Part | Folder | What it does |
+|---|---|---|
+| Simulated sensors and phone (edge) | [`simulator/`](simulator/) | Makes realistic readings with built-in problems (dropouts, glitches, frozen sensors, late and repeated messages). The phone buffers readings while the network is down and sends them oldest first |
+| API | [`app/`](app/) | Receives readings, cleans them, runs the model, applies the alert rule, stores everything, and controls who can see what |
+| Dashboard | [`dashboard/`](dashboard/) | The web pages clinicians and admins use |
+| Shared code | [`src/svitals/`](src/svitals/) | Risk groups, cleaning, features, labels, alert rule, model training |
+| Containers | [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml) | API, dashboard and simulator each run in their own container |
 
-## How the requirements are met
-See [`docs/requirements-checklist.md`](docs/requirements-checklist.md): each requirement, where it is implemented, and the test that proves it.
-
-## Data
-Simulated or open, and how the labels were made: [`data/DATA_CARD.md`](data/DATA_CARD.md). No real patient data is used.
+The reasons for the main choices are recorded as decision records in [`docs/adr/`](docs/adr/): the first model (ADR 1), the final model and its threshold (ADR 2), and the alert rule and edge buffer (ADR 3).
 
 ## Model and results
-| Measure | Baseline | My model | My target |
-|---|---|---|---|
-| Recall for Critical | | | |
-| F1 (macro) | | | |
+Tested on **30 patients the model never saw** (17,696 readings). The aim is to miss as few Critical readings as possible, so the main measure is **recall for Critical**.
 
-Details and the confusion matrix: [`docs/results/`](docs/results/).
+| Measure | Baseline (always "Normal") | Rule on measured values | My model (gradient boosting, threshold 0.05) | My target |
+|---|---|---|---|---|
+| Recall for Critical | 0.000 | 0.802 | **0.969** | at least 0.90 |
+| Precision for Critical | 0.000 | 0.896 | 0.718 | |
+| F1 (macro) | 0.308 | 0.870 | 0.838 | |
+| Accuracy | 0.858 | 0.961 | 0.948 | |
+| Critical readings missed (of 1,173) | 1,173 | 232 | **36** | |
+
+- On **60 brand-new patients**, used for no decision, recall for Critical is 0.947.
+- Recall is lower for **patients with diabetes** (0.893, only 10 test patients) than without (0.998). This is a known weak spot.
+- With the alert rule, 40 of 41 Critical episodes raised an alert, with 4 false alerts in 300 patient-hours.
+
+Details, the confusion matrix and the comparison with logistic regression and random forest: [`docs/results/`](docs/results/).
+
+![Confusion matrix](docs/results/confusion_matrix.png)
+
+## How the requirements are met
+[`docs/requirements-checklist.md`](docs/requirements-checklist.md) lists each requirement (R1 to R11), where it is built, and the test that proves it. [`docs/test-plan.md`](docs/test-plan.md) gives the result and screenshot for each test case. Screenshots are in [`docs/screenshots/`](docs/screenshots/).
 
 ## How to run it
+
+**1. Settings (once).** Copy `.env.example` to `.env` and change every value. Git ignores `.env`, so the keys never reach GitHub.
+
+**2a. With Docker (easiest).** Start Docker Desktop, then:
 ```bash
-pip install -r requirements.txt
-pytest
-# add: how to start the simulator, the API and the dashboard (e.g. docker compose up)
+docker compose up --build
+```
+The first build takes a few minutes. Open http://localhost:8000. Stop with `Ctrl+C`.
+
+**2b. Without Docker.** Install the packages, create the demo users once, then start each part in its own terminal:
+```bash
+python -m pip install -r requirements.txt
+python -m app.seed                               # once: demo users and patients
+python -m app.api                                # terminal 1: API on port 5000
+python -m dashboard.app                          # terminal 2: dashboard on port 8000
+python -m simulator.run --patients 10 --live     # terminal 3: readings
 ```
 
+**Log in** with `dr_khan` or `dr_obi` (clinicians) or `admin`, using the `DEMO_PASSWORD` from `.env`.
+
+**3. Run the tests.**
+```bash
+python -m pytest
+```
+55 automatic tests check every requirement, including bad data, access control and the container set-up.
+
+## Data
+All data is simulated by my own code; **no real patient data is used anywhere**. How readings and labels are made: [`data/DATA_CARD.md`](data/DATA_CARD.md).
+
 ## Assumptions and limitations
-See [`docs/assumptions.md`](docs/assumptions.md). What the prototype cannot do, and who it could fail.
+- The labels come from a points rule modelled on NEWS2, not from clinicians, so the model learns my rule, not real outcomes.
+- The simulated SpO2 has no skin-tone effect, so this prototype cannot show the known bias of pulse oximeters.
+- Patients need a phone with a signal; patients without one would be left out.
+- The prototype uses HTTP inside Docker; a real system would use HTTPS everywhere.
+
+Full list: [`docs/assumptions.md`](docs/assumptions.md).
 
 ## Use of AI tools
-Where and how you used AI assistants, following the university's regulations.
+I used Claude (Anthropic's AI assistant) during this project, and I declare it here as the university requires.
+- **Code:** Claude wrote most of the code and automatic tests with me, step by step, and explained each part. I ran everything on my own computer, reported problems, and checked the results.
+- **Design:** Claude produced the dashboard design (colours and layout) at my request.
+- **Documentation:** Claude filled in the requirements checklist, the test plan and this README from my project's results, and drew the architecture diagram. I checked them against my own screenshots.
+- **My own work:** I set up and ran the system, Docker and GitHub on my computer, ran the tests and took all the screenshots.
+- **Report:** I write the technical report myself; Claude explains concepts and gives feedback on my drafts.
 
 ## References
 Harvard style: [`docs/report/references.md`](docs/report/references.md).

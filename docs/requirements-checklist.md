@@ -1,6 +1,6 @@
 # Requirements checklist
 
-Every requirement and required output from the assessment brief, in the brief's own order. Fill in the last three columns as you build: by the deadline every row should point to working code and to a test. The wording here is a summary: **the brief is the authority.**
+Every requirement and required output from the assessment brief, in the brief's own order, with where it is built in this system and the test that proves it. Test IDs (T1 to T12) are in [`test-plan.md`](test-plan.md); screenshots are in [`screenshots/`](screenshots/). The wording is a summary: the brief is the authority.
 
 ## The system (rules and requirements)
 

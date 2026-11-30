@@ -1,10 +1,12 @@
-# simulator/ (R2, R9)
+# simulator/: the IoT-style sensor feed (R2, R9)
 
-Your IoT-style sensor feed. Real hardware is not required: the brief allows readings to be simulated in software.
+Real hardware is not needed: the brief allows readings to be simulated in software. No real patient data is used.
 
-Start from your Week 4 and Week 6 code:
-- one stream per patient, for example one reading a minute, with the five vital signs (glucose only for patients with diabetes) and each patient's risk group (R1)
-- problems built in on purpose, so you can test R9: dropouts, delayed readings, impossible values and duplicate messages
-- send readings to your API (Week 8), or publish them over MQTT (Week 6)
+| File | What it does |
+|---|---|
+| `generator.py` | Simulated patients and their readings: a personal baseline, slow drift, a daily rhythm and deterioration episodes, plus problems added on purpose (dropouts, glitches, frozen sensors) |
+| `edge.py` | The patient's phone: a quick on-device check, a buffer while the network is down, and sending oldest first when it returns (ADR 3) |
+| `run.py` | Sends readings to the API: `python -m simulator.run --patients 10 --live`. Some messages arrive late or twice on purpose, to test R9 |
+| `build_dataset.py` | Rebuilds the training data: `python -m simulator.build_dataset` |
 
-Record how it works, and its limits, in `data/DATA_CARD.md`.
+How the data is made, and its limits: [`../data/DATA_CARD.md`](../data/DATA_CARD.md).
