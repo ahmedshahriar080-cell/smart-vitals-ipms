@@ -1,35 +1,53 @@
 {% extends "base.html" %}{% block title %}{{ pid }} · Smart Vitals{% endblock %}
-{% block crumbs %}<a href="{{ url_for('home') }}">Patients</a> / <b>{{ pid }}</b>{% endblock %}
+{% block head %}<style>
+ .strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) 120px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface);margin-bottom:10px}
+ .strip .cell{position:relative;padding:12px 14px;border-right:1px solid var(--line)} .strip .cell:last-child{border-right:0}
+ .strip .k{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+ .strip b{display:block;font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:2px} .strip small{color:var(--muted);font-size:12px}
+ .strip .pts{position:absolute;top:8px;right:10px;font-style:normal;font-size:11px;font-weight:800;opacity:.75}
+ .strip .score{text-align:center;background:var(--surface-2)} .strip .score b{font-size:34px}
+ .meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 16px;color:var(--muted);font-size:13px}
+ .bar{width:90px;height:7px;border-radius:9px;background:var(--track);overflow:hidden;display:inline-block} .bar i{display:block;height:100%;background:var(--crit)}
+ .seg{display:inline-flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden;background:var(--surface)}
+ .seg a{padding:5px 13px;color:var(--ink);font-size:13px;font-weight:600;border-right:1px solid var(--line2)} .seg a:last-child{border-right:0}
+ .seg a:hover{background:var(--surface-2);text-decoration:none} .seg a.on{background:var(--strong);color:var(--on-strong)}
+ img.chart{width:100%;display:block;transition:opacity .3s}
+ .head-right{display:flex;align-items:center;gap:10px} .lost{background:var(--crit-bg);color:var(--crit);border-color:var(--crit-line)}
+ .two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px} @media (max-width:1000px){.two{grid-template-columns:1fr}}
+ .limits td{padding:7px 10px} .limits input{max-width:120px}
+ @media (max-width:860px){.strip{grid-template-columns:repeat(2,1fr)}}
+</style>{% endblock %}
 {% block body %}
 <div class="page-head"><div>
+  <div class="crumbs"><a href="{{ url_for('home') }}">Ward board</a> / Patient</div>
   <h1>Patient {{ pid }}</h1>
-  <p class="page-sub">{% if info.risk_level %}<span class="risk r-{{ info.risk_level }}">{{ {1:'Low',2:'Medium',3:'High'}.get(info.risk_level,'') }} risk</span> {% endif %}{% if info.conditions %}{% for c in info.conditions.split(',') %}<span class="tag">{{ c }}</span>{% endfor %}{% elif info.diabetic %}<span class="tag">diabetes</span>{% endif %}</p>
-</div>{% if last %}<span class="pill s-{{ last.status }}" style="font-size:14px;padding:6px 14px">{{ last.status }}</span>{% endif %}</div>
+  <p class="page-sub">{% if info.risk_level %}<span class="risk r-{{ info.risk_level }}">{{ {1:'Low',2:'Medium',3:'High'}.get(info.risk_level,'') }} risk</span> {% endif %}{% if info.conditions %}{% for c in info.conditions.split(',') %}<span class="tag">{{ c }}</span>{% endfor %}{% else %}<span class="muted">no conditions recorded</span>{% endif %}</p>
+</div><div class="head-right">{% if role != 'patient' %}<div class="clock" id="clock" role="status"><span class="beat-dot"></span><span id="clockTxt">Live</span></div>{% endif %}<div id="livePill">{% set part = 'pill' %}{% include "_strip.html" with context %}</div></div></div>
 
-{% if last %}<div class="vitals">{% for v in VITALS %}<div class="vital"><div class="k">{{ NAMES[v] }}</div><b>{{ '%g' % last[v] if last[v] is not none else '–' }}</b><div class="u">{{ UNITS[v] }}</div></div>{% endfor %}</div>
-<p class="status-line">Latest reading at <b style="color:var(--ink)">{{ last.measured_at[:19].replace('T',' ') }}</b>{% if last.p_critical is not none %} · model confidence for Critical: <b style="color:var(--ink)">{{ '%.0f' % (last.p_critical*100) }}%</b>{% endif %}</p>{% endif %}
+<div id="liveStrip">{% set part = 'strip' %}{% include "_strip.html" with context %}</div>
 
 <section class="panel">
- <div class="panel-head"><div><h2>Trends (last {{ hours }} hours)</h2><p class="muted">Each vital sign over time. Coloured dots are Warning and Critical readings, red bands mark alerts, and this patient's own limits are dotted (warning) or dashed (critical) lines.</p></div>
+ <div class="panel-head"><div><h2>Trends (last {{ hours }} hours)</h2><p class="muted">Each vital sign over time, on the coloured bands of the points rule (yellow 1, amber 2, red 3). The line is the middle value of every few minutes and the soft band the lowest to highest, so sensor noise does not hide the trend. An orange or red dot means a Warning or Critical reading in those minutes, red lines are alerts, and this patient's own limits are dotted (warning) or dashed (critical).</p></div>
   <div class="seg">{% for h in ['1','6','12'] %}<a href="?hours={{ h }}" class="{{ 'on' if hours == h }}">{{ h }} h</a>{% endfor %}</div></div>
  <div class="panel-body"><img class="chart" src="{{ url_for('chart', pid=pid, hours=hours) }}" alt="Trend charts of each vital sign for patient {{ pid }}"></div>
 </section>
 
+<div class="two">
 <section class="panel">
- <div class="panel-head"><div><h2>Alerts for this patient</h2><p class="muted">Newest first, with the readings and the reasons that raised each alert.</p></div></div>
+ <div class="panel-head"><div><h2>Alerts for this patient</h2><p class="muted">Newest first, with the readings and the reasons.</p></div></div>
  <table><tr><th>Raised</th><th>Vitals and why</th><th>Status</th><th></th></tr>
- {% for a in alerts %}<tr><td class="num">{{ a.created_at[:19].replace('T',' ') }}<br><span class="muted">measured {{ a.measured_at[11:19] }}</span></td>
+ {% for a in alerts %}<tr><td class="num">{{ a.created_at[11:19] }}<br><span class="muted">{{ a.created_at[:10] }}</span></td>
  <td>{% for k,v in a.vitals.items() %}{{ NAMES[k] }} {{ '%g' % v }} {{ UNITS[k] }}{% if not loop.last %} · {% endif %}{% endfor %}<br><span class="muted">{{ a.reasons|join(' · ') }}</span></td>
  <td>{% if a.acknowledged_at %}<span class="pill s-acknowledged">acknowledged</span>{% elif a.escalated_at %}<span class="pill s-escalated">escalated</span>{% else %}<span class="pill s-open">open</span>{% endif %}</td>
  <td>{% if not a.acknowledged_at and role != 'patient' %}<form method="post" action="{{ url_for('ack', alert_id=a.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ url_for('patient', pid=pid) }}"><button class="btn small">Acknowledge</button></form>{% endif %}</td></tr>
  {% else %}<tr><td colspan="4" class="muted">No alerts for this patient.</td></tr>{% endfor %}</table>
 </section>
-
 <section class="panel">
  <div class="panel-head"><div><h2>Sensor problems handled (latest)</h2><p class="muted">Missing, late or impossible values the system caught and dealt with.</p></div></div>
  <table><tr><th>Measured</th><th>What happened</th><th>Status given</th></tr>
- {% for r in flagged %}<tr><td class="num">{{ r.measured_at[11:19] }}</td><td>{% for f in r.flags %}<span class="tag">{{ f }}</span>{% endfor %}</td><td><span class="pill s-{{ r.status }}">{{ r.status }}</span></td></tr>{% else %}<tr><td colspan="3" class="muted">None in this period.</td></tr>{% endfor %}</table>
+ {% for r in flagged %}<tr><td class="num">{{ r.measured_at[11:19] }}</td><td>{% for f in r.flags %}<span class="tag">{{ f }}</span>{% endfor %}</td><td>{% if r.status in ('Normal', 'Warning', 'Critical') %}<span class="pill s-{{ r.status }}">{{ r.status }}</span>{% else %}<span class="pill s-NoData">rejected</span>{% endif %}</td></tr>{% else %}<tr><td colspan="3" class="muted">None in this period.</td></tr>{% endfor %}</table>
 </section>
+</div>
 
 {% if role != 'patient' %}<section class="panel">
  <div class="panel-head"><div><h2>Alert limits for {{ pid }} only</h2><p class="muted">Beyond a critical limit the reading is Critical (and raises an alert); beyond a warning limit it is at least Warning. Leave blank to use the model alone. Order: critical low &lt; warning low &lt; warning high &lt; critical high.</p></div></div>
@@ -39,3 +57,23 @@
  {% for k in ['crit_low','warn_low','warn_high','crit_high'] %}<td><input type="number" step="any" name="{{ v }}.{{ k }}" value="{{ limits.get(v, {}).get(k) if limits.get(v, {}).get(k) is not none else '' }}" aria-label="{{ NAMES[v] }} {{ k }}"></td>{% endfor %}</tr>{% endif %}{% endfor %}</table>
  <div class="panel-body" style="border-top:1px solid var(--line)"><button class="btn" type="submit">Save limits</button></div></form>
 </section>{% endif %}{% endblock %}
+{% block scripts %}{% if role != 'patient' %}<script>
+/* The latest reading updates every few seconds and the trend chart every minute, without reloading the page.
+   Both stop while the tab is in the background, and the page says so if the connection is lost. */
+(function(){
+  var POLL = {{ poll }} * 1000, CHART_EVERY = 60000, strip = document.getElementById("liveStrip"), pill = document.getElementById("livePill"),
+      clock = document.getElementById("clock"), txt = document.getElementById("clockTxt"), img = document.querySelector("img.chart"),
+      base = img ? img.getAttribute("src") : "", chartAt = Date.now();
+  function stamp(){ txt.textContent = "Live · updated " + new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", second: "2-digit"}); }
+  function tick(){
+    if (document.hidden) { setTimeout(tick, POLL); return; }
+    fetch("{{ url_for('patient_data', pid=pid) }}", {credentials: "same-origin", headers: {"Accept": "application/json"}})
+      .then(function(r){ if (r.status === 401) { location.href = "{{ url_for('login') }}"; throw 0; } if (!r.ok) throw r.status; return r.json(); })
+      .then(function(d){ strip.innerHTML = d.strip; pill.innerHTML = d.pill; clock.classList.remove("lost"); stamp();
+        if (img && Date.now() - chartAt >= CHART_EVERY) { chartAt = Date.now(); img.src = base + (base.indexOf("?") < 0 ? "?" : "&") + "t=" + chartAt; } })
+      .catch(function(){ clock.classList.add("lost"); txt.textContent = "Connection lost · retrying"; })
+      .then(function(){ setTimeout(tick, POLL); });
+  }
+  stamp(); setTimeout(tick, POLL);
+})();
+</script>{% endif %}{% endblock %}

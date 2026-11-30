@@ -1,0 +1,10 @@
+{# The patient page's live parts, drawn when the page loads and again every few seconds by /patient/<pid>/data:
+   part='pill' is the status at the top right, part='strip' is the latest reading coloured by points. #}
+{% if part == 'pill' %}{% if last %}{% if last.status in ('Normal', 'Warning', 'Critical') %}<span class="pill s-{{ last.status }}" style="font-size:14px;padding:6px 14px">{{ last.status }}</span>{% else %}<span class="pill s-NoData" style="font-size:14px;padding:6px 14px">reading rejected</span>{% endif %}{% endif %}{% else %}
+{% if last and strip %}<div class="strip" aria-label="Latest reading, coloured by NEWS2-style points">
+  {% for cell in strip.cells %}<div class="cell {{ 'pna' if cell.points is none else 'p' ~ cell.points }}"><div class="k">{{ cell.label }}</div>
+   {% if cell.na %}<b style="font-size:15px;margin-top:8px">not monitored</b>{% else %}<b>{{ cell.text }}</b><small>{{ cell.unit }}</small>{% if cell.points %}<i class="pts">{{ cell.points }} pts</i>{% endif %}{% endif %}</div>{% endfor %}
+  <div class="cell score"><div class="k">Score</div><b>{{ '–' if strip.score is none else strip.score }}</b><small>points</small></div>
+</div>
+<p class="meta">Latest reading at <b style="color:var(--ink)">{{ last.measured_at[:19].replace('T',' ') }}</b>{% if last.p_critical is not none %} · how sure the model is that it is Critical: <span class="bar" aria-hidden="true"><i style="width:{{ '%.0f' % (last.p_critical*100) }}%"></i></span> <b style="color:var(--ink)">{{ '%.0f' % (last.p_critical*100) }}%</b>{% endif %}</p>{% endif %}
+{% endif %}

@@ -1,136 +1,137 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Smart Vitals{% endblock %}</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0f1d'/%3E%3Cpath d='M4 16h5l3-8 5 16 4-11 2 3h5' fill='none' stroke='%2322d3ee' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 {% block refresh %}{% endblock %}
+{% include "_theme.html" %}
 <style>
- :root{--primary:#0b5cad;--primary-dark:#084585;--primary-50:#eaf2fb;--ink:#122033;--muted:#5c6b7d;--line:#e3e8ef;--bg:#f5f7fa;--card:#fff;
-  --ok:#2e8b57;--ok-50:#e6f4ec;--warn:#b7791f;--warn-50:#fdf3e1;--crit:#c8302b;--crit-50:#fdeceb;--off:#6b7380;--off-50:#eef0f3;
-  --shadow:0 1px 2px rgba(18,32,51,.05),0 2px 8px rgba(18,32,51,.05);--deep:#0a1a33;--deep2:#0d2b57;--cyan:#22c3e6}
+ /* "Observation chart" design: each vital is coloured like the bands of a paper NEWS2 chart. Colours come from _theme.html. */
  *{box-sizing:border-box}
- body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45}
- a{color:var(--primary);text-decoration:none} a:hover{text-decoration:underline}
+ body{margin:0;font-family:var(--font);color:var(--ink);font-size:14px;line-height:1.45;
+  background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;background-attachment:fixed}
+ a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
 
- /* Layout */
- .shell{display:flex;min-height:100vh;background:linear-gradient(90deg,var(--deep) 240px,var(--bg) 240px)}
- .sidebar{width:240px;flex:none;background:radial-gradient(circle at 0 0,rgba(34,195,230,.16) 0,rgba(34,195,230,0) 45%),linear-gradient(180deg,var(--deep2) 0%,var(--deep) 100%);color:#fff;display:flex;flex-direction:column;padding:20px 14px;position:sticky;top:0;height:100vh}
- .logo{display:flex;align-items:center;gap:10px;padding:2px 8px 20px;margin-bottom:12px;border-bottom:1px solid rgba(255,255,255,.1)}
- .logo-mark{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#2f7de1,var(--cyan));display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 4px 14px rgba(34,195,230,.35)}
- .logo-name{font-weight:700;font-size:16px;line-height:1.1} .logo-tag{font-size:11px;color:#9fb6d3}
- .nav-label{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#7f97b6;padding:8px 10px}
- .nav a{display:flex;align-items:center;gap:10px;color:#c5d4e8;padding:9px 10px;border-radius:9px;font-weight:500;margin-bottom:2px}
- .nav a:hover{background:rgba(255,255,255,.06);color:#fff;text-decoration:none}
- .nav a.active{background:linear-gradient(90deg,rgba(34,195,230,.22),rgba(47,125,225,.12));color:#fff;font-weight:600;box-shadow:inset 3px 0 0 var(--cyan)}
- .user{margin-top:auto;border-top:1px solid rgba(255,255,255,.1);padding-top:14px;display:flex;align-items:center;gap:10px}
- .avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#2f7de1,var(--cyan));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex:none}
- .user>div{min-width:0} .user-name{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .user-role{font-size:12px;color:#9fb6d3;text-transform:capitalize}
- .user form{margin-left:auto} .user button{background:transparent;border:1px solid rgba(255,255,255,.25);color:#e6eef8;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap}
- .user button:hover{background:rgba(255,255,255,.08)}
- .content{flex:1;min-width:0;display:flex;flex-direction:column}
- .topbar{height:60px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 32px;position:sticky;top:0;z-index:5}
- .crumbs{color:var(--muted);font-size:13px} .crumbs a{color:var(--muted)} .crumbs b{color:var(--ink);font-weight:600}
- .live{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
- .live .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px var(--ok-50)}
- main{width:100%;max-width:1280px;margin:0 auto;padding:26px 32px 12px;flex:1;overflow-x:auto}
- footer{max-width:1280px;margin:0 auto;width:100%;padding:10px 32px 24px;color:var(--muted);font-size:12px}
+ /* Top bar */
+ .top{background:var(--top-bg);color:var(--top-ink);position:sticky;top:0;z-index:20;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+ .top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--top-line)}
+ .top-in{max-width:1360px;margin:0 auto;padding:0 28px;height:58px;display:flex;align-items:center;gap:26px}
+ .brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:16px;letter-spacing:.01em;color:var(--top-ink)}
+ .brand:hover{text-decoration:none}
+ .brand .mark{width:32px;height:32px;border-radius:9px;background:var(--mark-bg);color:var(--accent);display:flex;align-items:center;justify-content:center}
+ .brand small{display:block;font-size:10.5px;font-weight:500;color:var(--top-muted);letter-spacing:.06em;text-transform:uppercase}
+ .tabs{display:flex;gap:4px;height:100%}
+ .tabs a{display:flex;align-items:center;gap:8px;padding:0 14px;color:var(--top-tab);font-weight:600;font-size:13.5px;border-bottom:3px solid transparent;position:relative;z-index:1}
+ .tabs a:hover{color:var(--top-ink);text-decoration:none;background:var(--top-hover)}
+ .tabs a.active{color:var(--top-ink);border-bottom-color:var(--tab-on)}
+ .top-right{margin-left:auto;display:flex;align-items:center;gap:14px}
+ .who{text-align:right;line-height:1.2} .who b{display:block;font-size:13px} .who span{font-size:11.5px;color:var(--top-muted);text-transform:capitalize}
+ .top form button{background:transparent;border:1px solid var(--top-border);color:var(--top-ink);border-radius:8px;padding:6px 11px;font-size:12px;cursor:pointer}
+ .top form button:hover{background:var(--top-hover)}
 
- /* Headings and text */
- .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
- h1{font-size:24px;margin:0 0 4px;font-weight:700;letter-spacing:-.01em} h2{font-size:15px;margin:0;font-weight:650}
+ /* Notifications */
+ .notes{position:relative}
+ .notes summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:7px;padding:6px 11px;border:1px solid var(--top-border);border-radius:8px;font-size:13px;font-weight:600;color:var(--top-ink)}
+ .notes summary::-webkit-details-marker{display:none}
+ .notes summary:hover{background:var(--top-hover)}
+ .notes .num{min-width:20px;height:20px;border-radius:999px;background:var(--badge);color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+ .notes .drop{position:absolute;right:0;top:calc(100% + 10px);width:380px;max-height:440px;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--lift)}
+ .notes .drop-head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);font-weight:700}
+ .notes .drop-head span{font-weight:500;font-size:12px;color:var(--muted)}
+ .notes .item{display:flex;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);color:var(--ink)}
+ .notes .item:hover{background:var(--surface-2);text-decoration:none} .notes .item:last-child{border-bottom:0}
+ .notes .d{width:9px;height:9px;border-radius:50%;margin-top:5px;flex:none;background:var(--line2)}
+ .notes .item.unread .d{background:var(--crit);box-shadow:0 0 0 3px var(--crit-bg)}
+ .notes .item b{display:block;font-size:13px} .notes .item small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+ .notes .pill{margin-left:6px;padding:1px 8px;font-size:11px} .notes .none{padding:18px 14px;color:var(--muted);margin:0}
+
+ /* Page */
+ main{max-width:1360px;margin:0 auto;padding:22px 28px 28px}
+ .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px;flex-wrap:wrap}
+ h1{font-size:24px;margin:0 0 3px;font-weight:750;letter-spacing:-.01em} h2{font-size:15px;margin:0;font-weight:700}
  .page-sub{color:var(--muted);margin:0} .muted{color:var(--muted);font-size:13px}
+ .crumbs{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+ .crumbs a{color:var(--accent)}
+ .clock{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+ .beat-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);animation:blink 2s infinite}
+ @keyframes blink{50%{opacity:.25}}
 
- /* Summary cards */
- .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:0 0 20px}
- .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:var(--shadow);display:flex;gap:14px;align-items:flex-start}
- .card .icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none}
- .card .num{font-size:28px;font-weight:700;line-height:1.1}
- .card .label{font-weight:600;font-size:13px;margin-top:2px} .card .hint{color:var(--muted);font-size:12px}
- .c-crit .icon{background:var(--crit-50);color:var(--crit)} .c-crit .num{color:var(--crit)}
- .c-warn .icon{background:var(--warn-50);color:var(--warn)} .c-warn .num{color:var(--warn)}
- .c-ok .icon{background:var(--ok-50);color:var(--ok)} .c-ok .num{color:var(--ok)}
- .c-off .icon{background:var(--off-50);color:var(--off)} .c-off .num{color:var(--off)}
+ /* Panels */
+ .panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+ .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+ .panel-head p{margin:2px 0 0} .panel-body{padding:14px 16px}
 
- /* Panels and tables */
- .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);margin-bottom:18px;overflow:hidden}
- .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
- .panel-head p{margin:2px 0 0} .panel-body{padding:16px 18px}
- .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)} .legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
- table{border-collapse:collapse;width:100%;background:var(--card)}
- th,td{padding:11px 18px;border-bottom:1px solid #eef1f5;text-align:left;vertical-align:middle}
- th{background:#f8fafc;font-weight:600;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
- tr:last-child td{border-bottom:0} tr:hover td{background:#fafcff}
+ /* Counters (a row of small boxes, like the header boxes of a paper chart) */
+ .counters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+ .counter{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px;border-top:4px solid var(--c,var(--line2));box-shadow:var(--shadow)}
+ .counter b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+ .counter span{font-size:12px;color:var(--muted);font-weight:600}
+ .c-crit{--c:var(--p3e)} .c-crit b{color:var(--crit)} .c-warn{--c:var(--p2e)} .c-warn b{color:var(--warn)} .c-ok{--c:var(--ok)} .c-ok b{color:var(--ok)} .c-off{--c:var(--off-line)} .c-accent{--c:var(--accent)}
+
+ /* Tables */
+ table{border-collapse:collapse;width:100%}
+ th,td{padding:10px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+ th{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;background:var(--surface-2);white-space:nowrap}
+ tr:last-child td{border-bottom:0}
  td.num{font-variant-numeric:tabular-nums}
 
- /* Pills and tags */
- .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+ /* Pills, tags */
+ .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}
  .pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
- .s-Normal{background:var(--ok-50);color:var(--ok)} .s-Warning{background:var(--warn-50);color:var(--warn)} .s-Critical{background:var(--crit-50);color:var(--crit)} .s-NoData,.s-offline{background:var(--off-50);color:var(--off)}
- .s-open,.s-escalated{background:var(--crit-50);color:var(--crit)} .s-acknowledged{background:var(--off-50);color:var(--off)}
- .risk{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600;border:1px solid}
- .r-1{color:#2f6f4f;border-color:#bfe0cc;background:#f3faf6} .r-2{color:#8a5a12;border-color:#f0d9a8;background:#fffaf0} .r-3{color:#a3261f;border-color:#f3c1bd;background:#fff6f5}
- .tag{display:inline-block;background:#f1f4f8;color:#3b4a5c;border-radius:6px;padding:2px 8px;font-size:12px;margin:1px 4px 1px 0}
- .count{display:inline-block;min-width:24px;text-align:center;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:700;background:var(--crit);color:#fff}
- code.act{background:#f1f4f8;border-radius:6px;padding:2px 7px;font-size:12px;color:#3b4a5c}
+ .s-Normal{background:var(--ok-bg);color:var(--ok)} .s-Warning{background:var(--warn-bg);color:var(--warn)} .s-Critical{background:var(--crit-bg);color:var(--crit)}
+ .s-NoData,.s-offline,.s-acknowledged{background:var(--off-bg);color:var(--off)} .s-open{background:var(--crit-bg);color:var(--crit)} .s-escalated{background:var(--warn-bg);color:var(--warn)}
+ .risk{display:inline-block;border-radius:5px;padding:1px 7px;font-size:11.5px;font-weight:700;border:1px solid}
+ .r-1{color:var(--ok);border-color:var(--ok-line)} .r-2{color:var(--warn);border-color:var(--warn-line)} .r-3{color:var(--crit);border-color:var(--crit-line)}
+ .tag{display:inline-block;background:var(--tag-bg);color:var(--tag-ink);border-radius:5px;padding:1px 7px;font-size:11.5px;margin:1px 3px 1px 0}
+ .count{display:inline-block;min-width:22px;text-align:center;border-radius:999px;padding:2px 7px;font-size:12px;font-weight:700;background:var(--badge);color:#fff}
+ code.act{background:var(--tag-bg);border-radius:5px;padding:2px 7px;font-size:12px;color:var(--tag-ink)}
 
- /* Forms and buttons */
- .flash{padding:11px 14px;border-radius:10px;margin-bottom:16px;font-size:14px} .flash.ok{background:var(--ok-50);border:1px solid #a9d8bd;color:#1d5a37} .flash.error{background:var(--crit-50);border:1px solid #f0b4b0;color:#8a1f1a}
- input[type=text],input[type=password],input[type=number]{padding:8px 10px;border:1px solid #cbd3dd;border-radius:8px;width:100%;font-size:14px;background:#fff}
- input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(11,92,173,.15)}
- button.btn{background:linear-gradient(135deg,#1554a6,#1f7fd1);color:#fff;border:0;border-radius:8px;padding:9px 16px;font-weight:600;cursor:pointer;box-shadow:0 2px 8px rgba(21,84,166,.25)} button.btn:hover{filter:brightness(1.08)}
+ /* NEWS2-style point bands, used by the board, the patient page and the key */
+ .p0{background:var(--p0)} .p1{background:var(--p1);box-shadow:inset 3px 0 0 var(--p1e);color:var(--p1-ink)} .p2{background:var(--p2);box-shadow:inset 3px 0 0 var(--p2e);color:var(--p2-ink)} .p3{background:var(--p3);box-shadow:inset 3px 0 0 var(--p3e);color:var(--p3-ink)}
+ .pna{background:repeating-linear-gradient(135deg,var(--na-a) 0 6px,var(--na-b) 6px 12px);color:var(--muted)}
+
+ /* Forms */
+ .flash{padding:10px 14px;border-radius:9px;margin-bottom:14px} .flash.ok{background:var(--ok-bg);border:1px solid var(--ok-line);color:var(--ok-ink)} .flash.error{background:var(--crit-bg);border:1px solid var(--crit-line);color:var(--crit-ink)}
+ input[type=text],input[type=password],input[type=number],input[type=search],select{padding:8px 10px;border:1px solid var(--line2);border-radius:8px;width:100%;font-size:14px;background:var(--surface);color:var(--ink)}
+ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-ring)}
+ button.btn{background:var(--strong);color:var(--on-strong);border:0;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer} button.btn:hover{background:var(--strong-hover)}
  button.small{padding:6px 12px;font-size:12px}
+ .fchips{display:inline-flex;gap:6px;flex-wrap:wrap}
+ .fchip{border:1px solid var(--line2);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer}
+ .fchip.on{background:var(--strong);border-color:var(--strong);color:var(--on-strong)}
 
- /* Patient page */
- .vitals{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:12px}
- .vital{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow)}
- .vital .k{color:var(--muted);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em} .vital b{font-size:26px;display:block;margin:4px 0 0;font-variant-numeric:tabular-nums} .vital .u{color:var(--muted);font-size:12px}
- .status-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 22px;color:var(--muted);font-size:13px}
- .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff}
- .seg a{padding:6px 14px;color:#3b4a5c;font-size:13px;font-weight:500;border-right:1px solid var(--line)} .seg a:last-child{border-right:0}
- .seg a:hover{background:#f5f7fa;text-decoration:none} .seg a.on{background:var(--primary);color:#fff}
- img.chart{width:100%;display:block}
- .limits td{padding:8px 12px} .limits input{max-width:140px}
-
-
- /* Home hero and gradient summary cards */
- .hero{position:relative;overflow:hidden;border-radius:16px;padding:26px 28px;margin-bottom:18px;color:#fff;
-  background:radial-gradient(circle at 92% 10%,rgba(34,195,230,.35) 0,rgba(34,195,230,0) 40%),linear-gradient(120deg,var(--deep2) 0%,#1554a6 60%,#0e8fa8 100%);box-shadow:0 10px 30px rgba(13,43,87,.25)}
- .hero h1{color:#fff;font-size:26px} .hero .greet{color:#bfe3f3;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
- .hero p{margin:4px 0 0;color:#d6e6f7;position:relative}
- .hero .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;position:relative} .hero .chip{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:500}
- .hero svg.ecg{position:absolute;right:0;bottom:8px;opacity:.22}
- .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:0 0 20px}
- .kpi{border-radius:14px;padding:16px 18px;color:#fff;display:flex;gap:14px;align-items:center;box-shadow:0 8px 20px rgba(18,32,51,.12);position:relative;overflow:hidden}
- .kpi::after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.1)}
- .kpi .icon{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;flex:none}
- .kpi .num{font-size:30px;font-weight:700;line-height:1} .kpi .label{font-weight:600;font-size:13px;margin-top:4px} .kpi .hint{font-size:12px;opacity:.85}
- .k-crit{background:linear-gradient(135deg,#e5484d,#b4232a)} .k-warn{background:linear-gradient(135deg,#f0a020,#c96f05)} .k-ok{background:linear-gradient(135deg,#25a26b,#137a4a)} .k-off{background:linear-gradient(135deg,#6b7b91,#46556a)}
- @media (max-width:900px){.shell{flex-direction:column;background:var(--bg)}.sidebar{width:auto;height:auto;position:static;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px}
-  .logo{border:0;margin:0;padding:0 8px 0 0}.logo-tag,.nav-label{display:none}.nav{display:flex;gap:4px}.user{margin:0 0 0 auto;border:0;padding:0}.user>div{display:none}
-  .topbar{padding:0 16px;position:static}main{padding:20px 16px}footer{padding:10px 16px 20px}}
-</style></head><body>
-<div class="shell">
-<aside class="sidebar">
-  <div class="logo"><span class="logo-mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 12h4l2.5-6 4 12 3-8 1.5 2H22" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-    <div><div class="logo-name">Smart Vitals</div><div class="logo-tag">Patient monitoring</div></div></div>
+ @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+ @media (max-width:860px){.top-in{height:auto;flex-wrap:wrap;padding:10px 14px;gap:10px}.tabs{order:3;width:100%;height:40px}.who{display:none}main{padding:16px 14px}.notes .drop{width:300px}}
+</style>{% block head %}{% endblock %}</head><body>
+<header class="top"><div class="top-in">
+  <a class="brand" href="{{ url_for('home') if user else url_for('login') }}"><span class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 12h4l2.5-6 4 12 3-8 1.5 2H22" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span>Smart Vitals<small>Observation board</small></span></a>
   {% if user %}{% set ep = request.endpoint %}
-  <div class="nav-label">Monitoring</div>
-  <nav class="nav">
-    <a href="{{ url_for('home') }}" class="{{ 'active' if ep in ('home', 'patient') }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="9" cy="8" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 19c.6-3 2.9-4.8 5.5-4.8s4.9 1.8 5.5 4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M16 5.5a3 3 0 010 5.6M18 14.6c1.4.6 2.3 2 2.6 4.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Patients</a>
-    {% if role != 'patient' %}<a href="{{ url_for('alerts') }}" class="{{ 'active' if ep == 'alerts' }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15L6 16z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 20.5a2 2 0 004 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Alerts</a>{% endif %}
+  <nav class="tabs">
+    <a href="{{ url_for('home') }}" class="{{ 'active' if ep in ('home', 'patient') }}">Ward board</a>
+    {% if role != 'patient' %}<a href="{{ url_for('alerts') }}" class="{{ 'active' if ep == 'alerts' }}">Alerts</a>{% endif %}
+    {% if role == 'admin' %}<a href="{{ url_for('admin') }}" class="{{ 'active' if ep == 'admin' }}">Audit log</a>{% endif %}
   </nav>
-  {% if role == 'admin' %}<div class="nav-label">Administration</div>
-  <nav class="nav"><a href="{{ url_for('admin') }}" class="{{ 'active' if ep == 'admin' }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.3-2.9 7.9-7 9.5-4.1-1.6-7-5.2-7-9.5V6l7-3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Audit log</a></nav>{% endif %}
-  <div class="user">
-    {% set words = user.replace('(', '').replace(')', '').split() %}<span class="avatar">{{ (words|map('first')|join)[:2]|upper }}</span>
-    <div><div class="user-name">{{ user }}</div><div class="user-role">{{ role }}</div></div>
+  <div class="top-right">
+    {% if role in ('clinician', 'admin') %}<details class="notes">
+      <summary aria-label="Notifications: {{ notes.unread }} not acknowledged"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15L6 16z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 20.5a2 2 0 004 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>Notifications{% if notes.unread %}<span class="num">{{ notes.unread }}</span>{% endif %}</summary>
+      <div class="drop" role="region" aria-label="Notifications">
+        <div class="drop-head">Notifications <span>{{ notes.unread }} not acknowledged</span></div>
+        {% for n in notes["items"] %}<a class="item {{ 'unread' if n.alert_id and not n.acknowledged_at }}" href="{{ url_for('patient', pid=n.patient_id) if n.patient_id else url_for('alerts') }}">
+          <span class="d"></span><span><b>{{ n.subject }}{% if n.acknowledged_at %}<span class="pill s-acknowledged">acknowledged</span>{% elif n.escalated_at %}<span class="pill s-escalated">escalated</span>{% else %}<span class="pill s-open">open</span>{% endif %}</b>
+          <small>{{ n.created_at[:16].replace('T', ' ') }} · {{ n.body.split(' · ')[-1] if ' · ' in n.body else n.body }}</small></span></a>
+        {% else %}<p class="none">No notifications yet.</p>{% endfor %}
+      </div></details>{% endif %}
+    <div class="who"><b>{{ user }}</b><span>{{ role }}</span></div>
     <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit">Log out</button></form>
   </div>{% endif %}
-</aside>
-<div class="content">
-<div class="topbar"><div class="crumbs">{% block crumbs %}Smart Vitals{% endblock %}</div>
-  <div class="live"><span class="dot"></span><span>Live · updated <span id="clock">now</span></span></div></div>
+</div></header>
 <main>{% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="flash {{ cat }}" role="status">{{ m }}</div>{% endfor %}{% endwith %}
 {% block body %}{% endblock %}</main>
-<footer>Prototype for teaching. Simulated data only. Not a medical device: the clinician decides.</footer>
-</div></div>
-<script>try{document.getElementById("clock").textContent=new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"})}catch(e){}</script>
+<script>
+/* Pages that ask for it reload every N seconds, but never while the notifications list is open or someone is typing. */
+(function(){try{var m=document.querySelector('meta[name="sv-refresh"]'); if(!m)return; var s=parseInt(m.content,10)||15;
+  setInterval(function(){var open=document.querySelector("details.notes[open]"), typing=document.activeElement&&document.activeElement.type==="search";
+    if(!open&&!typing)location.reload();}, s*1000);}catch(e){}})();
+</script>
+{% block scripts %}{% endblock %}
 </body></html>

@@ -4,12 +4,25 @@
 
 **Student:** Joy · **Module:** CMS22301 Intelligent Systems and Emerging Technologies · Ravensbourne University London · 2026
 
-![Patient list on the dashboard](docs/screenshots/01_patient_list.png)
+![The ward board: each vital coloured by its NEWS2-style points](docs/screenshots/01_ward_board.png)
 
 ## What it does
 Each patient wears sensors for heart rate, blood oxygen (SpO2), blood pressure, temperature and, for patients with diabetes, glucose. Their phone sends one reading a minute to the system. The model labels every reading; when a patient has two Critical readings in a row (or one the model is at least 90% sure of), their clinician gets **one alert per episode**, with the patient ID, the vital signs and the time. An alert nobody acknowledges within 5 minutes is escalated to the admins.
 
-Clinicians see only their own patients: a security check tries 28 ways in as the wrong person, and all 28 are refused and logged ([`docs/results/try_the_doors.md`](docs/results/try_the_doors.md)). The system is a prototype for teaching, uses only simulated data, and is not a medical device: the clinician decides.
+Clinicians see only their own patients: a security check tries 34 ways in as the wrong person, and all 34 are refused and logged ([`docs/results/try_the_doors.md`](docs/results/try_the_doors.md)). The system is a prototype for teaching, uses only simulated data, and is not a medical device: the clinician decides.
+
+## The dashboard: an observation chart
+The design is modelled on the paper **NEWS2 observation chart** used in UK hospitals: each vital sign is coloured by its points in the same NEWS2-style rule that labelled the training data (plain 0, yellow 1, amber 2, red 3). So the screen shows *why* a patient is flagged, not only *that* they are.
+
+The colour theme, "Midnight", is dark like a hospital bedside monitor: the warning colours stand out, and the screen is easy on the eyes on night shifts. All of the dashboard's colours are in one file, [`dashboard/templates/_theme.html`](dashboard/templates/_theme.html).
+
+| Page | What it shows, in one sentence |
+|---|---|
+| **Ward board** | A triage board, updated every 5 seconds without reloading. Each patient is a card in one of three lanes, by what to do next: **Act now** (Critical, or an alert nobody has acknowledged), **Watch** (Warning, or a rejected reading) and **Stable**. A card shows each vital coloured by its points, the total score in a ring, the model's status and a live heart-rate line. Above the lanes, a **ward pulse** bar shows the whole ward at a glance, and **alert tickets** show each open alert with its reasons, a countdown to escalation and an Acknowledge button. A new alert also **pops up** in the corner and makes the browser tab blink. Stable patients are shown as small one-line cards, so all 20 of a clinician's patients fit on one screen. |
+| **Patient** | The latest reading as a coloured strip that updates live every 5 seconds, how sure the model is, trend charts drawn on the same coloured bands (redrawn every minute), alerts, sensor problems handled, and alert limits for this patient only. |
+| **Alerts** | Every alert with its readings and reasons, counted as open, escalated or acknowledged, with filters and an Acknowledge button. |
+| **Notifications** | The bell shows how many of my alerts nobody has acknowledged yet; each one links to the patient. |
+| **Audit log** | Admin only: who looked at or changed what. |
 
 ## Architecture
 ![Architecture](docs/architecture.png)
@@ -18,7 +31,7 @@ Clinicians see only their own patients: a security check tries 28 ways in as the
 |---|---|---|
 | Simulated sensors and phone (edge) | [`simulator/`](simulator/) | Makes realistic readings with built-in problems (dropouts, glitches, frozen sensors, late and repeated messages). The phone buffers readings while the network is down and sends them oldest first |
 | API | [`app/`](app/) | Receives readings, cleans them, runs the model, applies the alert rule, stores everything, and controls who can see what |
-| Dashboard | [`dashboard/`](dashboard/) | The web pages clinicians and admins use |
+| Dashboard | [`dashboard/`](dashboard/) | The web pages clinicians and admins use: a live **ward board** in the style of a NEWS2 observation chart, alerts, notifications, each patient's trends, and the audit log |
 | Shared code | [`src/svitals/`](src/svitals/) | Risk groups, cleaning, features, labels, alert rule, model training |
 | Evaluation tools | [`tools/`](tools/) | The model scorecard (results by patient group and when a sensor stops working), the security door check and the carbon estimate |
 | Containers | [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml) | API, dashboard and simulator each run in their own container |
@@ -64,7 +77,7 @@ python -m pip install -r requirements.txt
 python -m app.seed                               # once: demo users and patients
 python -m app.api                                # terminal 1: API on port 5000
 python -m dashboard.app                          # terminal 2: dashboard on port 8000
-python -m simulator.run --patients 10 --live     # terminal 3: readings
+python -m simulator.run --patients 40 --live     # terminal 3: readings for all 40 patients (the first minute replays 2 hours of history)
 ```
 
 **Log in** with `dr_khan` or `dr_obi` (clinicians) or `admin`, using the `DEMO_PASSWORD` from `.env`.
@@ -73,13 +86,14 @@ python -m simulator.run --patients 10 --live     # terminal 3: readings
 ```bash
 python -m pytest
 ```
-58 automatic tests check every requirement, including bad data, dead sensors, access control and the container set-up.
+67 automatic tests check every requirement, including bad data, dead sensors, access control, the live monitor and the container set-up.
 
 **4. Rebuild the evidence.**
 ```bash
 python -m tools.scorecard        # model scorecard, about a minute
-python -m tools.try_the_doors     # security check: 32 doors, a few seconds
+python -m tools.try_the_doors     # security check: 40 doors, a few seconds
 python -m tools.carbon            # carbon estimate per patient-day, about 30 seconds
+python -m tools.screenshots       # screenshots 01 to 07 of the running system (needs: pip install playwright)
 ```
 
 ## Data
@@ -97,7 +111,7 @@ Full list: [`docs/assumptions.md`](docs/assumptions.md).
 ## Use of AI tools
 I used Claude (Anthropic's AI assistant) during this project, and I declare it here as the university requires.
 - **Code:** Claude wrote most of the code and automatic tests with me, step by step, and explained each part. This includes the model scorecard, which found the sensor-dropout weakness, the fix in ADR 4, the security door check and the carbon estimate. I ran everything on my own computer, reported problems, and checked the results.
-- **Design:** Claude produced the dashboard design (colours and layout) at my request.
+- **Design:** Claude produced the dashboard design (the observation-chart idea, colours and layout) at my request.
 - **Documentation:** Claude filled in the requirements checklist, the test plan and this README from my project's results, and drew the architecture diagram. I checked them against my own screenshots.
 - **My own work:** I set up and ran the system, Docker and GitHub on my computer, ran the tests and took all the screenshots.
 - **Report:** I write the technical report myself; Claude explains concepts and gives feedback on my drafts.

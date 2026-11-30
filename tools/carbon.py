@@ -22,7 +22,7 @@ SERVER_W = 40                  # illustrative: a small server, on all day
 GRID_G_PER_KWH = 126           # GB electricity, 2025 average (Carbon Brief, 2026, from NESO data)
 EMBODIED_G = 1_000_000         # illustrative: 1 tonne CO2e to make the server
 SERVER_LIFE_DAYS = 4 * 365     # kept for 4 years
-DASHBOARD_REFRESH_S = 15       # the patient list reloads itself every 15 seconds
+DASHBOARD_REFRESH_S = 15       # the Alerts page reloads itself every 15 seconds
 BLUE, INK, MUTED = "#257de0", "#191919", "#666666"
 
 
@@ -137,7 +137,9 @@ Software Carbon Intensity: **SCI = ((E x I) + M) per R** (Green Software Foundat
 | Gradient boosting model, {kb} KB | Small and fast. The random forest file was 5,486 KB in notebook 02, about {round(5486 / kb)} times bigger, for a similar recall (`docs/results/model_comparison.md`) |
 | One Docker image for all three services, on one small server | No extra machines |
 | Old readings and alerts can be purged (`/admin/purge`) | Less storage, and less personal data kept (UK GDPR storage limitation) |
-| **Still to improve:** the patient list reloads every {DASHBOARD_REFRESH_S} s | {polls:,} page loads a day for each open screen, even when nothing changes. Pushing updates only when something changes would cut most of them |
+| **Still to improve:** the Alerts page reloads every {DASHBOARD_REFRESH_S} s | {polls:,} page loads a day for each open screen, even when nothing changes. Pushing updates only when something changes would cut most of them |
+| The ward board fetches only its new cards every 5 s (measured: about 30 KB for 20 streaming patients and 3 alert tickets) instead of reloading the whole page (57 KB), and stops asking while its tab is in the background | About half the traffic of reloading the page as often. Pushing updates only when something changes (server-sent events), or compressing the response, would cut it further |
+| The patient page fetches only its latest reading every 5 s (about 1 KB) | Instead of reloading the 26 KB page. **Still to improve:** it redraws its trend chart once a minute, a 150 KB picture made on the server; sending only the new points and drawing them in the browser would cut most of that |
 | **Still to improve:** the phone sends every reading | Sending only changes, or a summary, when the patient is stable would save radio energy on the phone |
 """
     (ROOT / "docs" / "results" / "carbon.md").write_text(md, encoding="utf-8")

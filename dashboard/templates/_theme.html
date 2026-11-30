@@ -1,0 +1,27 @@
+{# All the dashboard's colours live here, so the whole look can change in one place.
+   Theme: "Midnight", dark like a hospital bedside monitor, so warning colours stand out and the screen is easy on the eyes on night shifts.
+   The point bands (p1, p2, p3) and the status colours carry meaning: keep them yellow, orange and red.
+   The trend chart's colours are in dashboard/app.py (CHART and BAND) and match these. #}
+<style>
+ :root{
+  color-scheme:dark;
+  --font:"Segoe UI Variable Text","Segoe UI",Inter,system-ui,-apple-system,Roboto,sans-serif;
+  /* page and cards */
+  --bg:#0a0f1d; --grid:rgba(148,163,184,.045); --surface:#111a2c; --surface-2:#0e1626; --ink:#e6ebf5; --muted:#8d9ab2; --line:#1e2a41; --line2:#2a3853;
+  --accent:#22d3ee; --accent-bg:rgba(34,211,238,.12); --accent-ring:rgba(34,211,238,.28);
+  /* top bar */
+  --top-bg:rgba(10,15,29,.82); --top-line:linear-gradient(90deg,#22d3ee,#818cf8 60%,#c084fc); --top-ink:#f1f5fb; --top-muted:#8d9ab2; --top-tab:#a9b5ca; --tab-on:#22d3ee;
+  --top-border:rgba(148,163,184,.28); --top-hover:rgba(148,163,184,.1); --mark-bg:rgba(34,211,238,.12);
+  /* buttons, tags, small parts */
+  --strong:#22d3ee; --strong-hover:#67e8f9; --on-strong:#06202a;
+  --tag-bg:#1a2439; --tag-ink:#a9b5ca; --track:#1e2a41; --badge:#ef4444; --shadow:0 1px 0 rgba(0,0,0,.25); --lift:0 18px 44px rgba(0,0,0,.5);
+  /* NEWS2-style points: 0 plain, 1 yellow, 2 orange, 3 red; the number itself glows in the band's colour */
+  --p0:#111a2c; --p1:rgba(250,204,21,.13); --p2:rgba(251,146,60,.16); --p3:rgba(248,113,113,.20); --p1e:#facc15; --p2e:#fb923c; --p3e:#f87171;
+  --p1-ink:#fde047; --p2-ink:#fdba74; --p3-ink:#fca5a5; --na-a:#111a2c; --na-b:#162034;
+  /* status */
+  --ok:#34d399; --ok-bg:rgba(52,211,153,.13); --ok-line:rgba(52,211,153,.4); --ok-ink:#a7f3d0;
+  --warn:#fbbf24; --warn-bg:rgba(251,191,36,.14); --warn-line:rgba(251,191,36,.4);
+  --crit:#f87171; --crit-bg:rgba(248,113,113,.16); --crit-line:rgba(248,113,113,.45); --crit-ink:#fecaca;
+  --off:#8d9ab2; --off-bg:rgba(148,163,184,.12); --off-line:#475569;
+ }
+</style>

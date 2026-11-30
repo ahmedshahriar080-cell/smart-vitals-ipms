@@ -6,7 +6,7 @@ Real hardware is not needed: the brief allows readings to be simulated in softwa
 |---|---|
 | `generator.py` | Simulated patients and their readings: a personal baseline, slow drift, a daily rhythm and deterioration episodes, plus problems added on purpose (dropouts, glitches, frozen sensors) |
 | `edge.py` | The patient's phone: a quick on-device check, a buffer while the network is down, and sending oldest first when it returns (ADR 3) |
-| `run.py` | Sends readings to the API: `python -m simulator.run --patients 10 --live`. Some messages arrive late or twice on purpose, to test R9 |
+| `run.py` | Sends readings to the API: `python -m simulator.run --patients 40 --live` (all 40 demo patients; the first minute replays 2 hours of history). Some messages arrive late or twice on purpose, to test R9 |
 | `build_dataset.py` | Rebuilds the training data: `python -m simulator.build_dataset` |
 
 How the data is made, and its limits: [`../data/DATA_CARD.md`](../data/DATA_CARD.md).

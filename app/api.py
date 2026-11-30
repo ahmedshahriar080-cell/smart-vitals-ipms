@@ -3,11 +3,13 @@
   POST /ingest                      device feed: one reading per message (needs X-Device-Key)      R2, R9
   POST /auth/login                  username + password -> token                                   R5
   GET  /patients                    the patients this user may see, with latest status             R5, R8
+  GET  /monitor                     live monitor: my patients' latest vitals and recent readings     R2, R8
   GET  /patients/<id>/readings      history of readings, in time order                             R6
   GET  /patients/<id>/alerts        history of alerts                                              R6
   GET  /alerts                      alerts for my patients (and escalates overdue ones)            R4
   POST /alerts/<id>/ack             clinician acknowledges an alert                                R4
   GET/PUT /patients/<id>/thresholds per-patient alert limits                                       R10
+  GET  /notifications               my own alert and escalation notifications                      R4
   GET  /admin/audit, POST /admin/purge   audit log and data retention (admin only)                 R5, R7
 """
 import json
@@ -322,6 +324,58 @@ def register_routes(app):
         c.commit()
         return jsonify(out)
 
+    @app.get("/monitor")
+    @login_required("clinician", "admin")
+    def monitor():
+        """Live monitor (R2, R4, R8): for each of MY patients, the latest vitals, the heart rate of up to 60 readings from the last `minutes`
+        and the open (not yet acknowledged) alerts, in one request, so the dashboard can update without reloading the page.
+        Same access rule as /patients. Overdue alerts are escalated here too, so escalation happens on time while a board is open.
+        ?patient=P005 asks for one patient only (the live patient page); a patient I may not see gives an empty list."""
+        c, user, at = conn(), g.user, now()
+        try:
+            minutes = min(max(int(request.args.get("minutes", 30)), 5), 120)
+        except ValueError:
+            return error(400, "minutes must be a whole number")
+        escalate_overdue(c, at, app.config["ESCALATE_MINUTES"])
+        if user["role"] == "admin":
+            rows = c.execute("SELECT * FROM patients ORDER BY id").fetchall()
+        else:
+            rows = c.execute("SELECT * FROM patients WHERE clinician_id = ? ORDER BY id", (user["id"],)).fetchall()
+        one = request.args.get("patient")
+        if one is not None:
+            rows = [p for p in rows if p["id"] == one]
+        since = iso(at - timedelta(minutes=minutes))
+        out = []
+        for p in rows:
+            # At most the 60 newest readings: exactly what the page draws, so each update stays small.
+            series = c.execute("SELECT measured_at, heart_rate, spo2, systolic_bp, diastolic_bp, temperature, glucose, status, p_critical "
+                               "FROM readings WHERE patient_id = ? AND measured_at >= ? ORDER BY measured_at DESC LIMIT 60", (p["id"], since)).fetchall()[::-1]
+            if not series:
+                series = c.execute("SELECT measured_at, heart_rate, spo2, systolic_bp, diastolic_bp, temperature, glucose, status, p_critical "
+                                   "FROM readings WHERE patient_id = ? ORDER BY measured_at DESC LIMIT 1", (p["id"],)).fetchall()
+            seen = c.execute("SELECT last_seen_at FROM patient_state WHERE patient_id = ?", (p["id"],)).fetchone()["last_seen_at"]
+            offline = seen is None or (at - parse_time(seen)) > timedelta(minutes=app.config["OFFLINE_MINUTES"])
+            open_rows = c.execute("SELECT id, created_at, measured_at, escalated_at, reasons, p_critical FROM alerts "
+                               "WHERE patient_id = ? AND acknowledged_at IS NULL ORDER BY created_at DESC LIMIT 5", (p["id"],)).fetchall()
+            open_alerts = c.execute("SELECT COUNT(*) FROM alerts WHERE patient_id = ? AND acknowledged_at IS NULL", (p["id"],)).fetchone()[0]
+            latest = {k: nan_to_none(v) if isinstance(v, float) else v for k, v in dict(series[-1]).items()} if series else None
+            out.append({"id": p["id"], "risk_level": p["risk_level"], "diabetic": bool(p["diabetic"]), "conditions": p["conditions"],
+                        "sensor_offline": offline, "last_seen_at": seen, "open_alerts": open_alerts, "latest": latest,
+                        # the newest 5 open alerts, for the board's alert banner; age_s = seconds since the alert was raised
+                        "alerts": [{"id": a["id"], "measured_at": a["measured_at"], "escalated": a["escalated_at"] is not None,
+                                    "age_s": int((at - parse_time(a["created_at"])).total_seconds()), "reasons": json.loads(a["reasons"]),
+                                    "p_critical": a["p_critical"]} for a in open_rows],
+                        # heart rate of each reading, and how many seconds before `at` it was measured (small numbers, not timestamps)
+                        "hr": [nan_to_none(r["heart_rate"]) for r in series],
+                        "hr_age_s": [int((at - parse_time(r["measured_at"])).total_seconds()) for r in series]})
+        # Log the view, but at most once every 5 minutes per user: the page asks every few seconds,
+        # and logging every request would bury the entries that matter (logins, changes, refusals).
+        last = c.execute("SELECT at FROM audit_log WHERE user_id = ? AND action = 'view:monitor' ORDER BY id DESC LIMIT 1", (user["id"],)).fetchone()
+        if last is None or at - parse_time(last["at"]) > timedelta(minutes=5):
+            audit(user, "view:monitor", detail=str(len(out)))
+            c.commit()
+        return jsonify({"at": iso(at), "minutes": minutes, "escalate_minutes": app.config["ESCALATE_MINUTES"], "patients": out})
+
     @app.get("/patients/<pid>/readings")
     @login_required()
     def readings(pid):
@@ -418,6 +472,17 @@ def register_routes(app):
         audit(g.user, "set:thresholds", pid, ",".join(v for v, _ in clean_rows))
         c.commit()
         return jsonify({"saved": [v for v, _ in clean_rows]})
+
+    @app.get("/notifications")
+    @login_required("clinician", "admin")
+    def my_notifications():
+        """R4: the alerts and escalations sent to the CALLER only (newest 20). Unread = its alert is not acknowledged yet."""
+        rows = conn().execute(
+            "SELECT n.id, n.created_at, n.subject, n.body, n.alert_id, a.patient_id, a.acknowledged_at, a.escalated_at "
+            "FROM notifications n LEFT JOIN alerts a ON a.id = n.alert_id "
+            "WHERE n.recipient_id = ? ORDER BY n.created_at DESC, n.id DESC LIMIT 20", (g.user["id"],)).fetchall()
+        items = [dict(r) for r in rows]
+        return jsonify({"unread": sum(1 for i in items if i["alert_id"] and not i["acknowledged_at"]), "items": items})
 
     @app.get("/admin/audit")
     @login_required("admin")

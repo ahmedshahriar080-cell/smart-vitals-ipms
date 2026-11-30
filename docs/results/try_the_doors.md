@@ -1,6 +1,6 @@
 # Try the doors
 
-**32 of 32 doors behaved as expected.** 28 of 28 doors stayed shut for the wrong person, and 4 of 4 opened for the right one. 20 refused attempts were written to the audit log.
+**40 of 40 doors behaved as expected.** 34 of 34 doors stayed shut for the wrong person, and 6 of 6 opened for the right one. 22 refused attempts were written to the audit log.
 
 Made by `python -m tools.try_the_doors` on a throw-away copy of the system (temporary database, made-up keys). HTTP codes: 200 OK, 302 sent to the login page, 400 bad request, 401 not logged in or bad key, 403 not allowed, 404 not found, 429 locked after too many failed logins.
 
@@ -21,6 +21,7 @@ Made by `python -m tools.try_the_doors` on a throw-away copy of the system (temp
 | Log in with the wrong password | anyone | 401 | 401 | PASS |
 | Log in with the RIGHT password after 5 wrong ones (account locked) | anyone | 429 | 429 | PASS |
 | List patients with no token | anyone | 401 | 401 | PASS |
+| Open the live monitor data with no token | anyone | 401 | 401 | PASS |
 | List patients with a token signed with a different secret (forged) | an attacker | 401 | 401 | PASS |
 | List patients with an expired token | dr_khan | 401 | 401 | PASS |
 | Use an unsigned token that claims to be admin (alg: none) | an attacker | 401 | 401 | PASS |
@@ -45,6 +46,8 @@ Made by `python -m tools.try_the_doors` on a throw-away copy of the system (temp
 | Change their own alert limits | patient_p001 | 403 | 403 | PASS |
 | List the clinicians' alerts | patient_p001 | 403 | 403 | PASS |
 | Open the audit log | patient_p001 | 403 | 403 | PASS |
+| Open the live monitor | patient_p001 | 403 | 403 | PASS |
+| Read the clinicians' notifications | patient_p001 | 403 | 403 | PASS |
 
 ## Bad input
 
@@ -58,8 +61,11 @@ Made by `python -m tools.try_the_doors` on a throw-away copy of the system (temp
 | Door | Who knocks | Expected | Got | Result |
 |---|---|---|---|---|
 | Open the patient list without logging in (sent to the login page) | anyone | 302 | 302 | PASS |
+| Read the live monitor's data without logging in | anyone | 401 | 401 | PASS |
+| Read P001's live latest reading without logging in | anyone | 401 | 401 | PASS |
 | Open P002's page | dr_khan | 403 | 403 | PASS |
 | Open P002's trend chart | dr_khan | 403 | 403 | PASS |
+| Read P002's live latest reading | dr_khan | 403 | 403 | PASS |
 | Open the admin page | dr_khan | 403 | 403 | PASS |
 | Save limits without the form token (cross-site request forgery) | dr_khan | 400 | 400 | PASS |
 
@@ -70,4 +76,6 @@ Made by `python -m tools.try_the_doors` on a throw-away copy of the system (temp
 | Read their own patient P001's readings | dr_khan | 200 | 200 | PASS |
 | Read their own readings | patient_p001 | 200 | 200 | PASS |
 | Open the audit log | admin | 200 | 200 | PASS |
+| Open the live monitor (own patients only) | dr_khan | 200 | 200 | PASS |
 | Send a reading with the right device key | a real device | 200 | 200 | PASS |
+| Read their own patient P001's live latest reading on the dashboard | dr_khan | 200 | 200 | PASS |

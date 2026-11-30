@@ -102,6 +102,7 @@ def run():
     knock(g, "Log in with the RIGHT password after 5 wrong ones (account locked)", "anyone", 429,
           s.api.post("/auth/login", json={"username": "dr_obi", "password": PASSWORD}))
     knock(g, "List patients with no token", "anyone", 401, s.api.get("/patients"))
+    knock(g, "Open the live monitor data with no token", "anyone", 401, s.api.get("/monitor"))
     knock(g, "List patients with a token signed with a different secret (forged)", "an attacker", 401, s.api.get("/patients", headers=forged))
     knock(g, "List patients with an expired token", "dr_khan", 401, s.api.get("/patients", headers=expired))
     knock(g, "Use an unsigned token that claims to be admin (alg: none)", "an attacker", 401, s.api.get("/admin/audit", headers=unsigned))
@@ -120,6 +121,8 @@ def run():
     knock(g, "Change their own alert limits", "patient_p001", 403, s.api.put("/patients/P001/thresholds", json=good_limits, headers=patient))
     knock(g, "List the clinicians' alerts", "patient_p001", 403, s.api.get("/alerts", headers=patient))
     knock(g, "Open the audit log", "patient_p001", 403, s.api.get("/admin/audit", headers=patient))
+    knock(g, "Open the live monitor", "patient_p001", 403, s.api.get("/monitor", headers=patient))
+    knock(g, "Read the clinicians' notifications", "patient_p001", 403, s.api.get("/notifications", headers=patient))
 
     g = "Bad input"
     knock(g, "Save alert limits in the wrong order", "dr_khan", 400, s.api.put("/patients/P001/thresholds", json=bad_limits, headers=khan))
@@ -127,9 +130,12 @@ def run():
 
     g = "Dashboard"
     knock(g, "Open the patient list without logging in (sent to the login page)", "anyone", 302, s.dash.get("/"))
+    knock(g, "Read the live monitor's data without logging in", "anyone", 401, s.dash.get("/monitor/data"))
+    knock(g, "Read P001's live latest reading without logging in", "anyone", 401, s.dash.get("/patient/P001/data"))
     s.dashboard_login("dr_khan")
     knock(g, "Open P002's page", "dr_khan", 403, s.dash.get("/patient/P002"))
     knock(g, "Open P002's trend chart", "dr_khan", 403, s.dash.get("/chart/P002.png"))
+    knock(g, "Read P002's live latest reading", "dr_khan", 403, s.dash.get("/patient/P002/data"))
     knock(g, "Open the admin page", "dr_khan", 403, s.dash.get("/admin"))
     knock(g, "Save limits without the form token (cross-site request forgery)", "dr_khan", 400, s.dash.post("/thresholds/P001", data={}))
 
@@ -137,7 +143,9 @@ def run():
     knock(g, "Read their own patient P001's readings", "dr_khan", 200, s.api.get("/patients/P001/readings", headers=khan))
     knock(g, "Read their own readings", "patient_p001", 200, s.api.get("/patients/P001/readings", headers=patient))
     knock(g, "Open the audit log", "admin", 200, s.api.get("/admin/audit", headers=admin))
+    knock(g, "Open the live monitor (own patients only)", "dr_khan", 200, s.api.get("/monitor", headers=khan))
     knock(g, "Send a reading with the right device key", "a real device", 200, s.reading("P001", now, NORMAL))
+    knock(g, "Read their own patient P001's live latest reading on the dashboard", "dr_khan", 200, s.dash.get("/patient/P001/data"))
 
     with s.app.app_context():
         from app.api import conn
@@ -151,7 +159,7 @@ def report(doors, logged):
     shut = [d for d in doors if d[0] != "Doors that SHOULD open"]
     lines = ["# Try the doors", "",
              f"**{len(ok)} of {len(doors)} doors behaved as expected.** {sum(1 for d in shut if d[3] == d[4])} of {len(shut)} doors stayed shut "
-             f"for the wrong person, and {sum(1 for d in doors if d[0] == 'Doors that SHOULD open' and d[3] == d[4])} of 4 opened for the right one. "
+             f"for the wrong person, and {sum(1 for d in doors if d[0] == 'Doors that SHOULD open' and d[3] == d[4])} of {len(doors) - len(shut)} opened for the right one. "
              f"{logged} refused attempts were written to the audit log.", "",
              "Made by `python -m tools.try_the_doors` on a throw-away copy of the system (temporary database, made-up keys). "
              "HTTP codes: 200 OK, 302 sent to the login page, 400 bad request, 401 not logged in or bad key, 403 not allowed, "
