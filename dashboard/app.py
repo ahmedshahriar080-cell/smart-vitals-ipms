@@ -276,7 +276,7 @@ def create_app(config=None):
 RANK = {"Critical": 0, "Warning": 1, "Normal": 2}
 CELLS = [("heart_rate", "Heart rate", "bpm", 0), ("spo2", "SpO2", "%", 0), ("bp", "Blood pressure", "mmHg", 0),
          ("temperature", "Temperature", "°C", 1), ("glucose", "Glucose", "mg/dL", 0)]
-SHORT = {"heart_rate": "Heart", "spo2": "SpO2", "bp": "BP", "temperature": "Temp", "glucose": "Glucose"}   # labels on the small vital tiles
+SHORT = {"heart_rate": "HR", "spo2": "SpO2", "bp": "BP", "temperature": "Temp", "glucose": "Glu"}   # labels on the small vital tiles
 LANES = [("act", "Act now", "Critical now, or an alert nobody has acknowledged yet"),
          ("watch", "Watch", "Warning, or the last reading was rejected"),
          ("stable", "Stable", "Normal readings, shown small: open one for details")]

@@ -1,19 +1,8 @@
 {# The ward board: drawn here once, both when the page loads and on every live update (/monitor/data).
-   Layout: a triage board. The alert banner, one "ward pulse" bar for the whole ward, then three lanes of patient cards
-   (Act now, Watch, Stable), and a drawer of offline sensors. #}
+   Layout: one screen, no scrolling the page. A side panel on the left (the ward pulse, the open alerts and how to read a
+   card), then three lanes of patient cards: Act now, Watch and Stable. A lane with many patients scrolls inside itself.
+   Urgency reads from left to right: alerts, Act now, Watch, Stable. #}
 {% set c = board.counts %}
-{% set shown = board.banner[:3] %}
-{% if board.banner %}<section class="alarms" aria-label="Open alerts">
- {% for a in shown %}<div class="alarm{{ ' esc' if a.escalated }}" role="alert">
-  <span class="alarm-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15L6 16z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20.5a2 2 0 004 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
-  <div class="alarm-text"><b>{{ a.pid }} needs a clinician</b><span class="why">{{ a.why }}</span>
-   <small>Raised {{ a.raised }} · {% if a.escalated %}<span class="esc-tag">escalated to the admins</span>{% else %}escalates to the admins in <b class="countdown" data-left="{{ a.left }}">{{ a.left_text }}</b>{% endif %}</small></div>
-  <a class="alarm-link" href="{{ url_for('patient', pid=a.pid) }}">Open chart</a>
-  <form method="post" action="{{ url_for('ack', alert_id=a.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ url_for('home') }}"><button class="btn small">Acknowledge</button></form>
- </div>{% endfor %}
- {% if c.alerts > shown|length %}<a class="alarm-more" href="{{ url_for('alerts') }}">{{ c.alerts - shown|length }} more open {{ 'alert' if c.alerts - shown|length == 1 else 'alerts' }} on the Alerts page</a>{% endif %}
-</section>{% elif role in ('clinician', 'admin') %}<div class="allclear" role="status"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>No open alerts: every alert has been acknowledged.</div>{% endif %}
-
 {% macro bed(r) %}<a class="bed st-{{ r.status or 'none' }}{{ ' off' if r.offline }}" href="{{ url_for('patient', pid=r.id) }}" aria-label="Patient {{ r.id }}, {{ r.status or 'no status' }}">
   <div class="bed-head">
     <div class="bed-id"><b>{{ r.id }}</b> <span class="risk r-{{ r.risk_level }}">{{ r.risk }}</span>
@@ -34,34 +23,48 @@
 {# Stable patients get a small one-line card: they need no detail on the board, so the page stays short with many patients. #}
 {% macro mini(r) %}<a class="mini st-{{ r.status or 'none' }}{{ ' off' if r.offline }}" href="{{ url_for('patient', pid=r.id) }}" aria-label="Patient {{ r.id }}, {{ r.status or 'no status' }}">
   <span class="mini-id"><b>{{ r.id }}</b><span class="risk r-{{ r.risk_level }}">{{ r.risk }}</span></span>
-  <span class="mini-vals">{% for cell in r.cells if cell.key != 'glucose' or cell.points %}<span class="mv {{ 'pna' if cell.points is none else 'p' ~ cell.points }}" title="{{ cell.label }}{{ '' if cell.points is none else ': ' ~ cell.points ~ (' point' if cell.points == 1 else ' points') }}"><small>{{ 'Glu' if cell.key == 'glucose' else cell.short }}</small>{{ cell.text }}</span>{% endfor %}</span>
+  <span class="mini-vals">{% for cell in r.cells if cell.key != 'glucose' or cell.points %}<span class="mv {{ 'pna' if cell.points is none else 'p' ~ cell.points }}" title="{{ cell.label }}{{ '' if cell.points is none else ': ' ~ cell.points ~ (' point' if cell.points == 1 else ' points') }}"><small>{{ cell.short }}</small>{{ cell.text }}</span>{% endfor %}</span>
   <span class="ring mini-ring sc-{{ 'x' if r.ring is none else r.ring }}" title="Score: the total points of all vitals"><b>{{ '–' if r.score is none else r.score }}</b></span>
 </a>{% endmacro %}
 
 {% if role == 'patient' %}
 <div class="mine">{% for r in board.rows + board.offline %}{{ bed(r) }}{% else %}<p class="muted">No readings yet.</p>{% endfor %}</div>
 {% else %}
-<section class="pulse" aria-label="Ward pulse: every patient at a glance" data-open-alerts="{{ c.alerts }}">
-  <div class="pulse-top"><span class="pulse-title">Ward pulse</span>
-    <span class="pulse-legend">{% for name, n, cls in board.pulse %}<span><i class="dot d-{{ cls }}"></i><b>{{ n }}</b> {{ name }}</span>{% endfor %}</span>
-    <span class="pulse-side"><b>{{ c.streaming }}</b> of {{ c.total }} sensors streaming · <b>{{ c.alerts }}</b> open {{ 'alert' if c.alerts == 1 else 'alerts' }}</span></div>
-  <div class="pulse-bar">{% for name, n, cls in board.pulse %}<span class="seg d-{{ cls }}" style="flex:{{ n }}" title="{{ n }} {{ name }}"></span>{% endfor %}</div>
-</section>
-<div class="board lanes">
- {% for lane in board.lanes %}<section class="lane lane-{{ lane.key }}" aria-label="{{ lane.name }}">
-  <header class="lane-head"><span class="lane-name">{{ lane.name }}</span><span class="lane-n">{{ lane.rows|length }}</span><p>{{ lane.rule }}</p></header>
-  {% for r in lane.rows %}{{ mini(r) if lane.key == 'stable' else bed(r) }}{% else %}<div class="lane-empty">{{ {'act': 'Nobody needs action right now.', 'watch': 'Nobody to watch right now.', 'stable': 'No patients here right now.'}[lane.key] }}</div>{% endfor %}
- </section>{% endfor %}
-</div>
-{% if board.offline %}<section class="board drawer">
-  <button type="button" class="linkbtn" data-toggle-off><span class="when-hidden">Show the {{ board.offline|length }} patients with no recent readings (sensor offline, nothing wrong)</span><span class="when-shown">Hide the {{ board.offline|length }} offline patients</span></button>
+<div class="wall">
+ <aside class="rail" aria-label="The whole ward and its open alerts">
+  <section class="pulse" aria-label="Ward pulse: every patient at a glance" data-open-alerts="{{ c.alerts }}">
+    <div class="pulse-title">Ward pulse</div>
+    <div class="pulse-bar">{% for name, n, cls in board.pulse %}<span class="seg d-{{ cls }}" style="flex:{{ n }}" title="{{ n }} {{ name }}"></span>{% endfor %}</div>
+    <div class="pulse-legend">{% for name, n, cls in board.pulse %}<span><i class="dot d-{{ cls }}"></i><b>{{ n }}</b> {{ name }}</span>{% endfor %}</div>
+    <div class="pulse-side"><b>{{ c.streaming }}</b> of {{ c.total }} sensors streaming</div>
+    {% if board.offline %}<section class="board drawer">
+  <button type="button" class="linkbtn" data-toggle-off><span class="when-hidden">Show {{ board.offline|length }} offline (nothing wrong)</span><span class="when-shown">Hide offline</span></button>
   <div class="tucked-list">{% for r in board.offline %}<a class="chip" href="{{ url_for('patient', pid=r.id) }}"><b>{{ r.id }}</b> last reading {{ r.ago }}</a>{% endfor %}</div>
 </section>{% endif %}
-{% if not board.rows and not board.offline %}<p class="muted">No patients are assigned to you.</p>{% endif %}
-<div class="key" aria-label="How to read the board">
-  <b>How to read a card:</b>
+  </section>
+  <section class="rail-alerts" aria-label="Open alerts">
+    <header class="rail-head"><span>Open alerts</span><span class="rail-n{{ ' hot' if c.alerts }}">{{ c.alerts }}</span><a href="{{ url_for('alerts') }}">All alerts</a></header>
+    <div class="rail-list">{% for a in board.banner %}<div class="alarm{{ ' esc' if a.escalated }}" role="alert">
+  <span class="alarm-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15L6 16z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20.5a2 2 0 004 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+  <div class="alarm-text"><b>{{ a.pid }} needs a clinician</b><span class="why">{{ a.why }}</span>
+   <small>Raised {{ a.raised }} · {% if a.escalated %}<span class="esc-tag">escalated to the admins</span>{% else %}escalates to the admins in <b class="countdown" data-left="{{ a.left }}">{{ a.left_text }}</b>{% endif %}</small></div>
+  <a class="alarm-link" href="{{ url_for('patient', pid=a.pid) }}">Open chart</a>
+  <form method="post" action="{{ url_for('ack', alert_id=a.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ url_for('home') }}"><button class="btn small">Acknowledge</button></form>
+ </div>{% else %}<div class="allclear" role="status"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>No open alerts: every alert has been acknowledged.</div>{% endfor %}</div>
+  </section>
+  <details class="key"><summary>How to read a card</summary>
   <span><i class="sw p0"></i>0</span><span><i class="sw p1"></i>1</span><span><i class="sw p2"></i>2</span><span><i class="sw p3"></i>3</span>
   <span class="kt">points for each vital (NEWS2-style rule)</span><span><i class="sw pna"></i>no reading</span>
   <span class="kt"><b>Ring</b> = the total score · <b>Pill</b> = the model's decision · the heart line's end dot beats at the patient's heart rate</span>
+  </details>
+ </aside>
+ <div class="board lanes">
+ {% for lane in board.lanes %}<section class="lane lane-{{ lane.key }}" aria-label="{{ lane.name }}">
+  <header class="lane-head"><span class="lane-name">{{ lane.name }}</span><span class="lane-n">{{ lane.rows|length }}</span><p>{{ lane.rule }}</p></header>
+  <div class="lane-body">{% for r in lane.rows %}{{ mini(r) if lane.key == 'stable' else bed(r) }}{% else %}<div class="lane-empty">{{ {'act': 'Nobody needs action right now.', 'watch': 'Nobody to watch right now.', 'stable': 'No patients here right now.'}[lane.key] }}</div>{% endfor %}
 </div>
+ </section>{% endfor %}
+</div>
+</div>
+{% if not board.rows and not board.offline %}<p class="muted">No patients are assigned to you.</p>{% endif %}
 {% endif %}

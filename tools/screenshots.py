@@ -9,10 +9,10 @@ Run:  pip install playwright          (once)
 It opens the dashboard in Microsoft Edge or Google Chrome (already on the laptop, so nothing big to download),
 logs in as the right person for each screenshot and saves:
   01_ward_board.png         the ward board (dr_khan)                                  R1, R2, R4, T1
-  02_patient_trends.png     one patient's page with the trend charts (dr_khan)       R6, R8, T5, T6
+  02_patient_trends.png     the trend charts of a patient with an open alert         R6, R8, T5, T6
   03_alerts.png             the Alerts page (dr_khan)                                 R4, T3
   04_access_refused.png     dr_khan opening dr_obi's patient P002: refused           R5, T4
-  05_limits_saved_P004.png  dr_obi saving SpO2 alert limits for P004 only             R10, T11
+  05_limits_saved_P004.png  the SpO2 alert limits dr_obi saved for P004 only           R10, T11
   06_audit_log.png          the audit log showing that change (admin)                R5, R10, T11
   07_sensor_problems.png    the sensor problems the system caught for a patient      R9, T7, T8, T9
 Screenshots 08 (tests passing) and 11 (door check) are of the terminal: take those with Windows + Shift + S.
@@ -84,6 +84,17 @@ def main():
             saved.append(name)
             print("saved", name)
 
+        def part(page, heading, name):
+            """Save only the panel whose heading starts with `heading`, so the picture is not one long page."""
+            panel = page.locator("section.panel", has=page.locator("h2", has_text=heading)).first
+            if panel.count():
+                panel.scroll_into_view_if_needed()
+                panel.screenshot(path=str(OUT / name))
+                saved.append(name)
+                print("saved", name)
+            else:
+                save(page, name)
+
         # 01 to 04 as dr_khan
         page = login("dr_khan")
         page.wait_for_timeout(6000)                          # one live update, so the clock and heart lines are moving
@@ -94,7 +105,7 @@ def main():
         pick = alerting[0] if alerting else ids[0]           # the most interesting patient: one with an open alert
         page.goto(f"{base}/patient/{pick}")
         page.wait_for_load_state("networkidle")
-        save(page, "02_patient_trends.png", full_page=True)
+        part(page, "Trends", "02_patient_trends.png")             # just the trend charts, not the whole long page
         page.goto(base + "/alerts")
         save(page, "03_alerts.png")
         page.goto(base + "/patient/P002")
@@ -129,7 +140,7 @@ def main():
         flash = page.locator(".flash").first
         if flash.count():
             print("  the dashboard says:", flash.inner_text())
-        save(page, "05_limits_saved_P004.png", full_page=True)   # the "saved" message at the top and the limits table below
+        part(page, "Alert limits for", "05_limits_saved_P004.png")   # just the limits table, with the saved values
         page.close()
 
         # 06: the audit log, as admin
