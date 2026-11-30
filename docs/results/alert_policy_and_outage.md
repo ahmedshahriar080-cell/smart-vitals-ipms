@@ -1,5 +1,7 @@
 # Alert policy and network outage
 
+> Measured with the model as it was before ADR 4 (trained without long sensor dropouts). The final model's results are in [`scorecard.md`](scorecard.md).
+
 ## Alert policies (41 true Critical episodes, 30 unseen patients, 10 hours each)
 
 |                                     |   alerts |   alerts per patient (10 h) |   episodes found |   episodes missed |   false alerts |   median alert time (min from episode start) |   latest alert (min after start) |   alerts over 10 min old when the episode began |   oldest such alert (min) |   longest missed episode (min) |

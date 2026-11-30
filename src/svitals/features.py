@@ -24,6 +24,15 @@ def add_window_features(df, patient_col="patient_id", order_col="measured_at"):
     return df
 
 
+def drop_vital(frame, vital, patient_col="patient_id", order_col="minute"):
+    """The same readings as if `vital`'s sensor sent nothing the whole time: the value is missing and the window
+    features are rebuilt without it, exactly as the live API would see them."""
+    out = frame.copy()
+    out[vital] = np.nan
+    out = add_window_features(out, patient_col=patient_col, order_col=order_col)
+    return out.loc[frame.index]
+
+
 def row_features(history_rows, new_row, patient_info):
     """Features for one new reading in the live system.
     history_rows: the patient's last few stored readings before this one (dicts of cleaned vitals, oldest first)."""

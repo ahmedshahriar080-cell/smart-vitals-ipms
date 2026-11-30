@@ -1,10 +1,10 @@
 # Results
 
-Written by the notebooks in `notebooks/`. Every score is measured on patients the model never saw.
+Every score is measured on patients the model never saw. **The final model's results are in `scorecard.md`.** The notebook results record how each decision was made, with the model as it was then.
 
 | File | What it shows |
 |---|---|
 | `first_model.md` | The first model against the baseline (notebook 01, ADR 1) |
 | `model_comparison.md`, `metrics.json`, `tradeoff.png` | Logistic regression, random forest and gradient boosting compared, the threshold for Critical, results by patient group and on 60 brand-new patients (notebook 02, ADR 2) |
-| `confusion_matrix.png` | The confusion matrix of the chosen model |
+| `scorecard.md`, `dropout_before_after.png`, `confusion_matrix.png` | **The final model** (ADR 4): headline scores, confusion matrix, results by patient group, on 60 brand-new patients, and when one sensor stops working, before and after training on sensor dropouts. Made by `python -m tools.scorecard` |
 | `alert_policy_and_outage.md`, `alert_policies.png` | Four alert rules compared, and what happens during a 30-minute network outage (notebook 03, ADR 3) |

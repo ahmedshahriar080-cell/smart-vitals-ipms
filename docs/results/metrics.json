@@ -110,5 +110,20 @@
         "threshold": 0.05
       }
     }
+  },
+  "final_model_with_sensor_dropouts": {
+    "threshold": 0.05,
+    "accuracy": 0.9438856238698011,
+    "balanced accuracy": 0.8840034533980364,
+    "F1 (macro)": 0.8303122583016411,
+    "precision: Normal": 0.9971988795518207,
+    "recall: Normal": 0.9617183896685775,
+    "precision: Warning": 0.6618754277891855,
+    "recall: Warning": 0.7184249628528975,
+    "precision: Critical": 0.7133917396745932,
+    "recall: Critical": 0.9718670076726342,
+    "false alarms per 100 Normal": 0.7906700929037358,
+    "Critical missed": 33,
+    "Critical readings": 1173
   }
 }

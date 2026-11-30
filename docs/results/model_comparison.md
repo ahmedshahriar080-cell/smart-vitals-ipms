@@ -1,5 +1,7 @@
 # Model comparison
 
+> Measured with the model as it was before ADR 4 (trained without long sensor dropouts). The final model's results are in [`scorecard.md`](scorecard.md).
+
 Data: `data/sim_vitals.csv`. Test set: 17,696 readings from 30 patients no model saw.
 
 ## Default decision
@@ -56,9 +58,9 @@ Data: `data/sim_vitals.csv`. Test set: 17,696 readings from 30 patients no model
 |                          |   file size (KB) |   time per 1,000 readings (ms) |
 |:-------------------------|-----------------:|-------------------------------:|
 | baseline (always Normal) |                1 |                            0.1 |
-| logistic regression      |                3 |                            1.6 |
-| random forest            |             5544 |                           13.7 |
-| gradient boosting        |              452 |                            7.2 |
+| logistic regression      |                3 |                            1.2 |
+| random forest            |             5486 |                           11.3 |
+| gradient boosting        |              444 |                           10.7 |
 
 ![Trade-off](tradeoff.png)
 

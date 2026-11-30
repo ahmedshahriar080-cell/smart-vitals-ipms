@@ -20,26 +20,28 @@ Clinicians see only their own patients. The system is a prototype for teaching, 
 | API | [`app/`](app/) | Receives readings, cleans them, runs the model, applies the alert rule, stores everything, and controls who can see what |
 | Dashboard | [`dashboard/`](dashboard/) | The web pages clinicians and admins use |
 | Shared code | [`src/svitals/`](src/svitals/) | Risk groups, cleaning, features, labels, alert rule, model training |
+| Evaluation tools | [`tools/`](tools/) | The model scorecard: results by patient group and when a sensor stops working |
 | Containers | [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml) | API, dashboard and simulator each run in their own container |
 
-The reasons for the main choices are recorded as decision records in [`docs/adr/`](docs/adr/): the first model (ADR 1), the final model and its threshold (ADR 2), and the alert rule and edge buffer (ADR 3).
+The reasons for the main choices are recorded as decision records in [`docs/adr/`](docs/adr/): the first model (ADR 1), the final model and its threshold (ADR 2), the alert rule and edge buffer (ADR 3), and training the model on long sensor dropouts (ADR 4).
 
 ## Model and results
 Tested on **30 patients the model never saw** (17,696 readings). The aim is to miss as few Critical readings as possible, so the main measure is **recall for Critical**.
 
 | Measure | Baseline (always "Normal") | Rule on measured values | My model (gradient boosting, threshold 0.05) | My target |
 |---|---|---|---|---|
-| Recall for Critical | 0.000 | 0.802 | **0.969** | at least 0.90 |
-| Precision for Critical | 0.000 | 0.896 | 0.718 | |
-| F1 (macro) | 0.308 | 0.870 | 0.838 | |
-| Accuracy | 0.858 | 0.961 | 0.948 | |
-| Critical readings missed (of 1,173) | 1,173 | 232 | **36** | |
+| Recall for Critical | 0.000 | 0.802 | **0.972** | at least 0.90 |
+| Precision for Critical | 0.000 | 0.896 | 0.713 | |
+| F1 (macro) | 0.308 | 0.870 | 0.830 | |
+| Accuracy | 0.858 | 0.961 | 0.944 | |
+| Critical readings missed (of 1,173) | 1,173 | 232 | **33** | |
 
-- On **60 brand-new patients**, used for no decision, recall for Critical is 0.947.
-- Recall is lower for **patients with diabetes** (0.893, only 10 test patients) than without (0.998). This is a known weak spot.
-- With the alert rule, 40 of 41 Critical episodes raised an alert, with 4 false alerts in 300 patient-hours.
+- On **60 brand-new patients**, used for no decision, recall for Critical is 0.950.
+- Recall is lower for **patients with diabetes** (0.912, only 10 test patients) than without (0.994). This is a known weak spot.
+- With the alert rule, 40 of 41 Critical episodes raised an alert, with 5 false alerts in 300 patient-hours.
+- **When one sensor stops working for hours**, recall stays at 0.905 or more, because the model also learned from long sensor dropouts (ADR 4). Before that change, a dead blood pressure sensor gave 74 false alarms per 100 Normal readings; now it gives 3.
 
-Details, the confusion matrix and the comparison with logistic regression and random forest: [`docs/results/`](docs/results/).
+Full scorecard: [`docs/results/scorecard.md`](docs/results/scorecard.md). How the model was chosen against logistic regression and random forest: [`docs/results/model_comparison.md`](docs/results/model_comparison.md).
 
 ![Confusion matrix](docs/results/confusion_matrix.png)
 
@@ -71,7 +73,12 @@ python -m simulator.run --patients 10 --live     # terminal 3: readings
 ```bash
 python -m pytest
 ```
-55 automatic tests check every requirement, including bad data, access control and the container set-up.
+58 automatic tests check every requirement, including bad data, dead sensors, access control and the container set-up.
+
+**4. Rebuild the model scorecard** (about a minute):
+```bash
+python -m tools.scorecard
+```
 
 ## Data
 All data is simulated by my own code; **no real patient data is used anywhere**. How readings and labels are made: [`data/DATA_CARD.md`](data/DATA_CARD.md).
@@ -86,7 +93,7 @@ Full list: [`docs/assumptions.md`](docs/assumptions.md).
 
 ## Use of AI tools
 I used Claude (Anthropic's AI assistant) during this project, and I declare it here as the university requires.
-- **Code:** Claude wrote most of the code and automatic tests with me, step by step, and explained each part. I ran everything on my own computer, reported problems, and checked the results.
+- **Code:** Claude wrote most of the code and automatic tests with me, step by step, and explained each part. This includes the model scorecard, which found the sensor-dropout weakness, and the fix in ADR 4. I ran everything on my own computer, reported problems, and checked the results.
 - **Design:** Claude produced the dashboard design (colours and layout) at my request.
 - **Documentation:** Claude filled in the requirements checklist, the test plan and this README from my project's results, and drew the architecture diagram. I checked them against my own screenshots.
 - **My own work:** I set up and ran the system, Docker and GitHub on my computer, ran the tests and took all the screenshots.

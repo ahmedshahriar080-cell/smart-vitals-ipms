@@ -97,6 +97,37 @@ def choose_threshold(y_true, p_critical, target=TARGET_RECALL, margin=0.03):
     return best
 
 
+DROPOUT_VITALS = ["spo2", "heart_rate", "systolic_bp", "temperature"]   # the four core sensors
+DROPOUT_FRACTION = 0.25                                               # share of learning patients copied for each sensor
+
+
+def with_sensor_dropouts(learn_df, fraction=DROPOUT_FRACTION, seed=SEED):
+    """ADR 4. The learning readings plus copies in which one core sensor sends nothing for the whole time.
+    For each of the four core sensors, a random quarter of the learning patients is copied with that vital missing.
+    The labels stay the same: the patient is just as ill when a sensor fails. Copies keep the patient's ID in
+    `source_patient`, so cross-validation never puts a patient and its copy on different sides."""
+    from .features import drop_vital
+    rng = np.random.default_rng(seed)
+    parts = [learn_df.assign(source_patient=learn_df["patient_id"])]
+    patients = np.sort(learn_df["patient_id"].unique())
+    for v in DROPOUT_VITALS:
+        chosen = rng.choice(patients, size=int(len(patients) * fraction), replace=False)
+        sub = learn_df[learn_df["patient_id"].isin(chosen)]
+        copy = drop_vital(sub, v).assign(source_patient=sub["patient_id"])
+        copy["patient_id"] = copy["patient_id"] + f"_no_{v}"
+        parts.append(copy)
+    return pd.concat(parts, ignore_index=True)
+
+
+def train_final(df, name, learn, seed=SEED, folds=4):
+    """The chosen model type, trained on the learning patients plus their sensor-dropout copies, with its Critical
+    threshold chosen on out-of-fold predictions of those patients. Returns (model, threshold)."""
+    aug = with_sensor_dropouts(df.iloc[learn], seed=seed)
+    oof = out_of_fold_p_critical(lambda: make_models(seed)[name], aug[FEATURES], aug["status"], aug["source_patient"], folds)
+    threshold = choose_threshold(aug["status"], oof)
+    return make_models(seed)[name].fit(aug[FEATURES], aug["status"]), threshold
+
+
 def run_comparison(df, seed=SEED, folds=4):
     """Fit every model on the learning patients, choose each model's Critical threshold on out-of-fold predictions of the
     learning patients, then score once on the unseen test patients. Returns (results, fitted models, thresholds, test frame)."""
@@ -130,13 +161,18 @@ def main(data_path="data/sim_vitals.csv", out_models="models", out_results="docs
     best = min(pool, key=lambda n: pool[n]["false alarms per 100 Normal"]) if ok else max(pool, key=lambda n: pool[n]["recall: Critical"])
     out_models, out_results = Path(out_models), Path(out_results)
     out_models.mkdir(exist_ok=True, parents=True); out_results.mkdir(exist_ok=True, parents=True)
-    joblib.dump(fitted[best], out_models / "model.joblib", compress=3)
-    info = {"name": best, "labels": list(fitted[best].classes_), "features": FEATURES, "critical_threshold": thresholds[best],
+    final, threshold = train_final(df, best, learn)                  # ADR 4: also learns from long sensor dropouts
+    test_df = df.iloc[test]
+    final_scores = scores(test_df["status"], predict_with_threshold(final, test_df[FEATURES], threshold)[0])
+    joblib.dump(final, out_models / "model.joblib", compress=3)
+    info = {"name": best, "labels": list(final.classes_), "features": FEATURES, "critical_threshold": threshold,
             "trained": str(date.today()), "sklearn_version": __import__("sklearn").__version__, "train_patients": int(df.iloc[learn]["patient_id"].nunique()),
-            "test_patients": int(df.iloc[test]["patient_id"].nunique()), "target_recall_critical": TARGET_RECALL,
-            "test_scores": results[best]["tuned"]}
+            "test_patients": int(test_df["patient_id"].nunique()), "target_recall_critical": TARGET_RECALL,
+            "trained_with_sensor_dropouts": {"vitals": DROPOUT_VITALS, "fraction_of_patients": DROPOUT_FRACTION},
+            "test_scores": final_scores}
     (out_models / "model.json").write_text(json.dumps(info, indent=2))
-    (out_results / "metrics.json").write_text(json.dumps({"chosen": best, "results": results}, indent=2))
+    (out_results / "metrics.json").write_text(json.dumps({"chosen": best, "results": results,
+                                                          "final_model_with_sensor_dropouts": {"threshold": threshold, **final_scores}}, indent=2))
     return best, results
 
 
