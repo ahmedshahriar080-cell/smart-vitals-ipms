@@ -5,6 +5,7 @@ sensor dropouts) with the same model type trained without them (ADR 2), and coun
 Run:  python -m tools.scorecard        (about a minute)
 Writes docs/results/scorecard.md, docs/results/dropout_before_after.png and docs/results/confusion_matrix.png."""
 from collections import defaultdict
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -135,6 +136,7 @@ def confusion_figure(y, pred, threshold, path):
 
 # ---------- main ----------
 def main():
+    sys.stdout.reconfigure(errors="replace")       # never crash on a character the terminal cannot show
     from simulator.generator import simulate_cohort, to_training_frame
     df = load_training_frame(ROOT / "data" / "sim_vitals.csv")
     learn, test_idx = patient_split(df)
@@ -197,7 +199,7 @@ def main():
           "**Alerts a clinician would get** with the API's alert rule (2 Critical in a row, or one at least 90% sure; one alert per episode), "
           "in 300 patient-hours:", "", alerts.to_markdown(), "",
           "![Before and after training on sensor dropouts](dropout_before_after.png)", ""]
-    (out / "scorecard.md").write_text("\n".join(md))
+    (out / "scorecard.md").write_text("\n".join(md), encoding="utf-8")
     print("\n".join(md))
 
 

@@ -20,7 +20,7 @@ Clinicians see only their own patients: a security check tries 28 ways in as the
 | API | [`app/`](app/) | Receives readings, cleans them, runs the model, applies the alert rule, stores everything, and controls who can see what |
 | Dashboard | [`dashboard/`](dashboard/) | The web pages clinicians and admins use |
 | Shared code | [`src/svitals/`](src/svitals/) | Risk groups, cleaning, features, labels, alert rule, model training |
-| Evaluation tools | [`tools/`](tools/) | The model scorecard (results by patient group and when a sensor stops working) and the security door check |
+| Evaluation tools | [`tools/`](tools/) | The model scorecard (results by patient group and when a sensor stops working), the security door check and the carbon estimate |
 | Containers | [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml) | API, dashboard and simulator each run in their own container |
 
 The reasons for the main choices are recorded as decision records in [`docs/adr/`](docs/adr/): the first model (ADR 1), the final model and its threshold (ADR 2), the alert rule and edge buffer (ADR 3), and training the model on long sensor dropouts (ADR 4).
@@ -79,6 +79,7 @@ python -m pytest
 ```bash
 python -m tools.scorecard        # model scorecard, about a minute
 python -m tools.try_the_doors     # security check: 32 doors, a few seconds
+python -m tools.carbon            # carbon estimate per patient-day, about 30 seconds
 ```
 
 ## Data
@@ -89,12 +90,13 @@ All data is simulated by my own code; **no real patient data is used anywhere**.
 - The simulated SpO2 has no skin-tone effect, so this prototype cannot show the known bias of pulse oximeters.
 - Patients need a phone with a signal; patients without one would be left out.
 - The prototype uses HTTP inside Docker; a real system would use HTTPS everywhere.
+- The carbon estimate (about 1.6 g CO2e per patient-day for 500 patients) uses illustrative server values; the model itself is about 1% of the energy ([`docs/results/carbon.md`](docs/results/carbon.md)).
 
 Full list: [`docs/assumptions.md`](docs/assumptions.md).
 
 ## Use of AI tools
 I used Claude (Anthropic's AI assistant) during this project, and I declare it here as the university requires.
-- **Code:** Claude wrote most of the code and automatic tests with me, step by step, and explained each part. This includes the model scorecard, which found the sensor-dropout weakness, the fix in ADR 4, and the security door check. I ran everything on my own computer, reported problems, and checked the results.
+- **Code:** Claude wrote most of the code and automatic tests with me, step by step, and explained each part. This includes the model scorecard, which found the sensor-dropout weakness, the fix in ADR 4, the security door check and the carbon estimate. I ran everything on my own computer, reported problems, and checked the results.
 - **Design:** Claude produced the dashboard design (colours and layout) at my request.
 - **Documentation:** Claude filled in the requirements checklist, the test plan and this README from my project's results, and drew the architecture diagram. I checked them against my own screenshots.
 - **My own work:** I set up and ran the system, Docker and GitHub on my computer, ran the tests and took all the screenshots.

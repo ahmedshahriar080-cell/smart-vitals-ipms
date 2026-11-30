@@ -166,10 +166,11 @@ def report(doors, logged):
 
 
 def main():
+    sys.stdout.reconfigure(errors="replace")       # never crash on a character the terminal cannot show
     doors, logged = run()
     text, all_ok = report(doors, logged)
     out = ROOT / "docs" / "results" / "try_the_doors.md"
-    out.write_text(text)
+    out.write_text(text, encoding="utf-8")
     for g, door, who, expected, got in doors:
         print(f"{'PASS' if expected == got else 'FAIL'}  {got}  {who:14s} {door}")
     print(text.splitlines()[2])
