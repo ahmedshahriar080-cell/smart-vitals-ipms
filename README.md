@@ -41,7 +41,7 @@ Tested on **30 patients the model never saw** (17,696 readings). The aim is to m
 - With the alert rule, 40 of 41 Critical episodes raised an alert, with 5 false alerts in 300 patient-hours.
 - **When one sensor stops working for hours**, recall stays at 0.905 or more, because the model also learned from long sensor dropouts (ADR 4). Before that change, a dead blood pressure sensor gave 74 false alarms per 100 Normal readings; now it gives 3.
 
-Full scorecard: [`docs/results/scorecard.md`](docs/results/scorecard.md). How the model was chosen against logistic regression and random forest: [`docs/results/model_comparison.md`](docs/results/model_comparison.md).
+**Model card** (what the model is for, how well it works, for whom, and its weak spots): [`docs/model-card.md`](docs/model-card.md). Full scorecard: [`docs/results/scorecard.md`](docs/results/scorecard.md). How the model was chosen against logistic regression and random forest: [`docs/results/model_comparison.md`](docs/results/model_comparison.md).
 
 ![Confusion matrix](docs/results/confusion_matrix.png)
 

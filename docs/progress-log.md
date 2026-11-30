@@ -13,3 +13,4 @@ What I did, what came next and what blocked me, in date order. AI help is declar
 | 30 Nov | Built the model scorecard. It showed a dead blood pressure sensor made the model call 74 of every 100 Normal readings Critical. Retrained the model on long sensor dropouts: every dropout case now reaches recall 0.90 (ADR 4); 58 tests pass | R3, R9 | Security door check, carbon estimate, model card | |
 | 30 Nov | Security door check: 32 attempts on the API and dashboard; all 28 wrong-person attempts refused and logged, all 4 right-person attempts allowed | R5, R7 | Carbon estimate, model card, ethics grid | |
 | 30 Nov | Carbon estimate (SCI): about 1.6 g CO2e per patient-day for 500 patients; the model is about 1% of the energy, the server and making it are the rest | Output 3 | Model card, ethics grid | |
+| 30 Nov | Model card: intended use, results, weaker groups (diabetes, high risk), sensor dropouts and known limits | Output 3, LO3 | Ethics grid, then the report | |
