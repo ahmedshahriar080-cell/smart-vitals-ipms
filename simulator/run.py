@@ -42,12 +42,14 @@ def main(argv=None):
     ap.add_argument("--minutes", type=int, default=120, help="minutes of history to replay")
     ap.add_argument("--live", action="store_true", help="keep sending one reading per patient every --interval seconds")
     ap.add_argument("--interval", type=float, default=5.0)
+    ap.add_argument("--live-readings", type=int, default=720,
+                    help="how many live readings per patient before stopping (720 at 5 s = 1 hour; 8640 = 12 hours)")
     ap.add_argument("--seed", type=int, default=7)
     args = ap.parse_args(argv)
     key = os.environ.get("DEVICE_KEY", "")
     if not key:
         raise SystemExit("DEVICE_KEY is not set (see .env.example)")
-    total = args.minutes + (720 if args.live else 0)
+    total = args.minutes + (args.live_readings if args.live else 0)
     cohort = simulate_cohort(args.patients, total, seed=args.seed)
     patients = cohort.attrs["patients"]
     start = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(minutes=args.minutes)

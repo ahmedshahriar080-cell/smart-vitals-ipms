@@ -79,7 +79,7 @@ python -m pip install -r requirements.txt
 python -m app.seed                               # once: demo users and patients
 python -m app.api                                # terminal 1: API on port 5000
 python -m dashboard.app                          # terminal 2: dashboard on port 8000
-python -m simulator.run --patients 15 --live     # terminal 3: readings for the 15 demo patients (the first minute replays 2 hours of history)
+python -m simulator.run --patients 15 --live     # terminal 3: readings for the 15 demo patients (the first minute replays 2 hours of history, then 1 hour live; Docker runs it live for 12 hours)
 ```
 
 **Log in** with `dr_khan` or `dr_obi` (clinicians) or `admin`, using the `DEMO_PASSWORD` from `.env`.

@@ -12,7 +12,7 @@ Ten minutes, live. Rehearse with a timer, and have a recorded demo ready in case
 
 ## The live demo, step by step (4 minutes)
 
-Before: `docker compose up -d` at least 5 minutes earlier; Chrome on `localhost:8000`, signed in as dr_khan; a second terminal open in the project folder.
+Before, on the day: about 15 minutes before the demo, start fresh with `docker compose down -v` then `docker compose up -d` (clean data: 2 hours of history, then 12 hours of live readings). Chrome on `localhost:8000`, signed in as dr_khan; a second terminal open in the project folder.
 
 1. **Readings arrive.** Show the ward board: 8 of 8 sensors streaming, the clock updating every 5 seconds.
 2. **Critical → alert.** In the terminal: `python -m tools.demo critical`. Within 5 seconds P005 pops up, moves to *Act now* and its alert appears on the right with a countdown. Open P005: the vital cards in colour, the health status says *Needs a clinician now*. Acknowledge the alert.
