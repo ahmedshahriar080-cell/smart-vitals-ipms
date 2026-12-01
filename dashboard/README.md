@@ -4,7 +4,7 @@ A Flask web app that talks to the API with the clinician's login token; it never
 
 **Design idea:** a digital version of the paper NEWS2 observation chart. Each vital sign is coloured by its points in the same rule that labelled the training data (`svitals.labels.score_reading`): plain 0, yellow 1, amber 2, red 3, grey stripes for no reading. The trend charts use the same colours as background bands.
 
-**Colours:** the "Midnight" theme, dark like a hospital bedside monitor. Every colour of the pages is in `templates/_theme.html`; the trend chart's colours are `CHART` and `BAND` in `app.py`. The point and status colours carry meaning, so a new theme must keep them yellow, amber and red.
+**Colours:** the "Night blue" theme, a deep navy with a blue-to-purple glow, dark like a hospital bedside monitor. Each vital has a calm colour of its own (pink, sky, indigo, purple, teal) that is never red, amber or green, so it cannot be mistaken for an alarm. Every colour of the pages is in `templates/_theme.html`; the trend chart's colours are `CHART` and `BAND` in `app.py`. The point and status colours carry meaning, so a new theme must keep them yellow, amber and red.
 
 | Page | What it shows |
 |---|---|

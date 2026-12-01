@@ -360,7 +360,7 @@ def register_routes(app):
             open_alerts = c.execute("SELECT COUNT(*) FROM alerts WHERE patient_id = ? AND acknowledged_at IS NULL", (p["id"],)).fetchone()[0]
             latest = {k: nan_to_none(v) if isinstance(v, float) else v for k, v in dict(series[-1]).items()} if series else None
             out.append({"id": p["id"], "risk_level": p["risk_level"], "diabetic": bool(p["diabetic"]), "conditions": p["conditions"],
-                        "sensor_offline": offline, "last_seen_at": seen, "open_alerts": open_alerts, "latest": latest,
+                        "age": p["age"], "sensor_offline": offline, "last_seen_at": seen, "open_alerts": open_alerts, "latest": latest,
                         # the newest 5 open alerts, for the board's alert banner; age_s = seconds since the alert was raised
                         "alerts": [{"id": a["id"], "measured_at": a["measured_at"], "escalated": a["escalated_at"] is not None,
                                     "age_s": int((at - parse_time(a["created_at"])).total_seconds()), "reasons": json.loads(a["reasons"]),
@@ -368,6 +368,13 @@ def register_routes(app):
                         # heart rate of each reading, and how many seconds before `at` it was measured (small numbers, not timestamps)
                         "hr": [nan_to_none(r["heart_rate"]) for r in series],
                         "hr_age_s": [int((at - parse_time(r["measured_at"])).total_seconds()) for r in series]})
+            if one is not None and series:        # the live patient page: every vital, the newest readings and the reading from about an hour ago
+                out[-1]["series"] = {k: [nan_to_none(r[k]) for r in series] for k in ("heart_rate", "spo2", "systolic_bp", "diastolic_bp", "temperature", "glucose")}
+                out[-1]["recent"] = [{k: nan_to_none(v) if isinstance(v, float) else v for k, v in dict(r).items()} for r in series[-8:][::-1]]
+                ref = c.execute("SELECT measured_at, heart_rate, spo2, systolic_bp, diastolic_bp, temperature, glucose FROM readings "
+                                "WHERE patient_id = ? AND measured_at <= ? ORDER BY measured_at DESC LIMIT 1",
+                                (p["id"], iso(parse_time(series[-1]["measured_at"]) - timedelta(minutes=60)))).fetchone()
+                out[-1]["hour_ago"] = {k: nan_to_none(v) if isinstance(v, float) else v for k, v in dict(ref).items()} if ref else None
         # Log the view, but at most once every 5 minutes per user: the page asks every few seconds,
         # and logging every request would bury the entries that matter (logins, changes, refusals).
         last = c.execute("SELECT at FROM audit_log WHERE user_id = ? AND action = 'view:monitor' ORDER BY id DESC LIMIT 1", (user["id"],)).fetchone()

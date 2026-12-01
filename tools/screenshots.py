@@ -105,7 +105,7 @@ def main():
         pick = alerting[0] if alerting else ids[0]           # the most interesting patient: one with an open alert
         page.goto(f"{base}/patient/{pick}")
         page.wait_for_load_state("networkidle")
-        part(page, "Trends", "02_patient_trends.png")             # just the trend charts, not the whole long page
+        part(page, "Vitals trend", "02_patient_trends.png")             # just the trend charts, not the whole long page
         page.goto(base + "/alerts")
         save(page, "03_alerts.png")
         page.goto(base + "/patient/P002")

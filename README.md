@@ -14,7 +14,9 @@ Clinicians see only their own patients: a security check tries 34 ways in as the
 ## The dashboard: an observation chart
 The design is modelled on the paper **NEWS2 observation chart** used in UK hospitals: each vital sign is coloured by its points in the same NEWS2-style rule that labelled the training data (plain 0, yellow 1, amber 2, red 3). So the screen shows *why* a patient is flagged, not only *that* they are.
 
-The colour theme, "Midnight", is dark like a hospital bedside monitor: the warning colours stand out, and the screen is easy on the eyes on night shifts. All of the dashboard's colours are in one file, [`dashboard/templates/_theme.html`](dashboard/templates/_theme.html).
+The demo ward has **15 patients**: dr_khan looks after 8 and dr_obi the other 7, and the admin sees all 15. The design is calm: cards are plain, and colour appears only where something is wrong. The full design specification (colours with measured contrast, components, accessibility, breakpoints) is in [`docs/design-system.md`](docs/design-system.md).
+
+The colour theme, "Night blue" (deep navy with a blue-to-purple glow), is dark like a hospital bedside monitor: the warning colours stand out, and the screen is easy on the eyes on night shifts. All of the dashboard's colours are in one file, [`dashboard/templates/_theme.html`](dashboard/templates/_theme.html).
 
 | Page | What it shows, in one sentence |
 |---|---|
@@ -77,7 +79,7 @@ python -m pip install -r requirements.txt
 python -m app.seed                               # once: demo users and patients
 python -m app.api                                # terminal 1: API on port 5000
 python -m dashboard.app                          # terminal 2: dashboard on port 8000
-python -m simulator.run --patients 40 --live     # terminal 3: readings for all 40 patients (the first minute replays 2 hours of history)
+python -m simulator.run --patients 15 --live     # terminal 3: readings for the 15 demo patients (the first minute replays 2 hours of history)
 ```
 
 **Log in** with `dr_khan` or `dr_obi` (clinicians) or `admin`, using the `DEMO_PASSWORD` from `.env`.
@@ -86,7 +88,7 @@ python -m simulator.run --patients 40 --live     # terminal 3: readings for all 
 ```bash
 python -m pytest
 ```
-67 automatic tests check every requirement, including bad data, dead sensors, access control, the live monitor and the container set-up.
+68 automatic tests check every requirement, including bad data, dead sensors, access control, the live monitor and the container set-up.
 
 **4. Rebuild the evidence.**
 ```bash
@@ -111,7 +113,7 @@ Full list: [`docs/assumptions.md`](docs/assumptions.md).
 ## Use of AI tools
 I used Claude (Anthropic's AI assistant) during this project, and I declare it here as the university requires.
 - **Code:** Claude wrote most of the code and automatic tests with me, step by step, and explained each part. This includes the model scorecard, which found the sensor-dropout weakness, the fix in ADR 4, the security door check and the carbon estimate. I ran everything on my own computer, reported problems, and checked the results.
-- **Design:** Claude produced the dashboard design (the observation-chart idea, colours and layout) at my request.
+- **Design:** Claude produced the dashboard design (the observation-chart idea, colours and layout) and the design specification at my request.
 - **Documentation:** Claude filled in the requirements checklist, the test plan and this README from my project's results, and drew the architecture diagram. I checked them against my own screenshots.
 - **My own work:** I set up and ran the system, Docker and GitHub on my computer, ran the tests and took all the screenshots.
 - **Report:** I write the technical report myself; Claude explains concepts and gives feedback on my drafts.

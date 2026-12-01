@@ -68,7 +68,7 @@ def test_dashboard_ward_board_updates_live_and_shows_notifications():
         assert dash.get("/monitor").status_code == 302                              # old address: now the ward board itself
         home = dash.get("/").get_data(as_text=True)
         assert "Ward board" in home and "Notifications" in home and "CRITICAL: patient P001" in home
-        assert 'class="tile v p' in home and 'lane-act' in home and "Ward pulse" in home   # vital tiles coloured by points, in lanes
+        assert 'class="vv v vk-heart_rate p' in home and 'lane-act' in home and "Ward pulse" in home and "Open alerts" in home   # vital tiles coloured by points, in lanes
         data = dash.get("/monitor/data").get_json()
         assert {p["id"] for p in data["patients"]} == {"P001", "P003", "P005"} and "P001" in data["html"] and "P002" not in data["html"]
     finally:

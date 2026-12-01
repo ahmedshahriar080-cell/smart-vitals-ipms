@@ -11,30 +11,36 @@
   background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;background-attachment:fixed}
  a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
 
- /* Top bar */
- .top{background:var(--top-bg);color:var(--top-ink);position:sticky;top:0;z-index:20;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
- .top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--top-line)}
- .top-in{max-width:1360px;margin:0 auto;padding:0 28px;height:58px;display:flex;align-items:center;gap:26px}
- .brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:16px;letter-spacing:.01em;color:var(--top-ink)}
- .brand:hover{text-decoration:none}
- .brand .mark{width:32px;height:32px;border-radius:9px;background:var(--mark-bg);color:var(--accent);display:flex;align-items:center;justify-content:center}
- .brand small{display:block;font-size:10.5px;font-weight:500;color:var(--top-muted);letter-spacing:.06em;text-transform:uppercase}
- .tabs{display:flex;gap:4px;height:100%}
- .tabs a{display:flex;align-items:center;gap:8px;padding:0 14px;color:var(--top-tab);font-weight:600;font-size:13.5px;border-bottom:3px solid transparent;position:relative;z-index:1}
- .tabs a:hover{color:var(--top-ink);text-decoration:none;background:var(--top-hover)}
- .tabs a.active{color:var(--top-ink);border-bottom-color:var(--tab-on)}
- .top-right{margin-left:auto;display:flex;align-items:center;gap:14px}
- .who{text-align:right;line-height:1.2} .who b{display:block;font-size:13px} .who span{font-size:11.5px;color:var(--top-muted);text-transform:capitalize}
- .top form button{background:transparent;border:1px solid var(--top-border);color:var(--top-ink);border-radius:8px;padding:6px 11px;font-size:12px;cursor:pointer}
- .top form button:hover{background:var(--top-hover)}
+ /* App frame: a sidebar on the left, the header and the page on the right */
+ .app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+ .side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:22px;padding:22px 14px 16px;background:var(--side-bg);border-right:1px solid var(--line);overflow:hidden}
+ .logo{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;color:var(--ink);padding:6px 0 4px}
+ .logo:hover{text-decoration:none} .logo b{font-size:19px;font-weight:800;letter-spacing:.01em} .logo small{font-size:11.5px;color:var(--muted)}
+ .logo-mark{width:58px;height:58px;filter:drop-shadow(0 8px 18px rgba(124,58,237,.45))}
+ .nav{display:flex;flex-direction:column;gap:6px}
+ .nav a,.nav button{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;border-radius:12px;color:var(--tag-ink);font-weight:650;font-size:14px;background:none;border:0;cursor:pointer;font-family:inherit;text-align:left}
+ .nav a:hover,.nav button:hover{background:rgba(122,167,255,.08);color:var(--ink);text-decoration:none}
+ .nav a.active{background:var(--grad);color:#fff;box-shadow:var(--glow)}
+ .nav svg{flex:none} .nav .num{margin-left:auto;min-width:20px;height:20px;border-radius:99px;background:var(--badge);color:#fff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+ .side-foot{margin-top:auto;display:flex;flex-direction:column;gap:10px}
+ .conn{border:1px solid var(--line2);border-radius:14px;padding:11px 13px;background:rgba(12,18,41,.7)}
+ .conn b{display:flex;align-items:center;gap:8px;font-size:13.5px} .conn small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+ .conn .dot{width:10px;height:10px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px var(--ok-bg)} .conn.lost .dot{background:var(--crit);box-shadow:0 0 0 4px var(--crit-bg)}
+ .side-wave{margin:0 -14px -16px;display:block;width:calc(100% + 28px);height:70px;opacity:.9}
+ .content{min-width:0;display:flex;flex-direction:column}
+ .head{display:flex;align-items:center;gap:16px;padding:18px 28px 0}
+ .hello{font-size:14px;color:var(--muted)} .hello b{color:var(--ink);font-weight:600}
+ .head-right{margin-left:auto;display:flex;align-items:center;gap:14px}
+ .today{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--tag-ink)}
+ .avatar{width:40px;height:40px;border-radius:50%;background:var(--grad);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;box-shadow:var(--glow)}
 
  /* Notifications */
  .notes{position:relative}
- .notes summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:7px;padding:6px 11px;border:1px solid var(--top-border);border-radius:8px;font-size:13px;font-weight:600;color:var(--top-ink)}
+ .notes summary{list-style:none;cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--line2);border-radius:12px;color:var(--ink);background:var(--surface)}
  .notes summary::-webkit-details-marker{display:none}
- .notes summary:hover{background:var(--top-hover)}
- .notes .num{min-width:20px;height:20px;border-radius:999px;background:var(--badge);color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
- .notes .drop{position:absolute;right:0;top:calc(100% + 10px);width:380px;max-height:440px;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--lift)}
+ .notes summary:hover{border-color:var(--accent)}
+ .notes summary .num{position:absolute;top:-7px;right:-7px} .notes .num{min-width:20px;height:20px;border-radius:999px;background:var(--badge);color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+ .notes .drop{position:absolute;z-index:40;right:0;top:calc(100% + 10px);width:380px;max-height:440px;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--lift)}
  .notes .drop-head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);font-weight:700}
  .notes .drop-head span{font-weight:500;font-size:12px;color:var(--muted)}
  .notes .item{display:flex;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);color:var(--ink)}
@@ -45,7 +51,8 @@
  .notes .pill{margin-left:6px;padding:1px 8px;font-size:11px} .notes .none{padding:18px 14px;color:var(--muted);margin:0}
 
  /* Page */
- main{max-width:1360px;margin:0 auto;padding:22px 28px 28px}
+ main{width:100%;padding:14px 28px 28px}
+ .nologin main{max-width:1360px;margin:0 auto}
  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px;flex-wrap:wrap}
  h1{font-size:24px;margin:0 0 3px;font-weight:750;letter-spacing:-.01em} h2{font-size:15px;margin:0;font-weight:700}
  .page-sub{color:var(--muted);margin:0} .muted{color:var(--muted);font-size:13px}
@@ -63,7 +70,7 @@
  /* Counters (a row of small boxes, like the header boxes of a paper chart) */
  .counters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
  .counter{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px;border-top:4px solid var(--c,var(--line2));box-shadow:var(--shadow)}
- .counter b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+ .counter b{display:block;font-size:26px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
  .counter span{font-size:12px;color:var(--muted);font-weight:600}
  .c-crit{--c:var(--p3e)} .c-crit b{color:var(--crit)} .c-warn{--c:var(--p2e)} .c-warn b{color:var(--warn)} .c-ok{--c:var(--ok)} .c-ok b{color:var(--ok)} .c-off{--c:var(--off-line)} .c-accent{--c:var(--accent)}
 
@@ -99,21 +106,40 @@
  .fchip{border:1px solid var(--line2);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer}
  .fchip.on{background:var(--strong);border-color:var(--strong);color:var(--on-strong)}
 
+ /* Keyboard users: a clear ring shows where they are; a skip link jumps past the top bar (WCAG 2.4.1, 2.4.7) */
+ a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+ .vk-heart_rate{--vc:var(--v-hr)} .vk-spo2{--vc:var(--v-spo2)} .vk-bp{--vc:var(--v-bp)} .vk-temperature{--vc:var(--v-temp)} .vk-glucose{--vc:var(--v-glu)}
+ .lvl{font-weight:600;white-space:nowrap} .lvl::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px;background:var(--lc,var(--muted))}
+ .lvl.r-1{--lc:var(--ok)} .lvl.r-2{--lc:var(--warn)} .lvl.r-3{--lc:var(--crit)}
+ .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ .skip{position:absolute;left:-999px;top:10px;z-index:100;background:var(--strong);color:var(--on-strong);padding:8px 14px;border-radius:8px;font-weight:700}
+ .skip:focus{left:12px}
  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
- @media (max-width:860px){.top-in{height:auto;flex-wrap:wrap;padding:10px 14px;gap:10px}.tabs{order:3;width:100%;height:40px}.who{display:none}main{padding:16px 14px}.notes .drop{width:300px}}
-</style>{% block head %}{% endblock %}</head><body>
-<header class="top"><div class="top-in">
-  <a class="brand" href="{{ url_for('home') if user else url_for('login') }}"><span class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 12h4l2.5-6 4 12 3-8 1.5 2H22" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-    <span>Smart Vitals<small>Observation board</small></span></a>
-  {% if user %}{% set ep = request.endpoint %}
-  <nav class="tabs">
-    <a href="{{ url_for('home') }}" class="{{ 'active' if ep in ('home', 'patient') }}">Ward board</a>
-    {% if role != 'patient' %}<a href="{{ url_for('alerts') }}" class="{{ 'active' if ep == 'alerts' }}">Alerts</a>{% endif %}
-    {% if role == 'admin' %}<a href="{{ url_for('admin') }}" class="{{ 'active' if ep == 'admin' }}">Audit log</a>{% endif %}
+ /* Laptop screens: the sidebar shrinks to icons, so the page gets the room */
+ @media (min-width:861px) and (max-width:1499px){.app{grid-template-columns:76px minmax(0,1fr)}.side{padding:18px 10px 14px;gap:18px}.logo b,.logo small{display:none}.logo-mark{width:44px;height:44px}.nav a,.nav button{justify-content:center;padding:12px 0;font-size:0;position:relative}.nav .num{position:absolute;top:3px;right:5px;margin:0;font-size:10.5px}.conn{display:flex;justify-content:center;padding:10px}.conn small,.conn #connTxt{display:none}.side-wave{height:46px}}
+ @media (max-width:860px){.app{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px}.logo{flex-direction:row}.logo small,.side-wave,.conn{display:none}.logo-mark{width:34px;height:34px}.nav{flex-direction:row;flex-wrap:wrap}.side-foot{margin:0}.head{padding:12px 14px 0}.today{display:none}main{padding:12px 14px}.notes .drop{width:300px}}
+</style>{% block head %}{% endblock %}</head><body><a class="skip" href="#main">Skip to content</a>
+{% if user %}{% set ep = request.endpoint %}<div class="app">
+<aside class="side" aria-label="Main menu">
+  <a class="logo" href="{{ url_for('home') }}"><svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset=".5" stop-color="#3b82f6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs><path d="M32 56S6 41 6 22a13 13 0 0126-6 13 13 0 0126 6c0 19-26 34-26 34z" fill="url(#lg)"/><path d="M12 31h11l3-7 5 14 4-10 2 3h15" fill="none" stroke="#0b1026" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Smart Vitals</b><small>Monitor · Analyse · Care</small></a>
+  <nav class="nav" aria-label="Pages">
+    <a href="{{ url_for('home') }}" title="{{ 'My readings' if role == 'patient' else 'Ward board' }}" class="{{ 'active' if ep in ('home', 'patient') }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>{{ 'My readings' if role == 'patient' else 'Ward board' }}</a>
+    {% if role != 'patient' %}<a href="{{ url_for('alerts') }}" title="Alerts" class="{{ 'active' if ep == 'alerts' }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15L6 16z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 20.5a2 2 0 004 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>Alerts{% if notes.unread %}<span class="num">{{ notes.unread }}</span>{% endif %}</a>{% endif %}
+    {% if role == 'admin' %}<a href="{{ url_for('admin') }}" title="Audit log" class="{{ 'active' if ep == 'admin' }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 3h8l4 4v14H7z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 11h6M10 15h6M10 7h3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>Audit log</a>{% endif %}
+    <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" title="Log out"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14 4h5a1 1 0 011 1v14a1 1 0 01-1 1h-5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M10 8l-4 4 4 4M6 12h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Log out</button></form>
   </nav>
-  <div class="top-right">
+  <div class="side-foot">
+    <div class="conn" id="conn" role="status"><b><i class="dot"></i><span id="connTxt">Connected</span></b><small id="syncTxt">Live data from the ward</small></div>
+    <svg class="side-wave" viewBox="0 0 232 70" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="wv" x1="0" x2="1"><stop offset="0" stop-color="#3b82f6" stop-opacity=".2"/><stop offset=".5" stop-color="#60a5fa"/><stop offset="1" stop-color="#8b5cf6" stop-opacity=".3"/></linearGradient></defs><path d="M0 48h70l10-10 8 18 14-44 14 50 10-24 6 10h100" fill="none" stroke="url(#wv)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>
+  </div>
+</aside>
+<div class="content">
+<header class="head">
+  <div class="hello">Welcome back, <b>{{ user }}</b></div>
+  <div class="head-right">
+    <span class="today"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span id="today"></span></span>
     {% if role in ('clinician', 'admin') %}<details class="notes">
-      <summary aria-label="Notifications: {{ notes.unread }} not acknowledged"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15L6 16z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 20.5a2 2 0 004 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>Notifications{% if notes.unread %}<span class="num">{{ notes.unread }}</span>{% endif %}</summary>
+      <summary aria-label="Notifications: {{ notes.unread }} not acknowledged"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15L6 16z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 20.5a2 2 0 004 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span class="sr-only">Notifications</span>{% if notes.unread %}<span class="num">{{ notes.unread }}</span>{% endif %}</summary>
       <div class="drop" role="region" aria-label="Notifications">
         <div class="drop-head">Notifications <span>{{ notes.unread }} not acknowledged</span></div>
         {% for n in notes["items"] %}<a class="item {{ 'unread' if n.alert_id and not n.acknowledged_at }}" href="{{ url_for('patient', pid=n.patient_id) if n.patient_id else url_for('alerts') }}">
@@ -121,13 +147,18 @@
           <small>{{ n.created_at[:16].replace('T', ' ') }} · {{ n.body.split(' · ')[-1] if ' · ' in n.body else n.body }}</small></span></a>
         {% else %}<p class="none">No notifications yet.</p>{% endfor %}
       </div></details>{% endif %}
-    <div class="who"><b>{{ user }}</b><span>{{ role }}</span></div>
-    <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit">Log out</button></form>
-  </div>{% endif %}
-</div></header>
-<main>{% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="flash {{ cat }}" role="status">{{ m }}</div>{% endfor %}{% endwith %}
+    <span class="avatar" title="{{ user }} ({{ role }})" aria-label="{{ user }}, {{ role }}">{{ initials }}</span>
+  </div>
+</header>
+{% else %}<div class="nologin">{% endif %}
+<main id="main" tabindex="-1">{% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="flash {{ cat }}" role="status">{{ m }}</div>{% endfor %}{% endwith %}
 {% block body %}{% endblock %}</main>
+{% if user %}</div></div>{% else %}</div>{% endif %}
 <script>
+/* Today's date and time in the header, in the person's own time zone */
+(function(){var el=document.getElementById("today"); if(!el)return; function t(){var d=new Date();
+  el.textContent=d.toLocaleDateString([], {weekday:"short", day:"numeric", month:"short", year:"numeric"})+" · "+d.toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});}
+  t(); setInterval(t, 30000);})();
 /* Pages that ask for it reload every N seconds, but never while the notifications list is open or someone is typing. */
 (function(){try{var m=document.querySelector('meta[name="sv-refresh"]'); if(!m)return; var s=parseInt(m.content,10)||15;
   setInterval(function(){var open=document.querySelector("details.notes[open]"), typing=document.activeElement&&document.activeElement.type==="search";

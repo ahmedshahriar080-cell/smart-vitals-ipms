@@ -31,7 +31,7 @@ services:
 
   simulator:
     build: .
-    command: python -m simulator.run --api http://api:5000 --patients 40 --live
+    command: python -m simulator.run --api http://api:5000 --patients 15 --live
     env_file: .env
     depends_on:
       api:

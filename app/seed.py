@@ -37,5 +37,5 @@ def seed(db_path, patients_csv, password=None, n_patients=None):
 
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[1]
-    n = seed(os.environ.get("DATABASE_PATH", root / "data" / "smartvitals.db"), root / "data" / "sim_patients.csv", n_patients=40)
+    n = seed(os.environ.get("DATABASE_PATH", root / "data" / "smartvitals.db"), root / "data" / "sim_patients.csv", n_patients=15)
     print("Seeded", n, "patients")

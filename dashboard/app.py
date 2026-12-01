@@ -64,7 +64,9 @@ def create_app(config=None):
     @app.context_processor
     def inject():
         session.setdefault("csrf", secrets.token_hex(16))
-        return {"csrf": session["csrf"], "user": session.get("name"), "role": session.get("role"), "colour": STATUS_COLOUR,
+        name = session.get("name") or ""
+        return {"csrf": session["csrf"], "user": session.get("name"), "role": session.get("role"),
+                "initials": "".join(w[0] for w in name.split() if w[:1].isalpha())[:2].upper(), "colour": STATUS_COLOUR,
                 "refresh": app.config["REFRESH_SECONDS"], "NAMES": NAMES, "UNITS": UNITS, "VITALS": VITALS,
                 "notes": my_notifications()}
 
@@ -84,7 +86,8 @@ def create_app(config=None):
                 session.update(token=data["token"], name=data["name"], role=data["role"], csrf=secrets.token_hex(16))
                 return redirect(url_for("home"))
             flash(r.json().get("error", "login failed"), "error")
-        return render_template("login.html")
+            return render_template("login.html", username=request.form.get("username", "")[:64])
+        return render_template("login.html", username="")
 
     @app.post("/logout")
     def logout():
@@ -157,12 +160,12 @@ def create_app(config=None):
         if not data["patients"]:
             return jsonify({"error": "You may not see this patient"}), 403
         p = data["patients"][0]
-        board = build_board({**data, "patients": [p]})
-        strip = (board["rows"] + board["offline"])[0]
         last = p.get("latest")
-        return jsonify({"at": data["at"], "status": strip["status"],
-                        "pill": render_template("_strip.html", part="pill", last=last),
-                        "strip": render_template("_strip.html", part="strip", last=last, strip=strip)})
+        if not last:
+            return jsonify({"at": data["at"], "status": None, "pill": "", "strip": "", "health": "", "recent": ""})
+        pv = patient_view(p, last, p.get("series", {}), p.get("hr_age_s", []), p.get("hour_ago"), p.get("recent", []), data["at"])
+        parts = {part: render_template("_strip.html", part=part, last=last, strip=pv["strip"], pv=pv, info=p) for part in ("pill", "strip", "health", "recent")}
+        return jsonify({"at": data["at"], "status": pv["status"], **parts})
 
     @app.get("/patient/<pid>")
     def patient(pid):
@@ -178,8 +181,15 @@ def create_app(config=None):
         limits = api("GET", f"/patients/{pid}/thresholds")[1] if session["role"] != "patient" else {}
         last = readings[-1] if readings else None
         now_ = datetime.now(timezone.utc)
-        strip = build_board({"at": now_.isoformat(), "patients": [{**info, "latest": last, "hr": [], "hr_age_s": []}]})
-        strip = (strip["rows"] + strip["offline"])[0] if "risk_level" in info else None
+        pv = None
+        if "risk_level" in info and last:
+            newest = readings[-60:]
+            series = {k: [r.get(k) for r in newest] for k in ("heart_rate", "spo2", "systolic_bp", "diastolic_bp", "temperature", "glucose")}
+            ages = [int((now_ - datetime.fromisoformat(r["measured_at"])).total_seconds()) for r in newest]
+            hour_back = datetime.fromisoformat(last["measured_at"]) - timedelta(minutes=60)
+            hour_ago = next((r for r in reversed(readings) if datetime.fromisoformat(r["measured_at"]) <= hour_back), None)
+            pv = patient_view(info, last, series, ages, hour_ago, readings[-8:][::-1], now_.isoformat())
+        strip = pv["strip"] if pv else None
         # Real sensor problems only: "ignored:glucose" (glucose sent for a patient without diabetes) is not a fault.
         def tidy(flags):
             flags = [f for f in flags if not f.startswith("ignored:")]
@@ -189,7 +199,7 @@ def create_app(config=None):
         flagged = [{**r, "flags": tidy(r["flags"])} for r in readings]
         flagged = [r for r in flagged if r["flags"]][-8:][::-1]
         return render_template("patient.html", pid=pid, info=info, readings=readings, alerts=alerts[::-1], limits=limits, last=last,
-                               flagged=flagged, hours=hours, strip=strip, poll=app.config["MONITOR_SECONDS"])
+                               flagged=flagged, hours=hours, strip=strip, pv=pv, poll=app.config["MONITOR_SECONDS"])
 
     @app.get("/chart/<pid>.png")
     def chart(pid):
@@ -293,14 +303,14 @@ def ago_text(seconds):
     return f"{s} s ago" if s < 60 else f"{s // 60} min ago" if s < 3600 else f"{s // 3600} h ago"
 
 
-def spark_path(hr, ages, width=120, height=28):
+def spark_path(hr, ages, width=120, height=28, pad=4):
     """SVG path of the last 60 heart-rate readings, evenly spaced. A gap of more than 2 minutes, or a missing
     value, breaks the line instead of drawing a false straight line. Returns (path, last x, last y) or None."""
     pts = list(zip(ages[-60:], hr[-60:]))
     vals = [v for _, v in pts if v is not None]
     if len(vals) < 2:
         return None
-    lo, hi = min(vals) - 4, max(vals) + 4
+    lo, hi = min(vals) - pad, max(vals) + pad
     step = width / max(len(pts) - 1, 1)
     d, pen, prev, last = [], False, None, (0, 0)
     for i, (age, v) in enumerate(pts):
@@ -312,6 +322,43 @@ def spark_path(hr, ages, width=120, height=28):
             pen, last = True, (x, y)
         prev = age
     return " ".join(d), f"{last[0]:.1f}", f"{last[1]:.1f}"
+
+
+PAD = {"heart_rate": 6, "spo2": 1, "bp": 6, "temperature": 0.3, "glucose": 10}       # how much room above and below a mini trend line
+POINT_TEXT = {0: "In the normal range", 1: "Slightly out of range · 1 point", 2: "Out of range · 2 points", 3: "Far out of range · 3 points"}
+
+
+def patient_view(info, latest, series, ages, hour_ago, recent, at):
+    """Everything the patient page draws from the newest readings: one card per vital (value, change from about an
+    hour ago, a mini trend line, what the points mean), the health summary and the recent readings.
+    The same function serves the page and its live updates, so both always agree."""
+    board = build_board({"at": at, "patients": [{**info, "latest": latest, "hr": [], "hr_age_s": []}]})
+    strip = (board["rows"] + board["offline"])[0]
+    cards = []
+    for cell in strip["cells"]:
+        if cell.get("hint"):                                     # glucose for a patient without diabetes: no card
+            continue
+        name = "systolic_bp" if cell["key"] == "bp" else cell["key"]
+        vals = series.get(name, [])
+        now_v = next((v for v in reversed(vals) if v is not None), None)
+        ref = (hour_ago or {}).get(name)
+        change = None
+        if now_v is not None and ref is not None:
+            d = round(now_v - ref, 1 if name == "temperature" else 0)
+            change = {"way": "up" if d > 0 else "down" if d < 0 else "same", "by": fmt(abs(d), 1 if name == "temperature" else 0)}
+        cards.append({**cell, "spark": spark_path(vals, ages, width=220, height=44, pad=PAD[cell["key"]]), "change": change,
+                      "note": POINT_TEXT.get(cell["points"], "No reading")})
+    out_of_range = [c for c in cards if c["points"]]
+    level = "crit" if strip["status"] == "Critical" else "warn" if out_of_range or strip["status"] == "Warning" else "ok"
+    headline = {"crit": "Needs a clinician now", "warn": f"{len(out_of_range) or 'Some'} vital{'s' if len(out_of_range) != 1 else ''} out of range",
+                "ok": "All vitals in the normal range"}[level]
+    rows = []
+    for r in recent:
+        b = build_board({"at": at, "patients": [{**info, "latest": r, "hr": [], "hr_age_s": []}]})
+        row = (b["rows"] + b["offline"])[0]
+        rows.append({"time": (r.get("measured_at") or "")[11:19], "cells": [c for c in row["cells"] if not c.get("hint")], "status": row["status"]})
+    return {"strip": strip, "cards": cards, "level": level, "headline": headline, "recent": rows,
+            "p_critical": strip["p_critical"], "score": strip["score"], "status": strip["status"]}
 
 
 def build_board(data):
@@ -345,7 +392,7 @@ def build_board(data):
                "open_alerts": p.get("open_alerts", 0), "status": status, "rejected": bool(latest) and status is None, "cells": cells, "score": scored["total"] if scored else None,
                "p_critical": None if latest.get("p_critical") is None else round(latest["p_critical"] * 100),
                "hr": latest.get("heart_rate"), "ago": ago_text(age), "spark": sp,
-               "ring": score_band(scored)}
+               "ring": score_band(scored), "age": p.get("age")}
         row["lane"] = "act" if status == "Critical" or row["open_alerts"] else "stable" if status == "Normal" else "watch"
         worrying = status in ("Critical", "Warning") or row["open_alerts"]
         (offline if row["offline"] and not worrying else rows).append(row)   # an offline patient is only tucked away if nothing is wrong
@@ -360,8 +407,9 @@ def build_board(data):
              ("Normal", sum(r["status"] == "Normal" for r in rows), "ok"), ("No reading", sum(r["status"] is None for r in rows), "none"),
              ("Offline", len(offline), "off")]
     lanes = [{"key": k, "name": n, "rule": rule, "rows": [r for r in rows if r["lane"] == k]} for k, n, rule in LANES]
+    stats = [x for x in pulse if x[0] != "No reading" or x[1]]          # the 4 boxes always show, even at 0
     return {"rows": rows, "offline": offline, "counts": counts, "at": data["at"], "banner": alert_banner(data),
-            "lanes": lanes, "pulse": [x for x in pulse if x[1]]}
+            "lanes": lanes, "pulse": [x for x in pulse if x[1]], "stats": stats}
 
 
 def score_band(scored):
@@ -386,7 +434,7 @@ def alert_banner(data):
     return sorted(out, key=lambda b: -b["age"])
 
 
-CHART = {"bg": "#111a2c", "ink": "#e6ebf5", "muted": "#8d9ab2", "grid": "#22304a", "main": "#d5dceb", "second": "#22d3ee"}   # matches _theme.html
+CHART = {"bg": "#10172f", "ink": "#eef2ff", "muted": "#97a3c2", "grid": "#1f2a52", "main": "#d9e2f5", "second": "#7aa7ff"}   # matches _theme.html
 BAND = {1: ("#facc15", 0.20), 2: ("#fb923c", 0.24), 3: ("#f87171", 0.28)}   # NEWS2-style points 1, 2, 3: colour and strength, as on the board
 
 
@@ -447,7 +495,7 @@ def draw_chart(pid, readings, alerts, limits):
         ax.set_facecolor(CHART["bg"])
         for s in ax.spines.values():
             s.set_color(CHART["grid"])
-        title = f"{NAMES[main]} ({UNITS[main]})" if not second else f"{NAMES[main]}: background bands; {NAMES[second]}: cyan line ({UNITS[main]})"
+        title = f"{NAMES[main]} ({UNITS[main]})" if not second else f"{NAMES[main]}: background bands; {NAMES[second]}: blue line ({UNITS[main]})"
         ax.set_title(title, fontsize=9, loc="left", color=CHART["ink"])
         if not readings:
             ax.text(0.5, 0.5, "no readings in this period", ha="center", va="center", transform=ax.transAxes, color=CHART["muted"])

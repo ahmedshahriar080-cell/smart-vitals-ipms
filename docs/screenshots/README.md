@@ -5,7 +5,7 @@ Screenshots 01 to 07 are taken by `python -m tools.screenshots` while the system
 
 | No. | File | What it shows | Evidence for |
 |---|---|---|---|
-| 01 | `01_ward_board.png` | The ward board as dr_khan: alert tickets, the ward pulse, patients in the Act now, Watch and Stable lanes, all 20 sensors streaming | R1, R2, R4; T1 |
+| 01 | `01_ward_board.png` | The ward board as dr_khan: alert tickets, the ward pulse, patients in the Act now, Watch and Stable lanes, all 8 sensors streaming | R1, R2, R4; T1 |
 | 02 | `02_patient_trends.png` | The trend charts of a patient with an open alert | R6, R8; T5, T6 |
 | 03 | `03_alerts.png` | The Alerts page: open, escalated and acknowledged alerts with the vitals and the reasons | R4; T3 |
 | 04 | `04_access_refused.png` | dr_khan opening dr_obi's patient P002: refused (403) | R5; T4 |

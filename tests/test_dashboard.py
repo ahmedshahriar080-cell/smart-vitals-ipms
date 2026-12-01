@@ -36,7 +36,7 @@ def test_t6_dashboard_requires_login_and_shows_the_clinicians_patients_and_trend
         home = live.dash.get("/").get_data(as_text=True)
         assert "P001" in home and "P003" in home and "P002" not in home               # only dr_khan's patients
         page = live.dash.get("/patient/P001").get_data(as_text=True)
-        assert "Trends" in page and "/chart/P001.png" in page and "Alert limits" in page and "SpO2" in page
+        assert "Vitals trend" in page and "Health status" in page and "/chart/P001.png" in page and "Alert limits" in page and "SpO2" in page
         png = live.dash.get("/chart/P001.png?hours=6")
         assert png.status_code == 200 and png.headers["Content-Type"] == "image/png" and png.data[:8] == b"\x89PNG\r\n\x1a\n"
     finally:
@@ -77,5 +77,20 @@ def test_admin_sees_the_audit_log_and_every_patient():
         home = live.dash.get("/").get_data(as_text=True)
         assert all(p in home for p in ("P001", "P002", "P006"))
         assert "refused" in live.dash.get("/admin").get_data(as_text=True) or "login" in live.dash.get("/admin").get_data(as_text=True)
+    finally:
+        live.stop()
+
+
+def test_sign_in_page_checks_fields_and_keeps_the_username_after_a_wrong_password():   # R5, accessibility
+    live = Live()
+    try:
+        page = live.dash.get("/login").get_data(as_text=True)
+        assert 'aria-describedby="username-msg"' in page and 'aria-describedby="password-msg caps-msg"' in page
+        assert 'autocomplete="current-password"' in page and 'id="eye"' in page and "Enter your username." in page
+        again = live.login("dr_khan", "wrong").get_data(as_text=True)
+        assert 'value="dr_khan"' in again and "wrong username or password" in again     # the username is kept; the password never is
+        assert 'value="wrong"' not in again
+        evil = live.login('"><script>alert(1)</script>', "wrong").get_data(as_text=True)
+        assert "<script>alert(1)</script>" not in evil                                    # what was typed is escaped, never run
     finally:
         live.stop()
