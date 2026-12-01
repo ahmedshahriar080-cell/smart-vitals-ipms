@@ -88,7 +88,7 @@ python -m simulator.run --patients 15 --live     # terminal 3: readings for the 
 ```bash
 python -m pytest
 ```
-68 automatic tests check every requirement, including bad data, dead sensors, access control, the live monitor and the container set-up.
+69 automatic tests check every requirement, including bad data, dead sensors, access control, the live monitor and the container set-up.
 
 **4. Rebuild the evidence.**
 ```bash
@@ -96,6 +96,8 @@ python -m tools.scorecard        # model scorecard, about a minute
 python -m tools.try_the_doors     # security check: 40 doors, a few seconds
 python -m tools.carbon            # carbon estimate per patient-day, about 30 seconds
 python -m tools.screenshots       # screenshots 01 to 07 of the running system (needs: pip install playwright)
+python -m tools.demo critical     # live demo: P005 deteriorates and raises an alert, on cue
+python -m tools.demo dropout      # live demo: P009's SpO2 sensor goes silent, no false alert
 ```
 
 ## Data

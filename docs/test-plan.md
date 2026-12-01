@@ -17,6 +17,6 @@ One test case for each requirement in [`requirements-checklist.md`](requirements
 | T11 | R10 | Change the threshold for P001 only | Alerts change for P001, not for other patients | P001 turns Critical at SpO2 95; P003 with the same reading does not (`test_t11_...`). On the dashboard: a limit set for P004, recorded in the audit log. Screenshots 05 and 06 | Pass |
 | T12 | R11 | `docker compose up` on a clean machine | All services start; the API answers | All 3 containers start and the dashboard works at localhost:8000 (24 Nov 2026; `test_t12_...`). Screenshot 10 | Pass |
 
-All 68 automatic tests passed on 30 November 2026 (`python -m pytest`, screenshot 08). Screenshots are in `docs/screenshots/`.
+All 69 automatic tests passed on 30 November 2026 (`python -m pytest`, screenshot 08). Screenshots are in `docs/screenshots/`.
 
 Run the automatic tests with `python -m pytest`.

@@ -10,4 +10,16 @@ Ten minutes, live. Rehearse with a timer, and have a recorded demo ready in case
 | 2 | Results: model metrics on unseen patients, test results | Confusion matrix, test table |
 | 1 | Ethics, limitations, what you would do next | One slide |
 
+## The live demo, step by step (4 minutes)
+
+Before: `docker compose up -d` at least 5 minutes earlier; Chrome on `localhost:8000`, signed in as dr_khan; a second terminal open in the project folder.
+
+1. **Readings arrive.** Show the ward board: 8 of 8 sensors streaming, the clock updating every 5 seconds.
+2. **Critical → alert.** In the terminal: `python -m tools.demo critical`. Within 5 seconds P005 pops up, moves to *Act now* and its alert appears on the right with a countdown. Open P005: the vital cards in colour, the health status says *Needs a clinician now*. Acknowledge the alert.
+3. **Dropout, no false alert.** `python -m tools.demo dropout`. Open P009: SpO2 shows `–`, the problem is listed under *Sensor problems handled*, and no alert.
+4. **Wrong clinician refused.** Go to `localhost:8000/patient/P002` (dr_obi's patient): refused. Then say that the door check proves it 34 of 34 times (screenshot 11).
+5. **A limit for one patient** (if time): on P005's page, set SpO2 *Warning below* to 94 and save.
+
+If P005 already has an open alert, the tool says so: acknowledge it, or run `python -m tools.demo critical P009`. If anything fails, play the 2-minute backup recording.
+
 **Questions to prepare for:** Why this model? Why this edge/cloud split? What happens when the network drops? How do you know an alert is not missed? Is any real patient data used?

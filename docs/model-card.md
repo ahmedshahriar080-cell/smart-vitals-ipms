@@ -10,7 +10,7 @@ A short, honest description of what the model is for, how well it works, for who
 | **Version** | `models/model.joblib` with `models/model.json` |
 
 ## Intended use
-- **Use:** flag possible deterioration in adults monitored at home, so that a **clinician reviews the patient**. It is decision support: the clinician decides.
+- **Use:** flag possible deterioration in adults monitored at home, so that a **clinician reviews the patient**. It is decision support: the clinician decides. It is a teaching prototype, **not a medical device**.
 - **Not for:** diagnosis or treatment decisions; real patients (it has never seen real data); children or pregnant women (the labels follow NEWS2-style adult ranges); patients without a working wearable and phone.
 
 ## How well it works
