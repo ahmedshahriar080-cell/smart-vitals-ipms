@@ -1,0 +1,42 @@
+{# The "Deep teal" alternative. To use it, copy this file over dashboard/templates/_theme.html and restart the dashboard (the chart reads its colours from the last line).
+   Theme: "Deep teal", built on #0E4749: a deep teal canvas, darker teal panels for the cards, the darkest teal for the sidebar,
+   and bright aqua for links and the main button. Calm and professional, like a bedside monitor, without glow or gradients.
+   Look: after the Smart Vitals reference dashboard: a welcome header, tinted summary cards with a soft wave, one clear patient list.
+   Colour meaning: status (green, amber, red) and NEWS2-style points (yellow, orange, red) always mean the same thing.
+   Each status has a colour for dots, bars and borders (--ok-dot ...) and a lighter one for text (--ok ...).
+   Every text colour below has been measured: at least 4.5:1 against the surface it sits on (WCAG 2.1 AA).
+   The trend chart's colours are in dashboard/app.py (CHART, BAND, STATUS_COLOUR) and match these. #}
+<style>
+ :root{
+  color-scheme:dark;
+  --font:"Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  /* page and cards: the canvas is #0E4749, the cards a darker teal, so they read as panels */
+  --bg:#0e4749; --grid:transparent; --surface:#0b3a3c; --surface-2:#093335;
+  --ink:#f0fdfa; --muted:#a9cfcc; --line:#1b5c5e; --line2:#2a6f70;
+  /* sidebar: the darkest teal */
+  --side-bg:#072b2d; --side-ink:#e6fffb; --side-muted:#a9cfcc; --side-hover:#0b3a3c; --side-active:#0f766e; --side-card:#0b3a3c; --side-line:#1b5c5e; --side-crit:#fecaca; --side-brand:#5eead4;
+  /* brand: bright aqua on the dark teal */
+  --accent:#5eead4; --accent-bg:rgba(94,234,212,.12); --accent-ring:rgba(94,234,212,.35);
+  --strong:#5eead4; --strong-hover:#99f6e4; --on-strong:#042f2e; --grad:#5eead4; --glow:none;
+  /* buttons, tags, small parts */
+  --tag-bg:#134e50; --tag-ink:#cde7e4; --track:#1b5c5e; --badge:#dc2626;
+  --shadow:0 1px 2px rgba(0,0,0,.25); --lift:0 18px 40px -12px rgba(0,0,0,.55);
+  /* sign-in page */
+  --top-bg:#072b2d; --top-line:#5eead4; --top-ink:#e6fffb; --top-muted:#a9cfcc; --top-tab:#cde7e4; --tab-on:#5eead4;
+  --top-border:#1b5c5e; --top-hover:#0b3a3c; --mark-bg:rgba(94,234,212,.12);
+  /* NEWS2-style points: 0 plain, 1 yellow, 2 orange, 3 red (edges for bars and rings, inks for numbers) */
+  --p0:#0b3a3c; --p1:rgba(250,204,21,.12); --p2:rgba(251,146,60,.14); --p3:rgba(248,113,113,.16); --p1e:#facc15; --p2e:#fb923c; --p3e:#f87171;
+  --p1-ink:#fde047; --p2-ink:#fdba74; --p3-ink:#fca5a5; --na-a:#0b3a3c; --na-b:#0e4245;
+  /* status: text colour, soft background, border, dot */
+  --ok:#86efac; --ok-bg:rgba(74,222,128,.14); --ok-line:rgba(74,222,128,.4); --ok-ink:#bbf7d0; --ok-dot:#4ade80;
+  --warn:#fcd34d; --warn-bg:rgba(251,191,36,.14); --warn-line:rgba(251,191,36,.45); --warn-dot:#fbbf24;
+  --crit:#fecaca; --crit-bg:rgba(248,113,113,.16); --crit-line:rgba(248,113,113,.55); --crit-ink:#fecaca; --crit-dot:#f87171;
+  --off:#a9cfcc; --off-bg:rgba(169,207,204,.12); --off-line:#2a6f70;
+  /* each vital's own colour, as in the reference design: icons, tints and trend waves on the patient page.
+     Whether a value is normal is always said by its points colour and in words, never by these */
+  --v-hr:#fb7185; --v-spo2:#38bdf8; --v-bp:#4ade80; --v-temp:#fb923c; --v-glu:#a78bfa;
+  /* the four summary cards on the ward board */
+  --k-patients:#2dd4bf; --logo:#2dd4bf; --k-crit:#f87171; --k-warn:#fbbf24; --k-alert:#a78bfa;
+ }
+</style>
+{# chart-colours: {"bg": "#0b3a3c", "ink": "#f0fdfa", "muted": "#a9cfcc", "grid": "#1b5c5e", "main": "#f0fdfa", "second": "#7dd3fc", "band": {"1": ["#facc15", 0.2], "2": ["#fb923c", 0.22], "3": ["#f87171", 0.24]}, "status": {"Normal": "#4ade80", "Warning": "#fbbf24", "Critical": "#f87171", "NoData": "#a9cfcc"}} #}

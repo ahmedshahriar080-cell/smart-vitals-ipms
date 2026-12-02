@@ -1,71 +1,100 @@
 {# The ward board: drawn here once, both when the page loads and on every live update (/monitor/data).
-   Layout: one screen, no scrolling the page. A side panel on the left (the ward now, the open alerts, how to read a card),
-   then three lanes of patient cards: Act now, Watch and Stable. A lane with many patients scrolls inside itself.
-   Design: calm and clean. Cards are plain; colour appears only where something is wrong. #}
+   Kept simple for a small ward (5 or 6 patients), one job per part:
+     1. the alert bar at the top: the oldest open alert with Open chart and Acknowledge (or "No alerts at the moment");
+     2. four summary cards (patients, critical, warning, open alerts);
+     3. the patients, one card each, most urgent first: the frame says what to do (solid red act now, dashed amber
+        watch, plain stable), a vital is tinted only when it scores NEWS2-style points, the score is in the corner,
+        and the strip is the heart rate over the last hour;
+     4. on the right, the ward summary (the board in plain sentences, written by fixed rules) and quick actions.
+   How to read a card is one click away (the "How it works" pop-up in base.html), so the board itself stays uncluttered.
+   Every panel has the same top: a title and one line saying what it shows.
+   The patient role sees only their own card (macro bed). #}
 {% set c = board.counts %}
-{% macro bed(r) %}<a class="card st-{{ r.status or 'none' }}{{ ' off' if r.offline }}" href="{{ url_for('patient', pid=r.id) }}" aria-label="Patient {{ r.id }}, {{ r.status or 'no status' }}">
-  <div class="c-head">
-    <div class="c-id"><b>{{ r.id }}</b><span class="lvl r-{{ r.risk_level }}">{{ r.risk }} risk</span></div>
-    <div class="ring sc-{{ 'x' if r.ring is none else r.ring }}" title="Score: the total points of all vitals (NEWS2-style)"><b>{{ '–' if r.score is none else r.score }}</b></div>
-  </div>
-  <div class="c-sub">{% if r.age %}{{ r.age }} years · {% endif %}{{ r.conditions|join(', ') if r.conditions else 'no conditions recorded' }}</div>
-  <div class="vit">{% for cell in r.cells %}<div class="vv v vk-{{ cell.key }} {{ 'pna' if cell.points is none else 'p' ~ cell.points }}" title="{{ cell.label }}{{ ': ' ~ cell.hint if cell.hint }}{{ '' if cell.points is none else ': ' ~ cell.points ~ (' point' if cell.points == 1 else ' points') }}"><span>{{ cell.short }}</span><b>{{ cell.text }}</b></div>{% endfor %}</div>
-  {% if r.spark %}<svg class="spark" viewBox="-4 -2 308 38" aria-hidden="true"><path d="{{ r.spark[0] }}"/><circle class="{{ 'beat' if r.hr }}" cx="{{ r.spark[1] }}" cy="{{ r.spark[2] }}" r="3.4" style="--beat:{{ '%.2f' % (60 / r.hr) if r.hr else 1 }}s"/></svg>{% else %}<div class="spark-none">no recent heart-rate readings</div>{% endif %}
-  <div class="c-foot">
-    {% if r.offline %}<span class="state t-off">Sensor offline</span>{% elif r.status %}<span class="state t-{{ r.status }}">{{ r.status }}</span>{% elif r.rejected %}<span class="state t-off" title="The last reading was rejected (for example a frozen sensor), so the model did not classify it">Reading rejected</span>{% else %}<span class="state t-off">No data</span>{% endif %}
-    <span class="when">{{ r.ago }}</span>
-    {% if r.open_alerts %}<span class="count" title="Open alerts">{{ r.open_alerts }}</span>{% endif %}
-  </div>
+{% macro wave(tone) %}<svg class="wave" viewBox="0 0 360 48" preserveAspectRatio="none" aria-hidden="true"><path class="wf" d="M0 32C40 18 70 40 110 30S180 12 220 24 300 44 360 22V48H0Z"/><path class="wl" d="M0 32C40 18 70 40 110 30S180 12 220 24 300 44 360 22"/></svg>{% endmacro %}
+
+{# One patient as a card, after the reference monitors: who and the score at the top, the heart rate over the last hour
+   on a monitor strip, then the five vitals, each with its own icon. The frame says what to do, in shape as well as colour:
+   a solid red frame = act now, a dashed amber frame = watch, a plain frame = stable. A vital that scores NEWS2-style
+   points is tinted amber (1 or 2 points) or red (3 points), and the score in the corner is their total. #}
+{% set ICON = {'heart_rate': '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0112 7.4 4.3 4.3 0 0119.5 10c0 5.4-7.5 10-7.5 10z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>', 'spo2': '<path d="M12 3.5s6 6.4 6 10.5a6 6 0 01-12 0c0-4.1 6-10.5 6-10.5z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>', 'bp': '<path d="M4 16a8 8 0 1116 0" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 16l3.6-4.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>', 'temperature': '<path d="M10 13.6V5a2 2 0 014 0v8.6a4 4 0 11-4 0z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>', 'glucose': '<path d="M12 3.8l6.8 3.9v8.6L12 20.2l-6.8-3.9V7.7z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>'} %}
+{% set UNIT = {"heart_rate": "bpm", "spo2": "%", "bp": "mmHg", "temperature": "°C", "glucose": "mg/dL"} %}
+{% macro prow(r, lane) %}<a class="prow ln-{{ lane }} st-{{ r.status or 'none' }}{{ ' off' if r.offline }}" data-pid="{{ r.id }}" href="{{ url_for('patient', pid=r.id) }}" aria-label="Patient {{ r.id }}, {{ r.status or 'no status' }}, {{ {'act': 'act now', 'watch': 'watch', 'stable': 'stable'}[lane] }}, score {{ '–' if r.score is none else r.score }}">
+  <span class="pc-head"><span class="pr-who"><span class="pr-top"><b>{{ r.id }}</b>{% if r.offline %}<span class="pill s-offline">Sensor offline</span>{% elif r.status %}<span class="pill s-{{ r.status }}" title="The model's decision">{{ r.status }}</span>{% elif r.rejected %}<span class="pill s-offline" title="The last reading was rejected (for example a frozen sensor), so the model did not classify it">Rejected</span>{% else %}<span class="pill s-NoData">No data</span>{% endif %}</span>
+    <small title="{{ r.risk }} risk{% if r.age %} · {{ r.age }} years{% endif %} · {{ r.conditions|join(', ') if r.conditions else 'no conditions' }}"><span class="lvl r-{{ r.risk_level }}">{{ r.risk }} risk</span>{% if r.age %} · {{ r.age }} y{% endif %} · {{ r.conditions|join(', ') if r.conditions else 'no conditions' }}</small></span>
+   <span class="pc-score sc-{{ 'x' if r.ring is none else r.ring }}" title="Score: the total points of all vitals (NEWS2-style)"><small>Score</small><b>{{ '–' if r.score is none else r.score }}</b></span></span>
+  <span class="pc-strip"><span class="pv-l">Heart rate · last hour</span>{% if r.spark %}<span class="spark-wrap"><svg class="spark" viewBox="-4 -3 218 40" preserveAspectRatio="none" aria-hidden="true"><path d="{{ r.spark[0] }}"/></svg><i class="hb-dot" style="left:{{ '%.1f' % ((r.spark[1]|float + 4) / 218 * 100) }}%;top:{{ '%.1f' % ((r.spark[2]|float + 3) / 40 * 100) }}%" aria-hidden="true"></i></span>{% else %}<small class="pc-none">{{ 'Sensor offline' if r.offline else 'No recent readings' }}</small>{% endif %}</span>
+  <span class="pc-vit">{% for cell in r.cells %}<span class="pv vk-{{ cell.key }} {{ 'pna' if cell.points is none else 'p' ~ cell.points }}" title="{{ cell.label }}{{ ' (' ~ cell.unit ~ ')' if cell.unit }}{{ ': ' ~ cell.hint if cell.hint }}{{ '' if cell.points is none else ': ' ~ cell.points ~ (' point' if cell.points == 1 else ' points') }}"><span class="pv-l"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">{{ ICON[cell.key]|safe }}</svg>{{ cell.short }}</span><b>{{ cell.text }}</b><i>{{ UNIT.get(cell.key, cell.unit) }}</i>{% if cell.points %}<span class="sr-only"> ({{ cell.points }} point{{ 's' if cell.points != 1 }})</span>{% endif %}</span>{% endfor %}</span>
+  <span class="pc-foot"><span class="lane-tag">{{ {'act': 'Act now', 'watch': 'Watch', 'stable': 'Stable'}[lane] }}</span><span>{{ r.ago }}</span>{% if r.open_alerts %}<span class="pr-alert">{{ r.open_alerts }} alert{{ 's' if r.open_alerts != 1 }} waiting</span>{% else %}<span class="pc-open">Open ›</span>{% endif %}</span>
 </a>{% endmacro %}
 
-{# Stable patients get a small one-line card: they need no detail on the board. #}
-{% macro mini(r) %}<a class="mini st-{{ r.status or 'none' }}{{ ' off' if r.offline }}" href="{{ url_for('patient', pid=r.id) }}" aria-label="Patient {{ r.id }}, {{ r.status or 'no status' }}">
-  <span class="m-id"><b>{{ r.id }}</b><span class="lvl r-{{ r.risk_level }}">{{ r.risk }}</span></span>
-  <span class="m-vals">{% for cell in r.cells if cell.key != 'glucose' or cell.points %}<span class="mv vk-{{ cell.key }} {{ 'pna' if cell.points is none else 'p' ~ cell.points }}" title="{{ cell.label }}{{ '' if cell.points is none else ': ' ~ cell.points ~ (' point' if cell.points == 1 else ' points') }}"><small>{{ cell.short }}</small>{{ cell.text }}</span>{% endfor %}</span>
-  <span class="ring small sc-{{ 'x' if r.ring is none else r.ring }}" title="Score: the total points of all vitals"><b>{{ '–' if r.score is none else r.score }}</b></span>
+{# The patient role: their own readings as one card #}
+{% macro bed(r) %}<a class="card st-{{ r.status or 'none' }}{{ ' off' if r.offline }}" href="{{ url_for('patient', pid=r.id) }}" aria-label="Patient {{ r.id }}, {{ r.status or 'no status' }}">
+  <div class="c-head"><div class="c-id"><b>{{ r.id }}</b><span class="lvl r-{{ r.risk_level }}">{{ r.risk }} risk</span></div>
+    <div class="ring sc-{{ 'x' if r.ring is none else r.ring }}" title="Score: the total points of all vitals (NEWS2-style)"><b>{{ '–' if r.score is none else r.score }}</b></div></div>
+  <div class="vit">{% for cell in r.cells %}<div class="vv vk-{{ cell.key }} {{ 'pna' if cell.points is none else 'p' ~ cell.points }}" title="{{ cell.label }}"><span>{{ cell.short }}{% if cell.unit %} <i>{{ cell.unit }}</i>{% endif %}</span><b>{{ cell.text }}</b></div>{% endfor %}</div>
+  <div class="c-foot">{% if r.status %}<span class="pill s-{{ r.status }}">{{ r.status }}</span>{% else %}<span class="pill s-NoData">No data</span>{% endif %}<span class="c-when">{{ r.ago }}</span></div>
 </a>{% endmacro %}
 
 {% if role == 'patient' %}
 <div class="mine">{% for r in board.rows + board.offline %}{{ bed(r) }}{% else %}<p class="muted">No readings yet.</p>{% endfor %}</div>
 {% else %}
+{% set esc = board.banner|selectattr('escalated')|list|length %}
+{% set first = board.banner[0] if board.banner else none %}
 <div class="wall">
- <section class="kpis" aria-label="Ward pulse: every patient at a glance" data-open-alerts="{{ c.alerts }}">
-  <div class="kpi kc-blue"><span class="kpi-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="9" cy="8" r="3.2" stroke="currentColor" stroke-width="1.9"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="17" cy="9" r="2.4" stroke="currentColor" stroke-width="1.7"/><path d="M16 14.2c2.3.1 4 1.6 4.5 4.3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span><div class="kpi-txt"><span class="kpi-label">Patients</span><b>{{ c.total }}</b><small>{{ c.streaming }} of {{ c.total }} sensors streaming</small></div>
-    <div class="pulse-bar" aria-hidden="true">{% for name, n, cls in board.pulse %}<span class="seg d-{{ cls }}" style="flex:{{ n }}" title="{{ n }} {{ name }}"></span>{% endfor %}</div>
-    {% if board.offline %}<div class="board drawer">
-      <button type="button" class="linkbtn" data-toggle-off><span class="when-hidden">Show {{ board.offline|length }} offline (nothing wrong)</span><span class="when-shown">Hide offline</span></button>
-      <div class="tucked-list">{% for r in board.offline %}<a class="chip" href="{{ url_for('patient', pid=r.id) }}"><b>{{ r.id }}</b> {{ r.ago }}</a>{% endfor %}</div>
-    </div>{% endif %}</div>
-  <div class="kpi {{ 'kc-crit' if c.Critical else 'kc-none' }}"><span class="kpi-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0112 7.4 4.3 4.3 0 0119.5 10c0 5.4-7.5 10-7.5 10z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M6.5 12.5h3l1.3-2.5 2 4.5 1.2-2h3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="kpi-txt"><span class="kpi-label">Critical now</span><b>{{ c.Critical }}</b><small>{{ 'need help now' if c.Critical else 'nobody is Critical' }}</small></div></div>
-  <div class="kpi {{ 'kc-warn' if c.Warning else 'kc-none' }}"><span class="kpi-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4l9 16H3z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 10v4.5M12 17.2v.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><div class="kpi-txt"><span class="kpi-label">Warning</span><b>{{ c.Warning }}</b><small>{{ 'keep watching' if c.Warning else 'nobody on Warning' }}</small></div></div>
-  {% set esc = board.banner|selectattr('escalated')|list|length %}
-  <div class="kpi {{ 'kc-violet' if c.alerts else 'kc-none' }}"><span class="kpi-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15L6 16z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 20.5a2 2 0 004 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></span><div class="kpi-txt"><span class="kpi-label">Open alerts</span><b>{{ c.alerts }}</b><small>{{ esc ~ ' escalated to the admins' if esc else ('waiting for a clinician' if c.alerts else 'all acknowledged') }}</small></div></div>
+ <section class="abar{{ ' on' if first }}{{ ' esc' if first and first.escalated }}" aria-label="Alerts waiting for a clinician"{% if first %} data-alert="{{ first.id }}"{% endif %}>
+  {% if first %}<span class="abar-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15L6 16z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 20.5a2 2 0 004 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></span>
+  <div class="abar-text" role="alert"><b>{{ first.pid }} needs a clinician</b><span>{{ first.why }}</span></div>
+  <span class="abar-esc">{% if first.escalated %}<span class="esc-tag">Escalated to the admins</span>{% else %}escalates to the admins in <b class="countdown" data-left="{{ first.left }}">{{ first.left_text }}</b>{% endif %}</span>
+  <span class="abar-act">{% if board.banner|length > 1 %}<a class="abar-more" href="{{ url_for('alerts') }}">+{{ board.banner|length - 1 }} more</a>{% endif %}<a href="{{ url_for('patient', pid=first.pid) }}">Open chart</a>
+   <form method="post" action="{{ url_for('ack', alert_id=first.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ url_for('home') }}"><button class="btn small">Acknowledge</button></form></span>
+  {% else %}<span class="abar-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".18"/><path d="M7.5 12.5l3 3 6-6.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="abar-text" role="status"><b>No alerts at the moment</b><span>Every alert has been acknowledged.</span></div>{% endif %}
  </section>
+
+ <section class="kpis" aria-label="The ward at a glance" data-open-alerts="{{ c.alerts }}">
+  <div class="kpi k-patients"><span class="kpi-ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="9" cy="8" r="3.2" stroke="currentColor" stroke-width="1.9"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="17" cy="9" r="2.4" stroke="currentColor" stroke-width="1.7"/><path d="M16 14.2c2.3.1 4 1.6 4.5 4.3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+    <div class="kpi-txt"><span class="kpi-label">Patients</span><b>{{ c.total }}</b><small>{{ c.streaming }} of {{ c.total }} sensors streaming</small>
+    {% if board.offline %}<span class="board drawer"><button type="button" class="linkbtn" data-toggle-off><span class="when-hidden">Show {{ board.offline|length }} offline</span><span class="when-shown">Hide offline</span></button>
+      <span class="tucked-list">{% for r in board.offline %}<a class="chip" href="{{ url_for('patient', pid=r.id) }}"><b>{{ r.id }}</b> {{ r.ago }}</a>{% endfor %}</span></span>{% endif %}</div>{{ wave('patients') }}</div>
+  <div class="kpi k-crit{{ ' zero' if not c.Critical }}"><span class="kpi-ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0112 7.4 4.3 4.3 0 0119.5 10c0 5.4-7.5 10-7.5 10z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M6.5 12.5h3l1.3-2.5 2 4.5 1.2-2h3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <div class="kpi-txt"><span class="kpi-label">Critical</span><b>{{ c.Critical }}</b><small>{{ 'need a clinician now' if c.Critical else 'no patient is Critical' }}</small></div>{{ wave('crit') }}</div>
+  <div class="kpi k-warn{{ ' zero' if not c.Warning }}"><span class="kpi-ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4l9 16H3z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 10v4.5M12 17.2v.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+    <div class="kpi-txt"><span class="kpi-label">Warning</span><b>{{ c.Warning }}</b><small>{{ 'to watch closely' if c.Warning else 'no patient on Warning' }}</small></div>{{ wave('warn') }}</div>
+  <div class="kpi k-alert{{ ' zero' if not c.alerts }}"><span class="kpi-ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15L6 16z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 20.5a2 2 0 004 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></span>
+    <div class="kpi-txt"><span class="kpi-label">Open alerts</span><b>{{ c.alerts }}</b><small>{{ esc ~ ' escalated to the admins' if esc else ('waiting for a clinician' if c.alerts else 'all acknowledged') }}</small></div>{{ wave('alert') }}</div>
+ </section>
+
  <div class="board-grid">
- <div class="board lanes">
- {% for lane in board.lanes %}<section class="lane lane-{{ lane.key }}" aria-label="{{ lane.name }}">
-  <header class="lane-head" title="{{ lane.rule }}"><span class="lane-name">{{ lane.name }}</span><span class="lane-n">{{ lane.rows|length }}</span></header>
-  <div class="lane-body" tabindex="0" aria-label="{{ lane.name }} patients">{% for r in lane.rows %}{{ mini(r) if lane.key == 'stable' else bed(r) }}{% else %}<div class="lane-empty">{{ {'act': 'Nobody needs action right now.', 'watch': 'Nobody to watch right now.', 'stable': 'No patients here right now.'}[lane.key] }}</div>{% endfor %}
-</div>
- </section>{% endfor %}
-</div>
- <aside class="rail" aria-label="Open alerts and help">
-  <section class="alerts-box" aria-label="Open alerts">
-    <header class="rail-title"><span>Open alerts</span><span class="n{{ ' hot' if c.alerts }}">{{ c.alerts }}</span><a href="{{ url_for('alerts') }}">All</a></header>
-    <div class="rail-list" tabindex="0" aria-label="Open alerts list">{% for a in board.banner %}<div class="al{{ ' esc' if a.escalated }}" role="alert">
-      <div class="al-top"><i class="al-dot" aria-hidden="true"></i><b>{{ a.pid }} needs a clinician</b><span class="al-when">{{ a.raised }}</span></div>
-      <div class="al-why">{{ a.why }}</div>
-      <div class="al-esc">{% if a.escalated %}<span class="esc-tag">Escalated to the admins</span>{% else %}escalates to the admins in <b class="countdown" data-left="{{ a.left }}">{{ a.left_text }}</b>{% endif %}</div>
-      <div class="al-act"><a href="{{ url_for('patient', pid=a.pid) }}">Open chart</a>
-        <form method="post" action="{{ url_for('ack', alert_id=a.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ url_for('home') }}"><button class="btn small">Acknowledge</button></form></div>
-    </div>{% else %}<div class="allclear" role="status"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>No open alerts: every alert has been acknowledged.</div>{% endfor %}</div>
+  <section class="plist board" aria-label="Patients">
+   <header class="sec-head"><h2>Patients <span class="n">{{ c.total }}</span></h2><p>Most urgent first. Click a card for details. <span data-every>Updated every {{ poll }} seconds.</span></p><a href="#howDlg" data-open="howDlg" aria-haspopup="dialog">How to read a card</a></header>
+   <div class="pl-body" tabindex="0" aria-label="Patient list">
+   {% for lane in board.lanes %}{% for r in lane.rows %}{{ prow(r, lane.key) }}{% endfor %}{% endfor %}
+   {% if not board.rows %}<p class="grp-empty">No readings yet.</p>{% endif %}
+   </div>
   </section>
-  <details class="key"><summary>How to read a card</summary>
-    <p><span class="kv p1">yellow</span>, <span class="kv p2">orange</span> and <span class="kv p3">red</span> numbers score 1, 2 and 3 points on the NEWS2-style rule; white scores 0.</p>
-    <p>The <b>ring</b> is the total score. The word under the line is the <b>model's decision</b>. The dot at the end of the heart line beats at the patient's heart rate.</p>
-    <p><b>Act now:</b> Critical, or an alert nobody has acknowledged. <b>Watch:</b> Warning, or a rejected reading. <b>Stable:</b> normal readings.</p>
-  </details>
- </aside>
+
+  <aside class="rail" aria-label="Ward summary and quick actions">
+   {% set sm = board.summary %}
+   <section class="summary s-{{ sm.level }}" aria-label="Ward summary">
+    <header class="sec-head"><h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" fill="currentColor" opacity=".9"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" fill="currentColor" opacity=".6"/></svg>Ward summary</h2><p>Written from the live readings by fixed rules</p></header>
+    <div class="sum-body">
+     <div class="gauge" aria-hidden="true"><svg viewBox="0 0 120 120"><circle class="g-track" cx="60" cy="60" r="50"/><circle class="g-val" cx="60" cy="60" r="50" style="stroke-dasharray:{{ '%.1f' % (314.2 * sm.share) }} 314.2"/></svg>
+      <span class="g-mid"><b>{{ sm.stable }}/{{ c.total }}</b><small>stable</small></span></div>
+     <div class="sum-text"><b class="sum-head">{{ sm.headline }}</b>
+      <ul>{% for line in sm.lines %}<li>{{ line }}</li>{% endfor %}</ul></div>
+    </div>
+   </section>
+
+   <section class="quick" aria-label="Quick actions">
+    <header class="sec-head"><h2>Quick actions</h2></header>
+    <div class="qa">
+     {% if sm.focus %}<a class="qa-tile q-urgent" href="{{ url_for('patient', pid=sm.focus) }}" title="Open {{ sm.focus }}, the patient at the top of the list" aria-label="Open {{ sm.focus }}, the patient at the top of the list"><span class="qa-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0112 7.4 4.3 4.3 0 0119.5 10c0 5.4-7.5 10-7.5 10z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M6.5 12.5h3l1.3-2.5 2 4.5 1.2-2h3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Open {{ sm.focus }}</span></a>{% endif %}
+     <a class="qa-tile q-alerts" href="{{ url_for('alerts') }}" title="Alert history" aria-label="Alert history"><span class="qa-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.9"/><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></span><span>History</span></a>
+     <a class="qa-tile q-export" href="{{ url_for('export_csv') }}" download title="Download the patient list as a CSV file" aria-label="Export the patient list as a CSV file"><span class="qa-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v10m0 0l-4-4m4 4l4-4M5 19h14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Export CSV</span></a>
+     <a class="qa-tile q-limits" href="{{ url_for('settings') }}" title="See and change each patient's alert limits" aria-label="Alert limits for each patient"><span class="qa-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 7h9M18 7h1M5 17h3M12 17h7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="16" cy="7" r="2" stroke="currentColor" stroke-width="1.9"/><circle cx="10" cy="17" r="2" stroke="currentColor" stroke-width="1.9"/></svg></span><span>Alert limits</span></a>
+    </div>
+   </section>
+
+  </aside>
  </div>
 </div>
 {% if not board.rows and not board.offline %}<p class="muted">No patients are assigned to you.</p>{% endif %}

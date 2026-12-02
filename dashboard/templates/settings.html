@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% block title %}Alert limits · Smart Vitals{% endblock %}
+{% block head %}<style>
+ #slist td b a{color:var(--ink)} .lim{font-size:12.5px;white-space:nowrap} .lim.none{color:var(--muted)}
+ .lim i{font-style:normal;color:var(--muted)} .change{font-weight:600;white-space:nowrap}
+ .tbl-wrap{overflow-x:auto}
+</style>{% endblock %}
+{% macro limit(v, lim) %}{% set parts = [] %}{% if lim.crit_low is not none %}{% set _ = parts.append('Critical below ' ~ '%g' % lim.crit_low) %}{% endif %}{% if lim.warn_low is not none %}{% set _ = parts.append('Warning below ' ~ '%g' % lim.warn_low) %}{% endif %}{% if lim.warn_high is not none %}{% set _ = parts.append('Warning above ' ~ '%g' % lim.warn_high) %}{% endif %}{% if lim.crit_high is not none %}{% set _ = parts.append('Critical above ' ~ '%g' % lim.crit_high) %}{% endif %}{% for p in parts %}{{ p }}{% if not loop.last %}<br>{% endif %}{% endfor %}{% endmacro %}
+{% block body %}
+<div class="page-head"><div><h1>Alert limits</h1>
+  <p class="page-sub">Each patient's own limits, used beside the model. Display settings (refresh, pop-ups) are in the Settings pop-up.</p></div></div>
+<section class="panel">
+ <div class="panel-head"><div><h2>Limits by patient</h2><p class="muted">A patient's own limits are used beside the model: beyond a critical limit a reading is Critical and raises an alert; beyond a warning limit it is at least Warning. "Model only" means no limits are set.</p></div></div>
+ <div class="tbl-wrap"><table id="slist">
+  <tr><th>Patient</th>{% for v in VITALS %}<th>{{ NAMES[v] }} <span class="muted">{{ UNITS[v] }}</span></th>{% endfor %}<th></th></tr>
+  {% for p in patients %}{% set mine = limits.get(p.id) or {} %}<tr>
+   <td><b><a href="{{ url_for('patient', pid=p.id) }}">{{ p.id }}</a></b></td>
+   {% for v in VITALS %}<td class="lim{{ ' none' if not mine.get(v) }}">{% if v == 'glucose' and not p.diabetic %}<i>not monitored</i>{% elif mine.get(v) %}{{ limit(v, mine[v]) }}{% else %}Model only{% endif %}</td>{% endfor %}
+   <td><a class="change" href="{{ url_for('patient', pid=p.id) }}#limits">Change</a></td>
+  </tr>{% else %}<tr><td colspan="8" class="muted">No patients are assigned to you.</td></tr>{% endfor %}
+ </table></div>
+</section>
+{% endblock %}

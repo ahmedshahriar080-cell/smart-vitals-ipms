@@ -3,13 +3,13 @@
 The system must be running (docker compose up -d). In a second terminal:
 
   python -m tools.demo critical          P005 gets 2 Critical readings: an alert, a pop-up on the ward board
-  python -m tools.demo critical P009     the same for another patient
-  python -m tools.demo dropout           P009's SpO2 sensor goes silent for one reading: no false alert
-  python -m tools.demo dropout P011      the same for another patient
+  python -m tools.demo critical P006     the same for another patient
+  python -m tools.demo dropout           P006's SpO2 sensor goes silent for one reading: no false alert
+  python -m tools.demo dropout P003      the same for another patient
 
 The readings go through POST /ingest with the device key from .env, exactly like the simulator's: the model, the
 alert rule, the notifications and the audit trail all work as normal. Nothing is changed by hand in the database.
-Patients P001, P003, P005 ... (odd numbers) belong to dr_khan, so the demo shows on his ward board.
+In the demo ward dr_khan looks after every patient except P002 (dr_obi's), so the demo shows on his ward board.
 The readings are simulated, like every reading in this project: no real patient data.
 """
 import argparse
@@ -79,10 +79,10 @@ def main(argv=None):
         pass
     ap = argparse.ArgumentParser(description="Make the live demo's moments happen on cue.")
     ap.add_argument("what", choices=["critical", "dropout"], help="critical: a patient deteriorates; dropout: one sensor goes silent")
-    ap.add_argument("patient", nargs="?", help="patient ID (default P005 for critical, P009 for dropout)")
+    ap.add_argument("patient", nargs="?", help="patient ID (default P005 for critical, P006 for dropout)")
     ap.add_argument("--api", default="http://localhost:5000", help="the API's address")
     args = ap.parse_args(argv)
-    key, pid = device_key(), (args.patient or ("P005" if args.what == "critical" else "P009")).upper()
+    key, pid = device_key(), (args.patient or ("P005" if args.what == "critical" else "P006")).upper()
 
     if args.what == "critical":
         r = critical(args.api, key, pid)
@@ -90,10 +90,10 @@ def main(argv=None):
         print(f"  The model said: {', '.join(s or 'rejected' for s in r['statuses'])}")
         if r["alert_id"]:
             print(f"  Alert {r['alert_id']} raised and dr_khan notified.")
-            print("  On the ward board, within 5 seconds: a pop-up, the patient moves to Act now, the alert appears on the right.")
+            print("  On the ward board, within 5 seconds: a pop-up, the patient's card gets a red frame (Act now) and the alert bar at the top shows it.")
         else:
             print(f"  No new alert: {pid} already has an alert episode open (one alert per episode, ADR 3).")
-            other = "P011" if pid == "P009" else "P009"
+            other = "P003" if pid == "P006" else "P006"
             print(f"  Acknowledge {pid}'s alert on the board, or use another patient:  python -m tools.demo critical {other}")
     else:
         r = dropout(args.api, key, pid)

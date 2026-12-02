@@ -1,72 +1,82 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sign in · Smart Vitals</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0f1d'/%3E%3Cpath d='M4 16h5l3-8 5 16 4-11 2 3h5' fill='none' stroke='%2322d3ee' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23120d10'/%3E%3Cpath d='M4 16h5l3-8 5 16 4-11 2 3h5' fill='none' stroke='%23fb7185' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 {% include "_theme.html" %}
 <style>
+ /* Sign-in page: a split screen. Left, the dark glass brand panel (what Smart Vitals is, in three points);
+    right, the frosted-glass sign-in card on the soft blue canvas. Same colours and glass as the dashboard (_theme.html, _glass.html). */
  *{box-sizing:border-box}
- body{margin:0;min-height:100vh;font-family:var(--font);color:var(--ink);display:flex;flex-direction:column;
-  background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
- .top{background:var(--top-bg);position:relative} .top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--top-line)}
- .top-in{max-width:1180px;margin:0 auto;padding:0 28px;height:58px;display:flex;align-items:center;gap:10px;color:var(--top-ink);font-weight:750;font-size:16px}
- .logo-mark{width:34px;height:34px;filter:drop-shadow(0 6px 14px rgba(124,58,237,.45))}
- .top small{display:block;font-size:10.5px;font-weight:500;color:var(--top-muted);letter-spacing:.06em;text-transform:uppercase}
- .wrap{flex:1;max-width:1180px;width:100%;margin:0 auto;padding:44px 28px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.9fr);gap:48px;align-items:center}
- .eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin:0 0 10px}
- h1{font-size:38px;line-height:1.12;margin:0 0 12px;letter-spacing:-.02em}
- .lead{color:var(--muted);font-size:16px;line-height:1.55;margin:0 0 24px;max-width:560px}
- .example{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
- .example-head{display:flex;justify-content:space-between;padding:9px 14px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--surface-2);border-bottom:1px solid var(--line)}
- .ex{display:grid;grid-template-columns:88px repeat(4,minmax(0,1fr)) 92px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
- .ex:last-child{border-bottom:0}
- .ex>div{padding:9px 10px;border-right:1px solid var(--line);font-size:13px;position:relative} .ex>div:last-child{border-right:0}
- .ex b{font-size:17px} .ex .id{font-weight:800;white-space:nowrap} .ex i{position:absolute;top:3px;right:6px;font-style:normal;font-size:10px;font-weight:800;opacity:.7}
- .p0{background:var(--p0)} .p1{background:var(--p1);box-shadow:inset 3px 0 0 var(--p1e);color:var(--p1-ink)} .p2{background:var(--p2);box-shadow:inset 3px 0 0 var(--p2e);color:var(--p2-ink)} .p3{background:var(--p3);box-shadow:inset 3px 0 0 var(--p3e);color:var(--p3-ink)}
- .pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700}
- .pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
- .s-Normal{background:var(--ok-bg);color:var(--ok)} .s-Warning{background:var(--warn-bg);color:var(--warn)} .s-Critical{background:var(--crit-bg);color:var(--crit)}
- .key{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted);margin-top:12px}
- .key span{display:inline-flex;align-items:center;gap:5px} .sw{width:14px;height:14px;border-radius:4px;border:1px solid var(--line2);display:inline-block}
- .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:30px 30px 24px;box-shadow:var(--lift);position:relative;overflow:hidden}
- .card::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--top-line)}
- .card h2{margin:0 0 4px;font-size:23px} .card .sub{margin:0 0 22px;color:var(--muted);font-size:14px}
- .field{margin-bottom:14px} label{display:block;font-size:13px;font-weight:700;margin:0 0 6px}
- .msg{margin:6px 0 0;min-height:0;font-size:12.5px;color:var(--crit-ink)} .msg:empty{display:none}
+ body{margin:0;min-height:100vh;font-family:var(--font);color:var(--ink);background-color:var(--bg);background-image:var(--canvas,none);background-attachment:fixed;font-variant-numeric:tabular-nums}
+ .split{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ /* Left: brand panel */
+ .brand{background:var(--side-bg);color:var(--side-ink);padding:48px clamp(28px,6vw,88px);display:flex;flex-direction:column;justify-content:center;gap:28px}
+ .mark{display:flex;align-items:center;gap:12px} .mark svg{width:40px;height:40px;flex:none} .heart{fill:var(--logo,var(--side-brand))} .beat{stroke:var(--side-bg)}
+ .mark b{display:block;font-size:19px;font-weight:600;color:#fff} .mark small{display:block;font-size:11.5px;color:var(--side-muted);letter-spacing:.06em;text-transform:uppercase}
+ .brand h1{font-size:32px;line-height:1.2;font-weight:600;letter-spacing:-.02em;margin:0;max-width:520px;color:#fff}
+ .brand .lead{color:#cbd5e1;font-size:15.5px;line-height:1.55;margin:12px 0 0;max-width:520px}
+ .points{list-style:none;margin:0;padding:0;display:grid;gap:18px;max-width:520px}
+ .points li{display:flex;gap:14px;align-items:flex-start}
+ .points .ico{width:36px;height:36px;flex:none;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--side-brand);background:var(--side-hover)}
+ .points b{display:block;font-size:14.5px;font-weight:600;color:#fff} .points span{display:block;font-size:13px;color:var(--side-muted);margin-top:2px;line-height:1.45}
+ .small-print{font-size:12px;color:var(--side-muted);margin:0;max-width:520px;padding-top:18px;border-top:1px solid var(--side-hover)}
+ /* Right: sign-in card */
+ .side{display:flex;align-items:center;justify-content:center;padding:40px 24px}
+ .card{width:100%;max-width:410px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:32px 30px 26px;box-shadow:var(--lift)}
+ .card h2{margin:0 0 4px;font-size:22px;font-weight:600} .card .sub{margin:0 0 24px;color:var(--muted);font-size:14px}
+ .field{margin-bottom:16px} label{display:block;font-size:13px;font-weight:600;margin:0 0 6px}
+ .msg{margin:6px 0 0;min-height:0;font-size:12.5px;color:var(--crit)} .msg:empty{display:none}
  .caps{margin:6px 0 0;font-size:12.5px;color:var(--warn)} .caps:empty{display:none}
- input[aria-invalid="true"],input[aria-invalid="true"]:focus{border-color:var(--crit);box-shadow:0 0 0 3px var(--crit-bg)}
+ input[aria-invalid="true"],input[aria-invalid="true"]:focus{border-color:var(--crit-dot);box-shadow:0 0 0 3px var(--crit-bg)}
  .pw{position:relative} .pw input{padding-right:46px}
  .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;padding:0;border-radius:8px;background:none;border:0;color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer}
  .eye:hover{color:var(--ink);background:var(--tag-bg)} .eye[aria-pressed="true"] .slash{display:none}
- input{width:100%;padding:11px 12px;font-size:15px;border:1px solid var(--line2);border-radius:9px;margin:0;background:var(--surface);color:var(--ink)}
- input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-ring)}
- .go{width:100%;margin-top:6px;padding:12px;font-size:15px;font-weight:700;color:var(--on-strong);background:var(--strong);border:0;border-radius:9px;cursor:pointer}
- .go:hover{background:var(--strong-hover)} .go:disabled{opacity:.7;cursor:progress} button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+ input[type=text],input[type=password]{width:100%;padding:11px 12px;font-size:15px;border:1px solid var(--line2);border-radius:9px;margin:0;background:var(--surface);color:var(--ink);font-family:inherit}
+ input::placeholder{color:var(--muted)}
+ input[type=text]:focus,input[type=password]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-ring)}
+ .remember{display:flex;align-items:center;gap:9px;margin:2px 0 18px;font-size:13.5px;color:var(--ink);font-weight:500;cursor:pointer}
+ .remember input{width:16px;height:16px;margin:0;accent-color:var(--accent)} .remember small{color:var(--muted);font-weight:400}
+ .go{width:100%;padding:12px;font-size:15px;font-weight:600;color:var(--on-strong);background:var(--strong);border:0;border-radius:9px;cursor:pointer;font-family:inherit}
+ .go:hover{background:var(--strong-hover)} .go:disabled{opacity:.7;cursor:progress} button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
  .flash{padding:10px 12px;border-radius:9px;margin-bottom:16px;font-size:14px} .flash.error{background:var(--crit-bg);border:1px solid var(--crit-line);color:var(--crit-ink)} .flash.ok{background:var(--ok-bg);border:1px solid var(--ok-line);color:var(--ok-ink)}
- .note{margin:18px 0 0;padding:11px 12px;border-radius:9px;background:var(--surface-2);border:1px solid var(--line);color:var(--muted);font-size:12.5px;line-height:1.45}
- @media (max-width:900px){.wrap{grid-template-columns:1fr;padding:24px 16px;gap:24px}h1{font-size:28px}.ex{grid-template-columns:60px repeat(4,1fr) 84px}.ex>div{padding:7px 6px}}
+ .note{margin:18px 0 0;font-size:12.5px;color:var(--muted);line-height:1.5}
+ .demo{margin:14px 0 0;padding:11px 12px;border-radius:9px;background:var(--surface-2);border:1px solid var(--line);font-size:12.5px;color:var(--muted);line-height:1.5}
+ .demo b{color:var(--ink);font-weight:600} .demo code{font-family:inherit;color:var(--ink);background:var(--tag-bg);border-radius:5px;padding:1px 6px}
+ @media (max-width:900px){.split{grid-template-columns:1fr}.brand{padding:28px 20px;gap:18px}.brand h1{font-size:24px}.points{display:none}.side{padding:24px 16px 40px}}
+ @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+ /* glass: the brand panel and the sign-in card are frosted, like the dashboard's panels */
+ .brand{background:var(--glass-side,var(--side-bg));border-right:1px solid var(--glass-line,transparent)}
+ .card{background:var(--glass,var(--surface));border-color:var(--glass-line,var(--line));border-radius:18px;box-shadow:var(--lift),var(--glass-edge,0 0 #0000);
+  -webkit-backdrop-filter:var(--blur,none);backdrop-filter:var(--blur,none)}
+ .go{background:var(--btn-grad,var(--strong))} .demo{background:var(--well,var(--surface-2));border-color:var(--glass-line,var(--line))}
 </style></head>
 <body>
-<header class="top"><div class="top-in"><svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset=".5" stop-color="#3b82f6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs><path d="M32 56S6 41 6 22a13 13 0 0126-6 13 13 0 0126 6c0 19-26 34-26 34z" fill="url(#lg)"/><path d="M12 31h11l3-7 5 14 4-10 2 3h15" fill="none" stroke="#0b1026" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Smart Vitals<small>Monitor · Analyse · Care</small></span></div></header>
-<div class="wrap">
-  <section>
-    <p class="eyebrow">MedLink Community Health Trust · remote monitoring</p>
-    <h1>Every patient at home, on one live observation chart.</h1>
-    <p class="lead">Wearable sensors send vital signs every minute. Each value is coloured like a paper NEWS2 chart, and a machine-learning model flags patients who are deteriorating, so the care team can act first where it matters.</p>
-    <div class="example" aria-label="Example of the ward board">
-      <div class="example-head"><span>Example · how the board reads</span><span>Status</span></div>
-      <div class="ex"><div class="id">Patient A</div><div class="p2"><b>118</b> bpm<i>2</i></div><div class="p3"><b>90</b>%<i>3</i></div><div class="p0"><b>132/84</b></div><div class="p2"><b>39.4</b>°<i>2</i></div><div><span class="pill s-Critical">Critical</span></div></div>
-      <div class="ex"><div class="id">Patient B</div><div class="p1"><b>96</b> bpm<i>1</i></div><div class="p1"><b>95</b>%<i>1</i></div><div class="p0"><b>128/80</b></div><div class="p1"><b>38.4</b>°<i>1</i></div><div><span class="pill s-Warning">Warning</span></div></div>
-      <div class="ex"><div class="id">Patient C</div><div class="p0"><b>72</b> bpm</div><div class="p0"><b>98</b>%</div><div class="p0"><b>121/78</b></div><div class="p0"><b>36.8</b>°</div><div><span class="pill s-Normal">Normal</span></div></div>
+<div class="split">
+  <section class="brand" aria-label="About Smart Vitals">
+    <div class="mark"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="heart" d="M32 56S6 41 6 22a13 13 0 0126-6 13 13 0 0126 6c0 19-26 34-26 34z"/><path class="beat" d="M12 31h11l3-7 5 14 4-10 2 3h15" fill="none" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span><b>Smart Vitals</b><small>MedLink Community Health Trust</small></span></div>
+    <div>
+      <h1>Real-time NEWS2 patient triage and telemetry.</h1>
+      <p class="lead">Remote monitoring for patients at home: one board shows who needs a clinician now, who to watch, and who is stable.</p>
     </div>
-    <div class="key"><span><i class="sw p0"></i>0</span><span><i class="sw p1"></i>1</span><span><i class="sw p2"></i>2</span><span><i class="sw p3"></i>3 points per vital</span><span>· the status is the model's decision</span></div>
+    <ul class="points">
+      <li><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <div><b>Live vital signs</b><span>Wearable sensors send heart rate, SpO2, blood pressure, temperature and glucose; the board updates every 5 seconds.</span></div></li>
+      <li><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l8 4v5c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V7z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <div><b>Machine learning plus NEWS2</b><span>A model flags deterioration as Normal, Warning or Critical, and NEWS2-style points show which vital is out of range.</span></div></li>
+      <li><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2" stroke="currentColor" stroke-width="2"/><path d="M8 10.5V7.5a4 4 0 018 0v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+        <div><b>Safe by design</b><span>Clinicians see only their own patients, alerts escalate after 5 minutes, and every view and change is audited.</span></div></li>
+    </ul>
+    <p class="small-print">A teaching prototype with simulated patients only. Not a medical device.</p>
   </section>
+  <div class="side">
   <main class="card">
     <h2>Sign in</h2>
     <p class="sub">Use your Smart Vitals account to open the ward board.</p>
     {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="flash {{ cat }}" role="alert">{{ m }}</div>{% endfor %}{% endwith %}
     <form method="post" id="signin" novalidate><input type="hidden" name="csrf" value="{{ csrf }}">
       <div class="field">
-        <label for="username">Username</label>
+        <label for="username">Clinician ID (username)</label>
         <input id="username" type="text" name="username" value="{{ username }}" placeholder="for example dr_khan" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="64" {{ '' if username else 'autofocus' }} required aria-describedby="username-msg">
         <p class="msg" id="username-msg" aria-live="polite"></p>
       </div>
@@ -77,10 +87,13 @@
         <p class="msg" id="password-msg" aria-live="polite"></p>
         <p class="caps" id="caps-msg" aria-live="polite"></p>
       </div>
+      <label class="remember"><input type="checkbox" name="remember" id="remember"> Remember this session <small>(up to 60 minutes)</small></label>
       <button type="submit" class="go" id="go">Sign in</button>
     </form>
-    <p class="note">Clinicians see only the patients assigned to them, and every view and change is recorded in the audit log. No account? Ask your system administrator.</p>
+    <p class="note">No account? Ask your system administrator.</p>
+    <p class="demo"><b>Demo access:</b> clinicians <code>dr_khan</code> and <code>dr_obi</code>, administrator <code>admin</code>. The password is <code>DEMO_PASSWORD</code> in your <code>.env</code> file.</p>
   </main>
+  </div>
 </div>
 <script>
 /* Sign-in checks in the browser, before the form is sent: an empty field gets a message under it (linked to the field for

@@ -1,0 +1,33 @@
+{# The "Monochrome teal" alternative, built on #0E4749. To use it, copy this file over dashboard/templates/_theme.html
+   and restart the dashboard (the chart reads its colours from the last line). Three colours only: teal (in shades) for
+   everything, amber for watch, red for act now. Every text colour measured: at least 4.5:1 (WCAG 2.1 AA). #}
+<style>
+ :root{
+  color-scheme:dark;
+  --font:"Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  /* page and cards */
+  --bg:#0f2729; --grid:transparent; --surface:#173435; --surface-2:#132c2d; --ink:#eef6f6; --muted:#b4cacb; --line:#244a4c; --line2:#336366;
+  /* sidebar */
+  --side-bg:#091a1b; --side-ink:#eef6f6; --side-muted:#a6bebf; --side-hover:#142d2f; --side-active:#257a7e; --side-brand:#85dce0;
+  --side-card:#122a2b; --side-line:#1f4142; --side-crit:#fecaca;
+  /* brand: buttons and links */
+  --accent:#95e1e4; --accent-bg:rgba(149,225,228,0.12); --accent-ring:rgba(149,225,228,0.38); --strong:#257a7e; --strong-hover:#1e6367;
+  --on-strong:#ffffff; --grad:#257a7e; --glow:none;
+  /* small parts */
+  --tag-bg:#204446; --tag-ink:#d1e0e0; --track:#244a4c; --badge:#dc2626; --shadow:0 1px 2px rgba(0,0,0,.35); --lift:0 18px 40px -12px rgba(0,0,0,.7);
+  /* sign-in page */
+  --top-bg:#091a1b; --top-line:#257a7e; --top-ink:#eef6f6; --top-muted:#a6bebf; --top-tab:#eef6f6; --tab-on:#85dce0; --top-border:#1f4142;
+  --top-hover:#142d2f; --mark-bg:rgba(133,220,224,0.14);
+  /* NEWS2-style points: amber for 1 and 2, red for 3 */
+  --p0:#173435; --p1:rgba(252,211,77,.10); --p2:rgba(245,158,11,.18); --p3:rgba(248,113,113,.16); --p1e:#fcd34d; --p2e:#f59e0b; --p3e:#f87171;
+  --p1-ink:#fde68a; --p2-ink:#fcd34d; --p3-ink:#fecaca; --na-a:#173435; --na-b:#132c2d;
+  /* status: Normal in the theme colour, Warning amber, Critical red */
+  --ok:#b3e3e6; --ok-bg:rgba(114,197,202,0.16); --ok-line:rgba(114,197,202,0.45); --ok-ink:#b3e3e6; --ok-dot:#72c5ca; --warn:#fcd34d;
+  --warn-bg:rgba(245,158,11,.15); --warn-line:rgba(245,158,11,.5); --warn-dot:#f59e0b; --crit:#fecaca; --crit-bg:rgba(248,113,113,.16);
+  --crit-line:rgba(248,113,113,.55); --crit-ink:#fecaca; --crit-dot:#f87171; --off:#b4cacb; --off-bg:rgba(165,191,192,0.12); --off-line:#336366;
+  /* icons and summary cards: the theme colour; Critical and Open alerts red, Warning amber (each only when above 0) */
+  --v-hr:#95e1e4; --v-spo2:#95e1e4; --v-bp:#95e1e4; --v-temp:#95e1e4; --v-glu:#95e1e4; --k-patients:#85dce0; --logo:#85dce0; --k-crit:#f87171;
+  --k-warn:#f59e0b; --k-alert:#f87171;
+ }
+</style>
+{# chart-colours: {"bg": "#173435", "ink": "#eef6f6", "muted": "#b4cacb", "grid": "#244a4c", "main": "#eef6f6", "second": "#95e1e4", "band": {"1": ["#fcd34d", 0.18], "2": ["#f59e0b", 0.22], "3": ["#f87171", 0.24]}, "status": {"Normal": "#72c5ca", "Warning": "#f59e0b", "Critical": "#f87171", "NoData": "#b4cacb"}} #}

@@ -1,32 +1,31 @@
 {% extends "base.html" %}{% block title %}{{ pid }} · Smart Vitals{% endblock %}
 {% block head %}<style>
- /* Vital cards: an icon with the vital's own colour, the value, the change from an hour ago, a mini trend line */
+ /* Vital cards, as in the reference design: each tinted in its vital's own colour, with its icon and its trend as a wave.
+    Whether the value is normal is said by the value's colour (NEWS2-style points) and in words under it. */
  .vcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:6px}
- .vcard{position:relative;overflow:hidden;display:flex;flex-direction:column;min-height:176px;padding:16px 18px 0;border-radius:18px;border:1px solid var(--line);
-  background:radial-gradient(120% 120% at 0% 0%,color-mix(in srgb,var(--vc) 20%,transparent) 0%,transparent 55%),var(--surface);box-shadow:var(--shadow)}
+ .vcard{position:relative;overflow:hidden;display:flex;flex-direction:column;min-height:176px;padding:16px 18px 0;border-radius:18px;border:1px solid color-mix(in srgb,var(--vc) 35%,var(--line));
+  background:linear-gradient(150deg,color-mix(in srgb,var(--vc) 20%,transparent) 0%,transparent 62%),var(--surface);box-shadow:var(--shadow)}
  .vcard.pt1{border-color:color-mix(in srgb,var(--p1e) 55%,transparent)} .vcard.pt2{border-color:color-mix(in srgb,var(--p2e) 60%,transparent)}
- .vcard.pt3{border-color:var(--crit-line);box-shadow:0 0 0 1px var(--crit-line),0 0 30px -10px var(--crit)}
+ .vcard.pt3{border-color:var(--crit-line);box-shadow:var(--shadow),inset 3px 0 0 var(--crit-dot)}
  .vc-top{display:flex;align-items:center;gap:12px}
- .vc-ico{width:46px;height:46px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--vc);background:color-mix(in srgb,var(--vc) 15%,transparent);box-shadow:0 0 20px -4px color-mix(in srgb,var(--vc) 55%,transparent)}
- .vc-label{font-size:15px;font-weight:650}
+ .vc-ico{width:46px;height:46px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--vc);background:color-mix(in srgb,var(--vc) 18%,transparent)}
+ .vc-label{font-size:15px;font-weight:600}
  .vc-val{margin-top:10px;white-space:nowrap} .vc-val b{font-size:34px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums} .vc-val small{font-size:14px;color:var(--muted);margin-left:4px}
  .pt1 .vc-val b{color:var(--p1-ink)} .pt2 .vc-val b{color:var(--p2-ink)} .pt3 .vc-val b{color:var(--p3-ink)}
- .vc-change{font-size:12.5px;color:var(--muted)} .vc-change .up,.vc-change .down{font-weight:700;color:var(--ink)}
+ .vc-change{font-size:12.5px;color:var(--muted)} .vc-change .up,.vc-change .down{font-weight:600;color:var(--ink)}
  .vc-note{font-size:12.5px;font-weight:600;color:var(--ok);margin-top:2px} .pt1 .vc-note{color:var(--p1-ink)} .pt2 .vc-note{color:var(--p2-ink)} .pt3 .vc-note{color:var(--p3-ink)}
  .vc-spark{display:block;width:calc(100% + 36px);height:46px;margin:auto -18px 0;padding-top:8px}
- .vc-spark path{fill:none;stroke:var(--vc);stroke-width:2.2;stroke-linejoin:round;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--vc) 70%,transparent))}
+ .vc-spark path{fill:none;stroke:var(--vc);stroke-width:2;stroke-linejoin:round;opacity:.85}
  /* Health summary */
  .health{padding:18px} .h-top{display:flex;align-items:center;gap:16px}
- .h-ring{width:86px;height:86px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;border:4px solid currentColor;box-shadow:0 0 34px -8px currentColor}
- .h-ok .h-ring{color:var(--ok)} .h-warn .h-ring{color:var(--warn)} .h-crit .h-ring{color:var(--crit)}
- .h-head{display:block;font-size:19px;font-weight:650;line-height:1.25} .h-top small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+ .h-ring{width:86px;height:86px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;border:5px solid currentColor}
+ .h-ok .h-ring{color:var(--ok-dot)} .h-warn .h-ring{color:var(--warn-dot)} .h-crit .h-ring{color:var(--crit-dot)}
+ .h-head{display:block;font-size:19px;font-weight:600;line-height:1.25} .h-top small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
  .h-list{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:9px} .h-list li{display:flex;align-items:center;gap:9px;font-size:13.5px}
  .h-list li.good svg{color:var(--ok)} .h-list li.bad svg{color:var(--warn)}
- .hpanel{background:radial-gradient(120% 100% at 100% 100%,color-mix(in srgb,var(--hc,var(--ok)) 14%,transparent),transparent 60%),var(--surface)}
- .hpanel:has(.h-warn){--hc:var(--warn)} .hpanel:has(.h-crit){--hc:var(--crit)}
  /* Recent readings */
- table.recent th,table.recent td{padding:8px 14px} table.recent td.v{font-weight:500;background:none!important;box-shadow:none!important}
- .state{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700} .state::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+ table.recent th,table.recent td{padding:8px 14px} table.recent th .u{font-size:11px;opacity:.85} table.recent td.v{font-weight:500;background:none!important;box-shadow:none!important}
+ .state{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600} .state::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
  .t-Normal{color:var(--ok)} .t-Warning{color:var(--warn)} .t-Critical{color:var(--crit)} .t-off{color:var(--muted)}
  .palerts{display:flex;flex-direction:column;gap:8px;padding:12px 14px 14px;max-height:470px;overflow:auto}
  .pal{padding:10px 12px;border-radius:10px;background:var(--surface-2);border-left:3px solid var(--crit)} .pal.esc{border-left-color:var(--warn)} .pal.done{border-left-color:var(--line2);opacity:.75}
@@ -43,18 +42,19 @@
  .two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px} @media (max-width:1000px){.two{grid-template-columns:1fr}}
  .limits td{padding:7px 10px} .limits input{max-width:120px}
 </style>{% endblock %}
+{% block live %}{% if role != 'patient' %}<div class="conn" id="clock" role="status"><b><i class="dot"></i>Device feed connected</b><small id="clockTxt">Live monitoring…</small><svg class="ecg" viewBox="0 0 220 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30h70l8-6 6 6h18l6-24 8 34 7-16 5 6h92"/></svg></div>{% else %}{{ super() }}{% endif %}{% endblock %}
 {% block body %}
 <div class="page-head"><div>
   <div class="crumbs"><a href="{{ url_for('home') }}">Ward board</a> / Patient</div>
   <h1>Patient {{ pid }}</h1>
   <p class="page-sub">{% if info.age %}{{ info.age }} years · {% endif %}{% if info.risk_level %}<span class="lvl r-{{ info.risk_level }}">{{ {1:'Low',2:'Medium',3:'High'}.get(info.risk_level,'') }} risk</span> · {% endif %}{{ info.conditions.replace(',', ', ') if info.conditions else 'no conditions recorded' }}{% if info.diabetic %} · glucose monitored{% endif %}</p>
-</div><div class="head-right">{% if role != 'patient' %}<div class="clock" id="clock" role="status"><span class="beat-dot"></span><span id="clockTxt">Live</span></div>{% endif %}<div id="livePill">{% set part = 'pill' %}{% include "_strip.html" with context %}</div></div></div>
+</div><div class="head-right"><div id="livePill">{% set part = 'pill' %}{% include "_strip.html" with context %}</div></div></div>
 
 <div id="liveStrip">{% set part = 'strip' %}{% include "_strip.html" with context %}</div>
 
 <div class="pgrid">
 <section class="panel">
- <div class="panel-head"><div><h2>Vitals trend (last {{ hours }} hours)</h2><p class="muted">The middle value of every few minutes, with a soft band from lowest to highest, on the NEWS2-style bands (yellow 1, amber 2, red 3). An orange or red dot means a Warning or Critical reading in those minutes, red lines are alerts, and this patient's own limits are dotted (warning) or dashed (critical).</p></div>
+ <div class="panel-head"><div><h2>Vitals trend (last {{ hours }} hours)</h2><p class="muted">The middle value of every few minutes, with a soft band from lowest to highest, on the NEWS2-style bands (light amber 1, amber 2, red 3). An amber or red dot means a Warning or Critical reading in those minutes, red lines are alerts, and this patient's own limits are dotted (warning) or dashed (critical).</p></div>
   <div class="seg">{% for h in ['1','6','12'] %}<a href="?hours={{ h }}" class="{{ 'on' if hours == h }}">{{ h }} h</a>{% endfor %}</div></div>
  <div class="panel-body"><img class="chart" src="{{ url_for('chart', pid=pid, hours=hours) }}" alt="Trend charts of each vital sign for patient {{ pid }}"></div>
 </section>
@@ -81,7 +81,7 @@
  {% for r in flagged %}<tr><td class="num">{{ r.measured_at[11:19] }}</td><td>{% for f in r.flags %}<span class="tag">{{ f }}</span>{% endfor %}</td><td>{% if r.status in ('Normal', 'Warning', 'Critical') %}<span class="pill s-{{ r.status }}">{{ r.status }}</span>{% else %}<span class="pill s-NoData">rejected</span>{% endif %}</td></tr>{% else %}<tr><td colspan="3" class="muted">None in this period.</td></tr>{% endfor %}</table>
 </section>
 
-{% if role != 'patient' %}<section class="panel">
+{% if role != 'patient' %}<section class="panel" id="limits">
  <div class="panel-head"><div><h2>Alert limits for {{ pid }} only</h2><p class="muted">Beyond a critical limit the reading is Critical (and raises an alert); beyond a warning limit it is at least Warning. Leave blank to use the model alone. Order: critical low &lt; warning low &lt; warning high &lt; critical high.</p></div></div>
  <form method="post" action="{{ url_for('thresholds', pid=pid) }}"><input type="hidden" name="csrf" value="{{ csrf }}">
  <table class="limits"><tr><th>Vital sign</th><th>Critical below</th><th>Warning below</th><th>Warning above</th><th>Critical above</th></tr>
@@ -97,16 +97,21 @@
       health = document.getElementById("liveHealth"), recent = document.getElementById("liveRecent"),
       clock = document.getElementById("clock"), txt = document.getElementById("clockTxt"), img = document.querySelector("img.chart"),
       base = img ? img.getAttribute("src") : "", chartAt = Date.now();
+  var timer = null;                                 /* how often: Settings (5 s by default, or paused) */
   function stamp(){ txt.textContent = "Live · updated " + new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", second: "2-digit"}); }
+  function next(){ clearTimeout(timer); timer = null; var ms = SV.every();
+    if (ms === null) { clock.classList.remove("lost"); clock.classList.add("paused"); txt.textContent = "Updates paused · Settings"; return; }
+    clock.classList.remove("paused"); timer = setTimeout(tick, ms); }
+  document.addEventListener("sv-prefs", function(){ var was = !timer; next(); if (was && timer) { clearTimeout(timer); timer = setTimeout(tick, 300); } });
   function tick(){
-    if (document.hidden) { setTimeout(tick, POLL); return; }
+    if (document.hidden) { timer = setTimeout(tick, POLL); return; }
     fetch("{{ url_for('patient_data', pid=pid) }}", {credentials: "same-origin", headers: {"Accept": "application/json"}})
       .then(function(r){ if (r.status === 401) { location.href = "{{ url_for('login') }}"; throw 0; } if (!r.ok) throw r.status; return r.json(); })
       .then(function(d){ strip.innerHTML = d.strip; pill.innerHTML = d.pill; health.innerHTML = d.health; recent.innerHTML = d.recent; clock.classList.remove("lost"); stamp();
         if (img && Date.now() - chartAt >= CHART_EVERY) { chartAt = Date.now(); img.src = base + (base.indexOf("?") < 0 ? "?" : "&") + "t=" + chartAt; } })
       .catch(function(){ clock.classList.add("lost"); txt.textContent = "Connection lost · retrying"; })
-      .then(function(){ setTimeout(tick, POLL); });
+      .then(next);
   }
-  stamp(); setTimeout(tick, POLL);
+  stamp(); next();
 })();
 </script>{% endif %}{% endblock %}

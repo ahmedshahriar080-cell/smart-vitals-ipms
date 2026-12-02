@@ -97,6 +97,9 @@ def test_t5_history_is_returned_in_time_order():                                
     khan = rig.login("dr_khan")
     times = [r["measured_at"] for r in rig.client.get("/patients/P001/readings", headers=khan).get_json()]
     assert len(times) == 7 and times == sorted(times)
+    newest = rig.client.get("/patients/P001/readings?newest=3", headers=khan).get_json()            # Records: newest first
+    assert [r["measured_at"] for r in newest] == sorted(times, reverse=True)[:3]
+    assert [r["status"] for r in rig.client.get("/patients/P001/readings?status=Critical", headers=khan).get_json()] == ["Critical"]
     assert len(rig.client.get("/patients/P001/alerts", headers=khan).get_json()) == 1
 
 
@@ -223,7 +226,7 @@ def test_acknowledging_and_escalating_unacknowledged_alerts():                  
     assert alerts[0]["escalated_at"] and not alerts[0]["acknowledged_at"]
     assert count(rig, "SELECT COUNT(*) FROM notifications WHERE subject LIKE 'ESCALATED%'") == 1
     assert rig.client.post(f"/alerts/{alert_id}/ack", headers=khan).status_code == 200
-    assert rig.client.get("/alerts", headers=khan).get_json()[0]["acknowledged_by"]
+    assert rig.client.get("/alerts", headers=khan).get_json()[0]["acknowledged_by_name"] == "dr_khan"   # the alert log names who
     assert rig.client.get("/patients", headers=khan).get_json()[0]["open_alerts"] == 0
 
 

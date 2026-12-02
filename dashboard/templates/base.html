@@ -1,47 +1,55 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Smart Vitals{% endblock %}</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0f1d'/%3E%3Cpath d='M4 16h5l3-8 5 16 4-11 2 3h5' fill='none' stroke='%2322d3ee' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23120d10'/%3E%3Cpath d='M4 16h5l3-8 5 16 4-11 2 3h5' fill='none' stroke='%23fb7185' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 {% block refresh %}{% endblock %}
 {% include "_theme.html" %}
 <style>
- /* "Observation chart" design: each vital is coloured like the bands of a paper NEWS2 chart. Colours come from _theme.html. */
+ /* Shared layout and parts. Colours come from _theme.html, the glass surfaces from _glass.html, the rules are in docs/design-system.md. */
  *{box-sizing:border-box}
- body{margin:0;font-family:var(--font);color:var(--ink);font-size:14px;line-height:1.45;
+ body{margin:0;font-family:var(--font);color:var(--ink);font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums;
   background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;background-attachment:fixed}
  a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
 
  /* App frame: a sidebar on the left, the header and the page on the right */
  .app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
- .side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:22px;padding:22px 14px 16px;background:var(--side-bg);border-right:1px solid var(--line);overflow:hidden}
- .logo{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;color:var(--ink);padding:6px 0 4px}
- .logo:hover{text-decoration:none} .logo b{font-size:19px;font-weight:800;letter-spacing:.01em} .logo small{font-size:11.5px;color:var(--muted)}
- .logo-mark{width:58px;height:58px;filter:drop-shadow(0 8px 18px rgba(124,58,237,.45))}
+ .side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:22px;padding:20px 14px 16px;background:var(--side-bg);overflow:hidden}
+ .logo{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;color:var(--side-ink);padding:6px 0 2px}
+ .logo:hover{text-decoration:none} .logo b{display:block;font-size:19px;font-weight:600;letter-spacing:.01em} .logo small{display:block;font-size:12px;color:var(--side-muted)}
+ .logo-mark{width:58px;height:58px;flex:none}
  .nav{display:flex;flex-direction:column;gap:6px}
- .nav a,.nav button{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;border-radius:12px;color:var(--tag-ink);font-weight:650;font-size:14px;background:none;border:0;cursor:pointer;font-family:inherit;text-align:left}
- .nav a:hover,.nav button:hover{background:rgba(122,167,255,.08);color:var(--ink);text-decoration:none}
- .nav a.active{background:var(--grad);color:#fff;box-shadow:var(--glow)}
- .nav svg{flex:none} .nav .num{margin-left:auto;min-width:20px;height:20px;border-radius:99px;background:var(--badge);color:#fff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
- .side-foot{margin-top:auto;display:flex;flex-direction:column;gap:10px}
- .conn{border:1px solid var(--line2);border-radius:14px;padding:11px 13px;background:rgba(12,18,41,.7)}
- .conn b{display:flex;align-items:center;gap:8px;font-size:13.5px} .conn small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
- .conn .dot{width:10px;height:10px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px var(--ok-bg)} .conn.lost .dot{background:var(--crit);box-shadow:0 0 0 4px var(--crit-bg)}
- .side-wave{margin:0 -14px -16px;display:block;width:calc(100% + 28px);height:70px;opacity:.9}
+ .nav a,.nav button{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;border-radius:12px;color:var(--side-muted);font-weight:500;font-size:14px;background:none;border:0;cursor:pointer;font-family:inherit;text-align:left}
+ .nav a:hover,.nav button:hover{background:var(--side-hover);color:var(--side-ink);text-decoration:none}
+ .nav a.active{background:var(--side-active);color:#fff;font-weight:600;box-shadow:inset 0 0 0 1px var(--accent-ring)}
+ .heart{fill:var(--logo,var(--side-brand))} .beat{stroke:var(--side-bg)}
+ .nav svg{flex:none} .nav .num{margin-left:auto;min-width:20px;height:20px;border-radius:99px;background:var(--badge);color:#fff;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+ .side-foot{margin-top:auto}
+ .conn{border:1px solid var(--side-line,var(--line));border-radius:14px;padding:12px 13px 0;background:var(--side-card,var(--surface));overflow:hidden}
+ .conn b{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:var(--side-ink)} .conn small{display:block;color:var(--side-muted);font-size:12px;margin:3px 0 0 18px}
+ .conn .dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--ok-dot);box-shadow:0 0 0 4px var(--ok-bg)}
+ .conn.lost .dot{background:var(--crit-dot);box-shadow:0 0 0 4px var(--crit-bg)} .conn.lost small{color:var(--side-crit,var(--crit))}
+ .ecg{display:block;width:calc(100% + 26px);height:44px;margin:4px -13px 0}
+ .ecg path{fill:none;stroke:var(--side-brand);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;opacity:.9}
+ .conn.lost .ecg path{stroke:var(--crit-dot)}
  .content{min-width:0;display:flex;flex-direction:column}
- .head{display:flex;align-items:center;gap:16px;padding:18px 28px 0}
- .hello{font-size:14px;color:var(--muted)} .hello b{color:var(--ink);font-weight:600}
+ .head{display:flex;align-items:center;gap:16px;padding:18px 28px 0;flex:none}
+ .hello{display:flex;align-items:center;gap:14px;min-width:0}
+ .hello .avatar{width:52px;height:52px;font-size:17px}
+ .hello small{display:block;font-size:13px;color:var(--muted)} .hello b{display:flex;align-items:center;gap:7px;font-size:22px;font-weight:600;line-height:1.2}
+ .hello b svg{flex:none;color:var(--accent)} .hello span>span{display:block;font-size:12.5px;color:var(--muted)}
  .head-right{margin-left:auto;display:flex;align-items:center;gap:14px}
- .today{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--tag-ink)}
- .avatar{width:40px;height:40px;border-radius:50%;background:var(--grad);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;box-shadow:var(--glow)}
+ .today{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--ink);border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 16px}
+ .who{display:flex;align-items:center;gap:10px;padding-left:14px;border-left:1px solid var(--line)} .who b{display:block;font-size:13.5px;font-weight:600;line-height:1.2} .who small{display:block;font-size:12px;color:var(--muted);text-transform:capitalize}
+ .avatar{width:36px;height:36px;flex:none;border-radius:50%;background:var(--surface);border:1px solid var(--line2);color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px}
 
  /* Notifications */
  .notes{position:relative}
- .notes summary{list-style:none;cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--line2);border-radius:12px;color:var(--ink);background:var(--surface)}
+ .notes summary{list-style:none;cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;width:42px;height:42px;border:1px solid var(--line);border-radius:50%;color:var(--ink);background:var(--surface)}
  .notes summary::-webkit-details-marker{display:none}
  .notes summary:hover{border-color:var(--accent)}
- .notes summary .num{position:absolute;top:-7px;right:-7px} .notes .num{min-width:20px;height:20px;border-radius:999px;background:var(--badge);color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+ .notes summary .num{position:absolute;top:-7px;right:-7px} .notes .num{min-width:20px;height:20px;border-radius:999px;background:var(--badge);color:#fff;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
  .notes .drop{position:absolute;z-index:40;right:0;top:calc(100% + 10px);width:380px;max-height:440px;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--lift)}
- .notes .drop-head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);font-weight:700}
+ .notes .drop-head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);font-weight:600}
  .notes .drop-head span{font-weight:500;font-size:12px;color:var(--muted)}
  .notes .item{display:flex;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);color:var(--ink)}
  .notes .item:hover{background:var(--surface-2);text-decoration:none} .notes .item:last-child{border-bottom:0}
@@ -51,45 +59,45 @@
  .notes .pill{margin-left:6px;padding:1px 8px;font-size:11px} .notes .none{padding:18px 14px;color:var(--muted);margin:0}
 
  /* Page */
- main{width:100%;padding:14px 28px 28px}
+ main{width:100%;padding:20px 28px 24px}
  .nologin main{max-width:1360px;margin:0 auto}
  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px;flex-wrap:wrap}
- h1{font-size:24px;margin:0 0 3px;font-weight:750;letter-spacing:-.01em} h2{font-size:15px;margin:0;font-weight:700}
+ h1{font-size:22px;margin:0 0 3px;font-weight:600;letter-spacing:-.01em} h2{font-size:15px;margin:0;font-weight:600}
  .page-sub{color:var(--muted);margin:0} .muted{color:var(--muted);font-size:13px}
- .crumbs{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+ .crumbs{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
  .crumbs a{color:var(--accent)}
- .clock{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
- .beat-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);animation:blink 2s infinite}
+ .clock{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+ .beat-dot{width:8px;height:8px;border-radius:50%;background:var(--ok-dot);animation:blink 2s infinite}
  @keyframes blink{50%{opacity:.25}}
 
  /* Panels */
- .panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+ .panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
  .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
  .panel-head p{margin:2px 0 0} .panel-body{padding:14px 16px}
 
  /* Counters (a row of small boxes, like the header boxes of a paper chart) */
  .counters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
- .counter{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px;border-top:4px solid var(--c,var(--line2));box-shadow:var(--shadow)}
+ .counter{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;box-shadow:var(--shadow),inset 3px 0 0 var(--c,var(--line2))}
  .counter b{display:block;font-size:26px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
  .counter span{font-size:12px;color:var(--muted);font-weight:600}
- .c-crit{--c:var(--p3e)} .c-crit b{color:var(--crit)} .c-warn{--c:var(--p2e)} .c-warn b{color:var(--warn)} .c-ok{--c:var(--ok)} .c-ok b{color:var(--ok)} .c-off{--c:var(--off-line)} .c-accent{--c:var(--accent)}
+ .c-crit{--c:var(--crit-dot)} .c-crit b{color:var(--crit)} .c-warn{--c:var(--warn-dot)} .c-warn b{color:var(--warn)} .c-ok{--c:var(--ok-dot)} .c-ok b{color:var(--ok)} .c-off{--c:var(--off-line)} .c-accent{--c:var(--accent)}
 
  /* Tables */
  table{border-collapse:collapse;width:100%}
  th,td{padding:10px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
- th{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;background:var(--surface-2);white-space:nowrap}
+ th{font-size:12px;font-weight:500;color:var(--muted);background:var(--surface-2);white-space:nowrap}
  tr:last-child td{border-bottom:0}
  td.num{font-variant-numeric:tabular-nums}
 
  /* Pills, tags */
- .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+ .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;white-space:nowrap}
  .pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
  .s-Normal{background:var(--ok-bg);color:var(--ok)} .s-Warning{background:var(--warn-bg);color:var(--warn)} .s-Critical{background:var(--crit-bg);color:var(--crit)}
  .s-NoData,.s-offline,.s-acknowledged{background:var(--off-bg);color:var(--off)} .s-open{background:var(--crit-bg);color:var(--crit)} .s-escalated{background:var(--warn-bg);color:var(--warn)}
- .risk{display:inline-block;border-radius:5px;padding:1px 7px;font-size:11.5px;font-weight:700;border:1px solid}
- .r-1{color:var(--ok);border-color:var(--ok-line)} .r-2{color:var(--warn);border-color:var(--warn-line)} .r-3{color:var(--crit);border-color:var(--crit-line)}
+ .risk{display:inline-block;border-radius:5px;padding:1px 7px;font-size:11.5px;font-weight:600;border:1px solid}
+ .r-1,.r-2,.r-3{color:var(--ink);border-color:var(--line2)}     /* risk is a fixed fact, not an alarm: said in words; red and amber are kept for alarms */
  .tag{display:inline-block;background:var(--tag-bg);color:var(--tag-ink);border-radius:5px;padding:1px 7px;font-size:11.5px;margin:1px 3px 1px 0}
- .count{display:inline-block;min-width:22px;text-align:center;border-radius:999px;padding:2px 7px;font-size:12px;font-weight:700;background:var(--badge);color:#fff}
+ .count{display:inline-block;min-width:22px;text-align:center;border-radius:999px;padding:2px 7px;font-size:12px;font-weight:600;background:var(--badge);color:#fff}
  code.act{background:var(--tag-bg);border-radius:5px;padding:2px 7px;font-size:12px;color:var(--tag-ink)}
 
  /* NEWS2-style point bands, used by the board, the patient page and the key */
@@ -100,43 +108,74 @@
  .flash{padding:10px 14px;border-radius:9px;margin-bottom:14px} .flash.ok{background:var(--ok-bg);border:1px solid var(--ok-line);color:var(--ok-ink)} .flash.error{background:var(--crit-bg);border:1px solid var(--crit-line);color:var(--crit-ink)}
  input[type=text],input[type=password],input[type=number],input[type=search],select{padding:8px 10px;border:1px solid var(--line2);border-radius:8px;width:100%;font-size:14px;background:var(--surface);color:var(--ink)}
  input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-ring)}
- button.btn{background:var(--strong);color:var(--on-strong);border:0;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer} button.btn:hover{background:var(--strong-hover)}
+ button.btn{background:var(--strong);color:var(--on-strong);border:0;border-radius:8px;padding:9px 16px;font-weight:600;cursor:pointer} button.btn:hover{background:var(--strong-hover)}
  button.small{padding:6px 12px;font-size:12px}
  .fchips{display:inline-flex;gap:6px;flex-wrap:wrap}
- .fchip{border:1px solid var(--line2);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer}
+ .fchip{border:1px solid var(--line2);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600;color:var(--ink);cursor:pointer}
  .fchip.on{background:var(--strong);border-color:var(--strong);color:var(--on-strong)}
 
  /* Keyboard users: a clear ring shows where they are; a skip link jumps past the top bar (WCAG 2.4.1, 2.4.7) */
  a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
  .vk-heart_rate{--vc:var(--v-hr)} .vk-spo2{--vc:var(--v-spo2)} .vk-bp{--vc:var(--v-bp)} .vk-temperature{--vc:var(--v-temp)} .vk-glucose{--vc:var(--v-glu)}
  .lvl{font-weight:600;white-space:nowrap} .lvl::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px;background:var(--lc,var(--muted))}
- .lvl.r-1{--lc:var(--ok)} .lvl.r-2{--lc:var(--warn)} .lvl.r-3{--lc:var(--crit)}
+ .lvl.r-1,.lvl.r-2,.lvl.r-3{--lc:var(--ok-dot)}
  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
- .skip{position:absolute;left:-999px;top:10px;z-index:100;background:var(--strong);color:var(--on-strong);padding:8px 14px;border-radius:8px;font-weight:700}
+ .skip{position:absolute;left:-999px;top:10px;z-index:100;background:var(--strong);color:var(--on-strong);padding:8px 14px;border-radius:8px;font-weight:600}
  .skip:focus{left:12px}
+ /* Pop-ups (Settings, How it works): the browser's own <dialog>, so Esc closes it and focus stays inside (WCAG 2.1.2) */
+ .dlg{width:min(600px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:0;border:1px solid var(--line);border-radius:20px;color:var(--ink);background:var(--surface);box-shadow:var(--lift)}
+ .dlg::backdrop{background:rgba(4,7,14,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+ .dlg-in{display:flex;flex-direction:column;gap:18px;padding:22px 24px 20px}
+ .dlg-head{display:flex;align-items:flex-start;gap:12px} .dlg-head h2{margin:0;font-size:19px;font-weight:600} .dlg-head p{margin:3px 0 0;color:var(--muted);font-size:13px}
+ .dlg-x{margin-left:auto;flex:none;width:34px;height:34px;border-radius:10px;border:1px solid var(--line2);background:none;color:var(--muted);font-size:20px;line-height:1;cursor:pointer}
+ .dlg-x:hover{color:var(--ink);border-color:var(--accent)}
+ .set{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;border:0;min-width:0} .set legend,.set>b{padding:0;font-size:14px;font-weight:600;margin-bottom:2px}
+ .set small{color:var(--muted);font-size:12.5px;line-height:1.45}
+ .seg{display:inline-flex;align-self:flex-start;gap:2px;padding:3px;border-radius:12px;background:var(--well,var(--surface-2));border:1px solid var(--line)}
+ .seg label{position:relative;cursor:pointer} .seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+ .seg span{display:block;padding:7px 14px;border-radius:9px;font-size:13px;font-weight:600;color:var(--muted)}
+ .seg input:checked+span{background:var(--btn-grad,var(--strong));color:var(--on-strong)} .seg input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+ .switch{display:flex;align-items:center;gap:12px;cursor:pointer;font-size:13.5px} .switch input{position:absolute;opacity:0;width:1px;height:1px}
+ .switch i{flex:none;position:relative;width:42px;height:24px;border-radius:99px;background:var(--line2);transition:background .15s}
+ .switch i::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+ .switch input:checked+i{background:var(--strong)} .switch input:checked+i::after{transform:translateX(18px)} .switch input:focus-visible+i{outline:2px solid var(--accent);outline-offset:2px}
+ .dlg-link{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--well,var(--surface-2));color:var(--ink);font-weight:600;font-size:13.5px}
+ .dlg-link:hover{text-decoration:none;border-color:var(--accent)} .dlg-link small{font-weight:400}
+ .dlg-foot{display:flex;align-items:center;gap:10px;padding-top:14px;border-top:1px solid var(--glass-line,var(--line))} .dlg-foot .saved{margin-right:auto;color:var(--muted);font-size:12.5px}
+ .btn.ghost{background:none;border:1px solid var(--line2);color:var(--ink)} .btn.ghost:hover{border-color:var(--accent);background:none}
+ .how{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px;counter-reset:how}
+ .how li{display:grid;grid-template-columns:30px 1fr;gap:12px;counter-increment:how}
+ .how li::before{content:counter(how);width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;color:var(--accent);background:var(--accent-bg);border:1px solid var(--accent-ring)}
+ .how b{display:block;font-size:14.5px;font-weight:600;margin:3px 0 3px} .how p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+ .how .eg{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:8px;font-size:12.5px;color:var(--ink)} .how .eg span{display:inline-flex;align-items:center;gap:7px}
+ .kb{flex:none;width:18px;height:14px;margin-top:2px;border-radius:4px;background:var(--surface-2);border:1px solid var(--line2)} .kb.ln-act{border:2px solid var(--crit-dot)} .kb.ln-watch{border:2px dashed var(--warn-dot)}
+ .sws{display:inline-flex;gap:3px;flex:none;margin-top:2px} .sw{width:10px;height:14px;border-radius:3px;display:inline-block;background:var(--c)} .sw.p1{--c:var(--p1e)} .sw.p2{--c:var(--p2e)} .sw.p3{--c:var(--p3e)}
+ .help{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-size:13.5px;cursor:pointer}
+ .help:hover{border-color:var(--accent)} .conn.paused .dot{background:var(--muted);box-shadow:0 0 0 4px var(--off-bg)}
+ @media (max-width:1100px){.help span{display:none}}
  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
  /* Laptop screens: the sidebar shrinks to icons, so the page gets the room */
- @media (min-width:861px) and (max-width:1499px){.app{grid-template-columns:76px minmax(0,1fr)}.side{padding:18px 10px 14px;gap:18px}.logo b,.logo small{display:none}.logo-mark{width:44px;height:44px}.nav a,.nav button{justify-content:center;padding:12px 0;font-size:0;position:relative}.nav .num{position:absolute;top:3px;right:5px;margin:0;font-size:10.5px}.conn{display:flex;justify-content:center;padding:10px}.conn small,.conn #connTxt{display:none}.side-wave{height:46px}}
- @media (max-width:860px){.app{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px}.logo{flex-direction:row}.logo small,.side-wave,.conn{display:none}.logo-mark{width:34px;height:34px}.nav{flex-direction:row;flex-wrap:wrap}.side-foot{margin:0}.head{padding:12px 14px 0}.today{display:none}main{padding:12px 14px}.notes .drop{width:300px}}
-</style>{% block head %}{% endblock %}</head><body><a class="skip" href="#main">Skip to content</a>
+ @media (min-width:861px) and (max-width:1499px){.app{grid-template-columns:76px minmax(0,1fr)}.side{padding:18px 10px 14px;gap:18px}.logo span{display:none}.logo{padding:4px 0}.logo-mark{width:40px;height:40px}.conn{padding:10px 0 0;display:flex;flex-direction:column;align-items:center}.conn b{font-size:0;gap:0}.conn small{display:none}.ecg{height:30px;margin:6px 0 0;width:100%}.nav a,.nav button{justify-content:center;padding:12px 0;font-size:0;position:relative}.nav .num{position:absolute;top:3px;right:5px;margin:0;font-size:10.5px}}
+ @media (max-width:860px){.side-foot,.hello span>span{display:none}.hello .avatar{width:40px;height:40px}.hello b{font-size:18px}.app{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px}.logo small{display:none}.logo-mark{width:34px;height:34px}.nav{flex-direction:row;flex-wrap:wrap}.head{padding:12px 14px 0}.today{display:none}main{padding:12px 14px}.notes .drop{width:300px}}
+</style>{% block head %}{% endblock %}{% include "_glass.html" %}</head><body><a class="skip" href="#main">Skip to content</a>
 {% if user %}{% set ep = request.endpoint %}<div class="app">
 <aside class="side" aria-label="Main menu">
-  <a class="logo" href="{{ url_for('home') }}"><svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset=".5" stop-color="#3b82f6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs><path d="M32 56S6 41 6 22a13 13 0 0126-6 13 13 0 0126 6c0 19-26 34-26 34z" fill="url(#lg)"/><path d="M12 31h11l3-7 5 14 4-10 2 3h15" fill="none" stroke="#0b1026" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Smart Vitals</b><small>Monitor · Analyse · Care</small></a>
+  <a class="logo" href="{{ url_for('home') }}"><svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true"><path class="heart" d="M32 56S6 41 6 22a13 13 0 0126-6 13 13 0 0126 6c0 19-26 34-26 34z"/><path class="beat" d="M12 31h11l3-7 5 14 4-10 2 3h15" fill="none" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Smart Vitals</b><small>Health Monitoring System</small></span></a>
   <nav class="nav" aria-label="Pages">
     <a href="{{ url_for('home') }}" title="{{ 'My readings' if role == 'patient' else 'Ward board' }}" class="{{ 'active' if ep in ('home', 'patient') }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>{{ 'My readings' if role == 'patient' else 'Ward board' }}</a>
     {% if role != 'patient' %}<a href="{{ url_for('alerts') }}" title="Alerts" class="{{ 'active' if ep == 'alerts' }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15L6 16z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 20.5a2 2 0 004 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>Alerts{% if notes.unread %}<span class="num">{{ notes.unread }}</span>{% endif %}</a>{% endif %}
+    {% if role != 'patient' %}<a href="{{ url_for('records') }}" title="Records" class="{{ 'active' if ep == 'records' }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6.5A1.5 1.5 0 015.5 5H10l2 2h6.5A1.5 1.5 0 0120 8.5v9a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 17.5z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M8 12h8M8 15.5h5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>Records</a>
+    <a href="{{ url_for('settings') }}" title="Settings" data-open="setDlg" aria-haspopup="dialog" class="{{ 'active' if ep == 'settings' }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.9"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M5.6 18.4l1.6-1.6M16.8 7.2l1.6-1.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>Settings</a>{% endif %}
     {% if role == 'admin' %}<a href="{{ url_for('admin') }}" title="Audit log" class="{{ 'active' if ep == 'admin' }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 3h8l4 4v14H7z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 11h6M10 15h6M10 7h3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>Audit log</a>{% endif %}
     <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" title="Log out"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14 4h5a1 1 0 011 1v14a1 1 0 01-1 1h-5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M10 8l-4 4 4 4M6 12h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Log out</button></form>
   </nav>
-  <div class="side-foot">
-    <div class="conn" id="conn" role="status"><b><i class="dot"></i><span id="connTxt">Connected</span></b><small id="syncTxt">Live data from the ward</small></div>
-    <svg class="side-wave" viewBox="0 0 232 70" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="wv" x1="0" x2="1"><stop offset="0" stop-color="#3b82f6" stop-opacity=".2"/><stop offset=".5" stop-color="#60a5fa"/><stop offset="1" stop-color="#8b5cf6" stop-opacity=".3"/></linearGradient></defs><path d="M0 48h70l10-10 8 18 14-44 14 50 10-24 6 10h100" fill="none" stroke="url(#wv)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>
-  </div>
+  <div class="side-foot">{% block live %}<div class="conn" role="status"><b><i class="dot"></i>Sensor feed</b><small>MedLink remote monitoring</small><svg class="ecg" viewBox="0 0 220 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30h70l8-6 6 6h18l6-24 8 34 7-16 5 6h92"/></svg></div>{% endblock %}</div>
 </aside>
 <div class="content">
 <header class="head">
-  <div class="hello">Welcome back, <b>{{ user }}</b></div>
+  <div class="hello"><span class="avatar" aria-hidden="true">{{ initials }}</span><span><small>Welcome back,</small><b>{{ user }}<svg width="20" height="20" viewBox="0 0 24 24" aria-label="Signed in" role="img"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" style="stroke:var(--bg)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></b><span>{{ {'clinician': 'Clinician', 'admin': 'Administrator', 'patient': 'Patient'}.get(role, role) }} · MedLink Community Health Trust</span></span></div>
   <div class="head-right">
+    {% if role in ('clinician', 'admin') %}<button type="button" class="help glass" data-open="howDlg" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.9"/><path d="M9.6 9.4a2.5 2.5 0 014.8 1c0 1.7-2.4 2.1-2.4 3.6M12 17h.01" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>How it works</span></button>{% endif %}
     <span class="today"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span id="today"></span></span>
     {% if role in ('clinician', 'admin') %}<details class="notes">
       <summary aria-label="Notifications: {{ notes.unread }} not acknowledged"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15L6 16z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 20.5a2 2 0 004 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span class="sr-only">Notifications</span>{% if notes.unread %}<span class="num">{{ notes.unread }}</span>{% endif %}</summary>
@@ -147,22 +186,78 @@
           <small>{{ n.created_at[:16].replace('T', ' ') }} · {{ n.body.split(' · ')[-1] if ' · ' in n.body else n.body }}</small></span></a>
         {% else %}<p class="none">No notifications yet.</p>{% endfor %}
       </div></details>{% endif %}
-    <span class="avatar" title="{{ user }} ({{ role }})" aria-label="{{ user }}, {{ role }}">{{ initials }}</span>
   </div>
 </header>
 {% else %}<div class="nologin">{% endif %}
 <main id="main" tabindex="-1">{% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="flash {{ cat }}" role="status">{{ m }}</div>{% endfor %}{% endwith %}
 {% block body %}{% endblock %}</main>
 {% if user %}</div></div>{% else %}</div>{% endif %}
+{% if user and role in ('clinician', 'admin') %}
+<dialog class="dlg" id="setDlg" aria-labelledby="setTitle"><form method="dialog" class="dlg-in" id="setForm">
+  <div class="dlg-head"><div><h2 id="setTitle">Settings</h2><p>Saved in this browser. They change how the screen behaves, never the patient data.</p></div><button class="dlg-x" value="close" aria-label="Close settings">&times;</button></div>
+  <fieldset class="set"><legend>Refresh interval</legend>
+    <div class="seg" role="radiogroup" aria-label="Refresh interval">{% for v, t in [('5', '5 s'), ('10', '10 s'), ('30', '30 s'), ('paused', 'Paused')] %}<label><input type="radio" name="refresh" value="{{ v }}"><span>{{ t }}</span></label>{% endfor %}</div>
+    <small>How often the ward board and patient pages fetch new readings. While paused, the side panel says so; nothing new arrives until you choose a time again.</small></fieldset>
+  <div class="set"><b>Alert pop-ups</b>
+    <label class="switch"><input type="checkbox" name="popups" checked><i aria-hidden="true"></i>Show a pop-up when a new alert arrives</label>
+    <small>Turning pop-ups off never hides an alert: the alert bar, the bell and the tab title still show every one.</small></div>
+  <div class="set"><b>Alert limits</b>
+    <a class="dlg-link" href="{{ url_for('settings') }}">Each patient's own alert limits <small>Open ›</small></a>
+    <small>Signed in for up to {{ session_minutes }} minutes at a time, for the safety of patient data.</small></div>
+  <div class="dlg-foot"><span class="saved" id="setSaved" role="status"></span><button type="button" class="btn ghost" id="setReset">Reset defaults</button><button class="btn" value="done">Done</button></div>
+</form></dialog>
+<dialog class="dlg" id="howDlg" aria-labelledby="howTitle"><form method="dialog" class="dlg-in">
+  <div class="dlg-head"><div><h2 id="howTitle">How Smart Vitals works</h2><p>Four ideas explain the whole board.</p></div><button class="dlg-x" value="close" aria-label="Close">&times;</button></div>
+  <ol class="how">
+    <li><div><b>Every reading gets points</b><p>Each of the five vitals scores 0 to 3 points on the NEWS2-style rule, the same rule that labelled the model's training data. The <strong>Score</strong> on a card is the total.</p>
+      <div class="eg"><span><i class="sw p1"></i>1 point</span><span><i class="sw p2"></i>2 points</span><span><i class="sw p3"></i>3 points</span><span>a plain number scores 0</span></div></div></li>
+    <li><div><b>The model makes the decision</b><p>A machine-learning model reads all five vitals together and says Normal, Warning or Critical (the pill on each card). A patient's own alert limits can make a reading more serious, never less.</p>
+      <div class="eg"><span class="pill s-Normal">Normal</span><span class="pill s-Warning">Warning</span><span class="pill s-Critical">Critical</span></div></div></li>
+    <li><div><b>Cards are sorted by what to do</b><p>Most urgent first. The frame says it in shape as well as colour, so it also works for colour-blind people.</p>
+      <div class="eg"><span><i class="kb ln-act"></i>Act now: Critical, or an alert waiting</span><span><i class="kb ln-watch"></i>Watch: Warning</span><span><i class="kb"></i>Stable</span></div></div></li>
+    <li><div><b>Alerts reach a person, and are followed up</b><p>A Critical episode raises one alert: the bar at the top, a pop-up, the bell and the tab title. Acknowledge it within 5 minutes or it is escalated to the admins. Every step is written to the audit log.</p></div></li>
+  </ol>
+  <div class="dlg-foot"><span class="saved">Colours: blue for everything, amber for watch, red for act now.</span><button class="btn" value="done">Got it</button></div>
+</form></dialog>
+{% endif %}
+<script>
+/* Display settings, kept in this browser (Settings pop-up): how often pages update, and whether new alerts pop up.
+   Pages read them through SV and hear "sv-prefs" when they change. */
+window.SV = (function(){
+  var DEF = {refresh: "default", popups: "on"}, POLL = {{ poll }} * 1000;
+  function get(k){ try { return localStorage.getItem("sv-" + k) || DEF[k]; } catch (e) { return DEF[k]; } }
+  function fire(){ try { document.dispatchEvent(new Event("sv-prefs")); } catch (e) {} }
+  function set(k, v){ try { localStorage.setItem("sv-" + k, v); } catch (e) {} fire(); }
+  function reset(){ try { localStorage.removeItem("sv-refresh"); localStorage.removeItem("sv-popups"); } catch (e) {} fire(); }
+  function every(){ var r = get("refresh"); return r === "paused" ? null : (/^[0-9]+$/.test(r) ? r * 1000 : POLL); }   /* ms, or null when paused */
+  function everyText(){ var ms = every(); return ms === null ? "Updates paused (Settings)." : "Updated every " + ms / 1000 + " seconds."; }
+  return {get: get, set: set, reset: reset, every: every, everyText: everyText, popups: function(){ return get("popups") !== "off"; }, POLL: POLL};
+})();
+/* Buttons and links with data-open open their pop-up; without JavaScript the link still goes to its page */
+(function(){
+  document.addEventListener("click", function(e){ var b = e.target.closest && e.target.closest("[data-open]"); if (!b) return;
+    var d = document.getElementById(b.getAttribute("data-open")); if (d && d.showModal) { e.preventDefault(); d.showModal(); } });
+  [].forEach.call(document.querySelectorAll("dialog.dlg"), function(d){ d.addEventListener("click", function(e){ if (e.target === d) d.close(); }); });
+  var f = document.getElementById("setForm"); if (!f) return;
+  var said = document.getElementById("setSaved"), t = null;
+  function say(x){ said.textContent = x; clearTimeout(t); t = setTimeout(function(){ said.textContent = ""; }, 2500); }
+  function show(){ var r = SV.get("refresh"); if (r === "default") r = String(SV.POLL / 1000);
+    [].forEach.call(f.querySelectorAll('input[name="refresh"]'), function(i){ i.checked = i.value === r; }); f.popups.checked = SV.popups(); }
+  f.addEventListener("change", function(e){ if (e.target.name === "refresh") SV.set("refresh", e.target.value);
+    if (e.target.name === "popups") SV.set("popups", e.target.checked ? "on" : "off"); say("Saved"); });
+  document.getElementById("setReset").addEventListener("click", function(){ SV.reset(); show(); say("Back to the defaults"); });
+  document.getElementById("setDlg").addEventListener("close", show); show();
+})();
+</script>
 <script>
 /* Today's date and time in the header, in the person's own time zone */
 (function(){var el=document.getElementById("today"); if(!el)return; function t(){var d=new Date();
   el.textContent=d.toLocaleDateString([], {weekday:"short", day:"numeric", month:"short", year:"numeric"})+" · "+d.toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});}
   t(); setInterval(t, 30000);})();
-/* Pages that ask for it reload every N seconds, but never while the notifications list is open or someone is typing. */
+/* Pages that ask for it reload every N seconds, but never while a list or pop-up is open, someone is typing, or updates are paused. */
 (function(){try{var m=document.querySelector('meta[name="sv-refresh"]'); if(!m)return; var s=parseInt(m.content,10)||15;
-  setInterval(function(){var open=document.querySelector("details.notes[open]"), typing=document.activeElement&&document.activeElement.type==="search";
-    if(!open&&!typing)location.reload();}, s*1000);}catch(e){}})();
+  setInterval(function(){var open=document.querySelector("details.notes[open]")||document.querySelector("dialog[open]"), typing=document.activeElement&&document.activeElement.type==="search";
+    if(!open&&!typing&&SV.every()!==null)location.reload();}, s*1000);}catch(e){}})();
 </script>
 {% block scripts %}{% endblock %}
 </body></html>

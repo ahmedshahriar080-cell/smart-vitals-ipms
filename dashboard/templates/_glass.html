@@ -1,0 +1,27 @@
+{# Glass layer, loaded after every page's own styles: frosted, slightly see-through surfaces on a soft blue canvas,
+   each with a thin light edge and a gentle gradient. The values (--canvas, --glass, --blur ...) live in _theme.html;
+   a theme without them keeps its plain surfaces, so the themes in docs/themes/ still work unchanged.
+   Text on every glass surface was measured over the brightest part of the canvas: 5.6:1 or more (WCAG 2.1 AA). #}
+<style>
+ body{background-image:var(--canvas,none);background-attachment:fixed}
+ .side{background:var(--glass-side,var(--side-bg));border-right:1px solid var(--glass-line,transparent)}
+ .panel,.plist,.quick,.key-box,.counter,.today,.drop,.dlg,.glass{background:var(--glass,var(--surface));border-color:var(--glass-line,var(--line))}
+ .side,.panel,.plist,.quick,.key-box,.counter,.today,.drop,.dlg,.glass,.toast,.kpi,.summary,.abar{-webkit-backdrop-filter:var(--blur,none);backdrop-filter:var(--blur,none)}
+ .panel,.plist,.quick,.key-box,.counter,.kpi,.summary,.abar,.glass{box-shadow:var(--shadow),var(--glass-edge,0 0 #0000)}
+ .kpi{background:linear-gradient(150deg,color-mix(in srgb,var(--kc) 18%,transparent) 0%,transparent 62%),var(--glass,var(--surface))}
+ .summary{background:linear-gradient(150deg,color-mix(in srgb,var(--sc) 14%,transparent),transparent 60%),var(--glass,var(--surface));border-color:var(--glass-line,var(--line))}
+ .abar{background:linear-gradient(90deg,color-mix(in srgb,var(--ok-dot) 10%,transparent),transparent 70%),var(--glass,var(--surface))}
+ .abar.on{background:linear-gradient(90deg,color-mix(in srgb,var(--crit-dot) 16%,transparent),color-mix(in srgb,var(--crit-dot) 5%,transparent)),var(--glass,var(--surface))}
+ .abar.esc{background:linear-gradient(90deg,color-mix(in srgb,var(--warn-dot) 14%,transparent),color-mix(in srgb,var(--warn-dot) 4%,transparent)),var(--glass,var(--surface))}
+ .toast{background:linear-gradient(90deg,color-mix(in srgb,var(--crit-dot) 12%,transparent),transparent 70%),var(--glass,var(--surface))}
+ .prow{background:var(--glass-2,var(--surface-2));border-color:var(--glass-line-2,var(--line2))}
+ .prow.ln-act{background:linear-gradient(160deg,color-mix(in srgb,var(--crit-dot) 8%,transparent),color-mix(in srgb,var(--crit-dot) 2%,transparent)),var(--glass-2,var(--surface-2));border-color:var(--crit-dot)}
+ .prow.ln-watch{background:linear-gradient(160deg,color-mix(in srgb,var(--warn-dot) 8%,transparent),color-mix(in srgb,var(--warn-dot) 2%,transparent)),var(--glass-2,var(--surface-2));border-color:var(--warn-dot)}
+ .pc-vit{background:var(--well,var(--surface));border-color:var(--glass-line,var(--line))}
+ .pc-score{background:color-mix(in srgb,var(--sb,var(--line2)) 16%,var(--well,var(--surface)))}
+ .pc-strip{background-color:color-mix(in srgb,var(--lc) 5%,var(--well,var(--surface)))}
+ .qa-tile{background:linear-gradient(160deg,color-mix(in srgb,var(--qc) 16%,transparent),transparent 70%),var(--glass-2,var(--surface-2))}
+ .btn{background:var(--btn-grad,var(--strong))} .btn:hover{background:var(--strong-hover)}
+ table tr:hover td{background:color-mix(in srgb,var(--accent) 5%,transparent)}
+ @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.panel,.plist,.quick,.counter,.kpi,.summary,.abar,.toast,.dlg,.drop{background-color:var(--surface)}}
+</style>

@@ -12,15 +12,15 @@ Each patient wears sensors for heart rate, blood oxygen (SpO2), blood pressure, 
 Clinicians see only their own patients: a security check tries 34 ways in as the wrong person, and all 34 are refused and logged ([`docs/results/try_the_doors.md`](docs/results/try_the_doors.md)). The system is a prototype for teaching, uses only simulated data, and is not a medical device: the clinician decides.
 
 ## The dashboard: an observation chart
-The design is modelled on the paper **NEWS2 observation chart** used in UK hospitals: each vital sign is coloured by its points in the same NEWS2-style rule that labelled the training data (plain 0, yellow 1, amber 2, red 3). So the screen shows *why* a patient is flagged, not only *that* they are.
+The design is modelled on the paper **NEWS2 observation chart** used in UK hospitals: each vital sign is coloured by its points in the same NEWS2-style rule that labelled the training data (plain 0, light amber 1, amber 2, red 3). So the screen shows *why* a patient is flagged, not only *that* they are.
 
-The demo ward has **15 patients**: dr_khan looks after 8 and dr_obi the other 7, and the admin sees all 15. The design is calm: cards are plain, and colour appears only where something is wrong. The full design specification (colours with measured contrast, components, accessibility, breakpoints) is in [`docs/design-system.md`](docs/design-system.md).
+The demo ward has **6 patients**, never more: dr_khan looks after 5, dr_obi looks after P002 (so the access-control demo still works), and the admin sees all 6. The design is calm: three colours only, and amber or red appear only where something is wrong. The full design specification (colours with measured contrast, components, accessibility, breakpoints) is in [`docs/design-system.md`](docs/design-system.md).
 
-The colour theme, "Night blue" (deep navy with a blue-to-purple glow), is dark like a hospital bedside monitor: the warning colours stand out, and the screen is easy on the eyes on night shifts. All of the dashboard's colours are in one file, [`dashboard/templates/_theme.html`](dashboard/templates/_theme.html).
+The colour theme, "Monochrome blue", uses only three colours, each with one meaning: **blue** (one hue in shades, built on #131F39) for everything, **amber** for watch and **red** for act now. On a quiet ward the screen is all blue, so anything amber or red needs a look. Teal and light warm-stone versions are one file each in `docs/themes/`. Critical is never shown by colour alone: it always comes with its word, its score and its alert. Status colours (blue Normal, amber Warning, red Critical) and NEWS2 point colours (amber for 1 and 2, red for 3) always mean the same thing. All of the dashboard's colours are in one file, [`dashboard/templates/_theme.html`](dashboard/templates/_theme.html).
 
 | Page | What it shows, in one sentence |
 |---|---|
-| **Ward board** | A triage board on one screen, updated every 5 seconds without reloading. Each patient is a card in one of three lanes, by what to do next: **Act now** (Critical, or an alert nobody has acknowledged), **Watch** (Warning, or a rejected reading) and **Stable**. A card shows each vital coloured by its points, the total score in a ring, the model's status and a live heart-rate line. A **side panel** on the left holds the **ward pulse** (the whole ward at a glance) and the **open alerts**, each with its reasons, a countdown to escalation and an Acknowledge button. A new alert also **pops up** in the corner and makes the browser tab blink. Stable patients are shown as small one-line cards, and a lane with many patients scrolls inside itself, so the page never needs scrolling: urgency reads from left to right. |
+| **Ward board** | One screen, updated every 5 seconds without reloading, that answers one question: *who needs me now?* A red **alert bar** across the top shows the oldest open alert with its reasons, a countdown to escalation and an **Acknowledge** button (green when there is none). Below it, four summary cards and **one card per patient**, most urgent first, like a small bedside monitor: the score big in the corner, the heart rate over the last hour on a monitor strip, and the five vitals with their icons and units (a vital is tinted only when it scores NEWS2-style points). The frame says what to do: **solid red act now** (Critical, or an alert nobody has acknowledged), **dashed amber watch**, **plain stable**. On the right, a **ward summary** written from the live readings by fixed rules (no AI), **quick actions** (open the most urgent patient, alert history, export CSV, alert limits). A new alert also **pops up** and makes the browser tab blink. The sidebar leads to **Alerts**, **Records** (vitals history and alert log, with the CSV export) and a **Settings** pop-up (refresh interval, alert pop-ups, alert limits), and shows whether the live feed is connected. A **How it works** pop-up explains the board in four short ideas. Panels and cards are frosted glass, and only one pop-up shows at a time. |
 | **Patient** | The latest reading as a coloured strip that updates live every 5 seconds, how sure the model is, trend charts drawn on the same coloured bands (redrawn every minute), alerts, sensor problems handled, and alert limits for this patient only. |
 | **Alerts** | Every alert with its readings and reasons, counted as open, escalated or acknowledged, with filters and an Acknowledge button. |
 | **Notifications** | The bell shows how many of my alerts nobody has acknowledged yet; each one links to the patient. |
@@ -79,7 +79,7 @@ python -m pip install -r requirements.txt
 python -m app.seed                               # once: demo users and patients
 python -m app.api                                # terminal 1: API on port 5000
 python -m dashboard.app                          # terminal 2: dashboard on port 8000
-python -m simulator.run --patients 15 --live     # terminal 3: readings for the 15 demo patients (the first minute replays 2 hours of history, then 1 hour live; Docker runs it live for 12 hours)
+python -m simulator.run --patients 6 --live      # terminal 3: readings for the 6 demo patients (the first minute replays 2 hours of history, then 1 hour live; Docker runs it live for 12 hours)
 ```
 
 **Log in** with `dr_khan` or `dr_obi` (clinicians) or `admin`, using the `DEMO_PASSWORD` from `.env`.
@@ -97,7 +97,7 @@ python -m tools.try_the_doors     # security check: 40 doors, a few seconds
 python -m tools.carbon            # carbon estimate per patient-day, about 30 seconds
 python -m tools.screenshots       # screenshots 01 to 07 of the running system (needs: pip install playwright)
 python -m tools.demo critical     # live demo: P005 deteriorates and raises an alert, on cue
-python -m tools.demo dropout      # live demo: P009's SpO2 sensor goes silent, no false alert
+python -m tools.demo dropout      # live demo: P006's SpO2 sensor goes silent, no false alert
 ```
 
 ## Data

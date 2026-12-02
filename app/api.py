@@ -375,6 +375,10 @@ def register_routes(app):
                                 "WHERE patient_id = ? AND measured_at <= ? ORDER BY measured_at DESC LIMIT 1",
                                 (p["id"], iso(parse_time(series[-1]["measured_at"]) - timedelta(minutes=60)))).fetchone()
                 out[-1]["hour_ago"] = {k: nan_to_none(v) if isinstance(v, float) else v for k, v in dict(ref).items()} if ref else None
+        # An export (the dashboard's CSV download) is always logged: patient data is leaving the system.
+        if request.args.get("purpose") == "export":
+            audit(user, "export:csv", detail=str(len(out)))
+            c.commit()
         # Log the view, but at most once every 5 minutes per user: the page asks every few seconds,
         # and logging every request would bury the entries that matter (logins, changes, refusals).
         last = c.execute("SELECT at FROM audit_log WHERE user_id = ? AND action = 'view:monitor' ORDER BY id DESC LIMIT 1", (user["id"],)).fetchone()
@@ -393,8 +397,13 @@ def register_routes(app):
         end = request.args.get("until")
         until = parse_time(end) if end else now()
         since = until - timedelta(hours=hours)
-        rows = conn().execute("SELECT * FROM readings WHERE patient_id = ? AND measured_at >= ? AND measured_at <= ? ORDER BY measured_at",
-                              (pid, iso(since), iso(until))).fetchall()
+        sql, args = "SELECT * FROM readings WHERE patient_id = ? AND measured_at >= ? AND measured_at <= ?", [pid, iso(since), iso(until)]
+        if request.args.get("status") in ("Normal", "Warning", "Critical"):          # Records: only one status
+            sql += " AND status = ?"
+            args.append(request.args["status"])
+        newest = request.args.get("newest", type=int)                                 # Records: only the newest N, newest first
+        sql += " ORDER BY measured_at DESC LIMIT ?" if newest else " ORDER BY measured_at"
+        rows = conn().execute(sql, args + ([max(1, min(newest, 500))] if newest else [])).fetchall()
         audit(g.user, "view:readings", pid)
         conn().commit()
         return jsonify([reading_json(r) for r in rows])
@@ -417,7 +426,8 @@ def register_routes(app):
         escalate_overdue(c, now(), app.config["ESCALATE_MINUTES"])
         where = "" if g.user["role"] == "admin" else "WHERE clinician_id = ?"
         args = () if g.user["role"] == "admin" else (g.user["id"],)
-        rows = c.execute(f"SELECT * FROM alerts {where} ORDER BY created_at DESC LIMIT 200", args).fetchall()
+        rows = c.execute(f"SELECT alerts.*, u.username AS acknowledged_by_name FROM alerts LEFT JOIN users u ON u.id = alerts.acknowledged_by "
+                         f"{where.replace('clinician_id', 'alerts.clinician_id')} ORDER BY created_at DESC LIMIT 200", args).fetchall()
         return jsonify([alert_json(a) for a in rows])
 
     @app.post("/alerts/<int:alert_id>/ack")

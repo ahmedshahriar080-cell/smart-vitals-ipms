@@ -1,4 +1,4 @@
-"""The IoT-style feed: sends simulated readings to the API. Run:  python -m simulator.run --api http://localhost:5000 --patients 15
+"""The IoT-style feed: sends simulated readings to the API. Run:  python -m simulator.run --api http://localhost:5000 --patients 6
 
   replay (default): sends the last `--minutes` minutes of history for each patient, ending now, as fast as it can.
   --live          : then keeps sending one new reading per patient every `--interval` seconds, stamped with the current time.
@@ -38,7 +38,7 @@ def make_sender(api, key, counts):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--api", default=os.environ.get("API_URL", "http://127.0.0.1:5000"))
-    ap.add_argument("--patients", type=int, default=15)          # every demo patient made by app.seed
+    ap.add_argument("--patients", type=int, default=6)           # every demo patient made by app.seed
     ap.add_argument("--minutes", type=int, default=120, help="minutes of history to replay")
     ap.add_argument("--live", action="store_true", help="keep sending one reading per patient every --interval seconds")
     ap.add_argument("--interval", type=float, default=5.0)

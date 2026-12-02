@@ -1,0 +1,74 @@
+{% extends "base.html" %}{% block title %}Records · Smart Vitals{% endblock %}
+{% block head %}<style>
+ /* Records: two tabs, one job each. Vitals history = what was measured; Alert log = what happened to each alert. */
+ .rec-tools{display:flex;gap:10px;align-items:center} .rec-tools a.btn{display:inline-flex;align-items:center;gap:8px;border-radius:8px;padding:9px 16px;font-weight:600;color:var(--on-strong)}
+ .rec-tools a.btn:hover{text-decoration:none}
+ .tabs{display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:var(--well,var(--surface-2));border:1px solid var(--line);margin-bottom:16px}
+ .tabs a{padding:8px 16px;border-radius:9px;font-weight:600;font-size:13.5px;color:var(--muted)} .tabs a:hover{text-decoration:none;color:var(--ink)}
+ .tabs a[aria-current="page"]{background:var(--btn-grad,var(--strong));color:var(--on-strong)}
+ .filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;padding:14px 18px;border-bottom:1px solid var(--glass-line,var(--line))}
+ .filters label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted)}
+ .filters select{font:inherit;font-size:13.5px;color:var(--ink);background:var(--well,var(--surface-2));border:1px solid var(--line2);border-radius:9px;padding:7px 10px;min-width:150px}
+ .filters .btn{padding:8px 14px} .filters .rcount{margin-left:auto;font-size:12.5px;color:var(--muted);align-self:center}
+ .tbl-wrap{overflow-x:auto} #rlist td b a,#alog td b a{color:var(--ink)} .u{font-weight:400;color:var(--muted);font-size:11px}
+ .vt{font-weight:600;white-space:nowrap} .vt.p0,.vt.p1,.vt.p2,.vt.p3,.vt.pna{background:none;box-shadow:none} .vt.pna{color:var(--muted);font-weight:400}
+ .vt.p1{color:var(--p1-ink)} .vt.p2{color:var(--p2-ink)} .vt.p3{color:var(--p3-ink)}
+ .facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:14px 18px;border-bottom:1px solid var(--glass-line,var(--line))}
+ .fact b{display:block;font-size:22px;font-weight:600} .fact span{font-size:12.5px;color:var(--muted)}
+ .why{color:var(--muted);font-size:12.5px} .late{color:var(--warn);font-size:12.5px} #alog td:first-child,#rlist td:first-child{white-space:nowrap}
+ @media (max-width:860px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>{% endblock %}
+{% block body %}
+<div class="page-head"><div><h1>Records</h1>
+  <p class="page-sub">{{ 'What was measured, newest first.' if view == 'history' else 'What happened to each alert, and how fast it was answered.' }} {{ 'Only your own patients.' if role == 'clinician' else 'All patients.' }}</p></div>
+  <div class="rec-tools"><a class="btn" href="{{ url_for('export_csv') }}" download title="Download every patient's latest reading as a CSV file">
+   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v10m0 0l-4-4m4 4l4-4M5 19h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Export CSV</a></div></div>
+<nav class="tabs" aria-label="Records">
+  <a href="{{ url_for('records') }}" {{ 'aria-current=page' if view == 'history' }}>Vitals history</a>
+  <a href="{{ url_for('records', view='alerts') }}" {{ 'aria-current=page' if view == 'alerts' }}>Alert log</a>
+</nav>
+{% if view == 'history' %}
+<section class="panel">
+ <form class="filters" method="get" id="hfilters" aria-label="Filter the readings">
+  <label>Patient<select name="patient"><option value="">All my patients</option>{% for p in patients %}<option value="{{ p.id }}" {{ 'selected' if f.patient == p.id }}>{{ p.id }}</option>{% endfor %}</select></label>
+  <label>Status<select name="status">{% for v, t in [('', 'Any status'), ('Normal', 'Normal'), ('Warning', 'Warning'), ('Critical', 'Critical')] %}<option value="{{ v }}" {{ 'selected' if f.status == v }}>{{ t }}</option>{% endfor %}</select></label>
+  <label>Period<select name="hours">{% for v, t in HISTORY_HOURS.items() %}<option value="{{ v }}" {{ 'selected' if f.hours == v }}>{{ t }}</option>{% endfor %}</select></label>
+  <button class="btn" type="submit">Show</button>
+  <span class="rcount">{{ history|length }} reading{{ 's' if history|length != 1 }}{{ ', the newest 100' if more }} · times in UTC</span>
+ </form>
+ <div class="tbl-wrap"><table id="rlist">
+  <tr><th>Time (UTC)</th><th>Patient</th><th>HR <span class="u">bpm</span></th><th>SpO2 <span class="u">%</span></th><th>BP <span class="u">mmHg</span></th><th>Temp <span class="u">°C</span></th><th>Glucose <span class="u">mg/dL</span></th><th>Score</th><th>Status</th></tr>
+  {% for r in history %}<tr>
+   <td class="num">{{ r.time }}</td><td><b><a href="{{ url_for('patient', pid=r.pid) }}">{{ r.pid }}</a></b></td>
+   {% for cell in r.cells %}<td class="vt {{ 'pna' if cell.points is none else 'p' ~ cell.points }}" title="{{ cell.label }}{{ '' if cell.points is none else ': ' ~ cell.points ~ (' point' if cell.points == 1 else ' points') }}">{{ cell.text }}</td>{% endfor %}
+   <td class="num">{{ '–' if r.score is none else r.score }}</td>
+   <td>{% if r.status in ('Normal', 'Warning', 'Critical') %}<span class="pill s-{{ r.status }}">{{ r.status }}</span>{% else %}<span class="pill s-NoData">Rejected</span>{% endif %}</td>
+  </tr>{% else %}<tr><td colspan="9" class="muted">No readings match. Try a longer period or another status.</td></tr>{% endfor %}
+ </table></div>
+</section>
+{% else %}
+<section class="panel">
+ <div class="facts">
+  <div class="fact"><b>{{ log.total }}</b><span>alerts (newest 200)</span></div>
+  <div class="fact"><b>{{ log.acked }}</b><span>acknowledged</span></div>
+  <div class="fact"><b>{{ log.median or '–' }}</b><span>typical time to acknowledge (median)</span></div>
+  <div class="fact"><b>{{ log.escalated }}</b><span>escalated to the admins</span></div>
+ </div>
+ <div class="tbl-wrap"><table id="alog">
+  <tr><th>Raised (UTC)</th><th>Patient</th><th>Why</th><th>Outcome</th><th>By</th><th>Time to acknowledge</th></tr>
+  {% for a in log.rows %}<tr>
+   <td class="num">{{ a.raised }}</td><td><b><a href="{{ url_for('patient', pid=a.pid) }}">{{ a.pid }}</a></b></td>
+   <td class="why">{{ a.why|join(' · ') }}</td>
+   <td><span class="pill s-{{ a.outcome }}">{{ a.outcome }}</span>{% if a.escalated %}<br><span class="late">escalated at {{ a.escalated }}</span>{% endif %}</td>
+   <td>{{ a.by or '–' }}</td><td class="num">{{ a.took or ('waiting' if a.outcome != 'acknowledged' else '–') }}</td>
+  </tr>{% else %}<tr><td colspan="6" class="muted">No alerts yet.</td></tr>{% endfor %}
+ </table></div>
+ <p class="muted" style="margin:0;padding:12px 18px">To acknowledge an open alert, use the alert bar on the ward board or the <a href="{{ url_for('alerts') }}">Alerts</a> page.</p>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script>
+/* Changing a filter shows the result straight away (the Show button is there for keyboards and without JavaScript) */
+(function(){ var f = document.getElementById("hfilters"); if (!f) return;
+  [].forEach.call(f.querySelectorAll("select"), function(s){ s.addEventListener("change", function(){ f.submit(); }); }); })();
+</script>{% endblock %}

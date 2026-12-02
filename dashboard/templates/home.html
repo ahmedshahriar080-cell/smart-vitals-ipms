@@ -1,138 +1,168 @@
 {% extends "base.html" %}{% block title %}Ward board · Smart Vitals{% endblock %}
 {% block head %}<style>
- /* A calm, clean triage board. Colours come from _theme.html, and colour appears only where something is wrong. */
- .page-head{margin-bottom:14px;align-items:center} .page-head h1{font-size:28px}
- .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ /* The ward board, after the Smart Vitals reference dashboard ("Crimson night"). Colours come from _theme.html. */
+ .page-head{margin:0} .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
  .wall{display:flex;flex-direction:column;gap:16px}
- .board-grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(260px,21vw,320px);gap:18px}
- /* Summary cards: an icon with a soft glow, the number, one line under it */
+ .board-grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(272px,21.5vw,340px);gap:16px}
+
+ /* 1. Summary cards: each tinted in its own colour, with a soft wave along the bottom */
  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
- .kpi{position:relative;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 18px;border-radius:18px;border:1px solid var(--line);overflow:hidden;
-  background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--kc) 22%,transparent) 0%,transparent 55%),var(--surface);box-shadow:var(--shadow)}
- .kpi::after{content:"";position:absolute;inset:auto -30% -60% 40%;height:120%;background:radial-gradient(closest-side,color-mix(in srgb,var(--kc) 18%,transparent),transparent);pointer-events:none}
- .kpi-ico{width:48px;height:48px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--kc);background:color-mix(in srgb,var(--kc) 16%,transparent);box-shadow:0 0 22px -4px color-mix(in srgb,var(--kc) 60%,transparent)}
- .kpi-txt{min-width:0;flex:1} .kpi-label{display:block;font-size:13.5px;font-weight:650;color:var(--tag-ink)}
- .kpi-txt b{display:block;font-size:30px;font-weight:600;line-height:1.1;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--ink)}
+ .kpi{position:relative;display:flex;align-items:flex-start;gap:14px;padding:14px 18px 26px;border-radius:18px;overflow:hidden;
+  border:1px solid color-mix(in srgb,var(--kc) 35%,var(--line));
+  background:linear-gradient(150deg,color-mix(in srgb,var(--kc) 20%,transparent) 0%,transparent 62%),var(--surface);box-shadow:var(--shadow)}
+ .k-patients{--kc:var(--k-patients)} .k-crit{--kc:var(--k-crit)} .k-warn{--kc:var(--k-warn)} .k-alert{--kc:var(--k-alert)}
+ .kpi.zero{--kc:color-mix(in srgb,var(--k-patients) 70%,var(--muted))}      /* a card at 0 falls back to the calm theme colour */
+ .kpi-ico{width:48px;height:48px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--kc);background:color-mix(in srgb,var(--kc) 18%,transparent)}
+ .kpi-txt{position:relative;z-index:1;min-width:0;flex:1} .kpi-label{display:block;font-size:14px;font-weight:500;color:var(--ink)}
+ .kpi-txt b{display:block;font-size:30px;font-weight:600;line-height:1.15;letter-spacing:-.01em;color:var(--ink)}
  .kpi-txt small{display:block;font-size:12.5px;color:var(--muted)}
- .kc-blue{--kc:#60a5fa} .kc-crit{--kc:var(--crit)} .kc-warn{--kc:var(--warn)} .kc-violet{--kc:#a78bfa} .kc-none{--kc:#64748b}
- .kc-crit .kpi-txt b{color:var(--crit)} .kc-warn .kpi-txt b{color:var(--warn)} .kc-none .kpi-txt b{color:var(--muted)}
- .kpi .pulse-bar{flex-basis:100%;margin:2px 0 0} .kpi .drawer{flex-basis:100%;margin:0}
+ .wave{position:absolute;left:0;right:0;bottom:0;width:100%;height:28px} .wave .wf{fill:var(--kc);opacity:.12} .wave .wl{fill:none;stroke:var(--kc);stroke-width:2;opacity:.75;vector-effect:non-scaling-stroke}
+ .drawer{display:block;margin-top:4px} .linkbtn{background:none;border:0;padding:0;color:var(--accent);font-weight:600;cursor:pointer;font-size:12.5px}
+ .tucked-list{display:none;flex-wrap:wrap;gap:6px;margin-top:6px} .board.show-off .tucked-list{display:flex}
+ .chip{display:inline-flex;gap:5px;align-items:center;padding:2px 9px;border:1px solid var(--line);border-radius:99px;background:var(--surface-2);font-size:11.5px;color:var(--muted)}
+ .chip b{color:var(--ink)} .when-shown{display:none} .board.show-off .when-shown{display:inline} .board.show-off .when-hidden{display:none}
+
+ /* 0. The alert bar: the oldest open alert, always in view at the top, with Open chart and Acknowledge; green when there is none */
+ .abar{display:flex;align-items:center;gap:14px;min-height:54px;padding:9px 14px 9px 16px;border-radius:16px;color:var(--ok-dot);
+  background:color-mix(in srgb,var(--ok-dot) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--ok-dot) 30%,var(--line))}
+ .abar.on{color:var(--crit-dot);background:color-mix(in srgb,var(--crit-dot) 13%,var(--surface));border-color:var(--crit-line)}
+ .abar.esc{color:var(--warn-dot);background:color-mix(in srgb,var(--warn-dot) 11%,var(--surface));border-color:var(--warn-line)}
+ .abar-ico{flex:none;display:flex} .abar.on .abar-ico{animation:bell 2.4s ease-in-out infinite;transform-origin:50% 10%}
+ .abar-text{flex:1;min-width:0;display:flex;align-items:baseline;gap:12px;color:var(--ink)} .abar-text b{font-size:15px;font-weight:600;white-space:nowrap}
+ .abar-text span{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .abar-esc{font-size:12.5px;color:var(--muted);white-space:nowrap} .esc-tag{color:var(--warn);font-weight:600} .countdown{color:var(--warn)}
+ .abar-act{display:flex;align-items:center;gap:16px;flex:none} .abar-act a{font-size:13px;font-weight:600} .abar-act form{margin:0} .abar-act .abar-more{color:var(--muted)}
+ .abar.fresh{animation:pop .6s ease-out 3}
+ @keyframes bell{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(14deg)}20%{transform:rotate(-12deg)}30%{transform:rotate(8deg)}40%{transform:rotate(-4deg)}}
+ @keyframes pop{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--crit-dot) 35%,transparent)}}
+
+ /* 2. The patients: one card each, most urgent first, after the reference monitors.
+    The frame says what to do in shape as well as colour: solid red = act now, dashed amber = watch, plain = stable */
+ .plist{display:flex;flex-direction:column;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 16px 14px;box-shadow:var(--shadow)}
+ /* Every panel starts the same way: a title, then one line saying what it shows */
+ .sec-head{position:relative;padding:0 4px 12px;text-align:left} .sec-head h2{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:600;margin:0}
+ .sec-head p{margin:2px 0 0;font-size:12.5px;color:var(--muted)} .sec-head a{position:absolute;right:4px;top:2px;font-size:12.5px;font-weight:600}
+ .sec-head .n{min-width:22px;text-align:center;border-radius:99px;padding:1px 7px;font-size:11.5px;background:var(--track);color:var(--ink)} .sec-head .n.hot{background:var(--badge);color:#fff}
+ .pl-body{display:grid;grid-template-columns:repeat(auto-fill,minmax(252px,1fr));gap:12px;align-content:start;padding:2px}
+ .grp-empty{margin:0;padding:12px 14px;border:1px dashed var(--line2);border-radius:12px;color:var(--muted);font-size:13px}
+ .prow{--lc:var(--ok-dot);position:relative;display:flex;flex-direction:column;gap:8px;min-width:0;padding:11px 10px 9px;border-radius:16px;color:var(--ink);
+  background:var(--surface-2);border:1px solid var(--line2);transition:transform .15s,box-shadow .15s,border-color .15s}
+ .prow:hover{text-decoration:none;transform:translateY(-2px);box-shadow:var(--lift);border-color:var(--lc)}
+ .prow.ln-act{--lc:var(--crit-dot);border:2px solid var(--crit-dot);background:color-mix(in srgb,var(--crit-dot) 6%,var(--surface-2))}
+ .prow.ln-watch{--lc:var(--warn-dot);border:2px dashed var(--warn-dot);background:color-mix(in srgb,var(--warn-dot) 6%,var(--surface-2))}
+ .prow.off{--lc:var(--muted);border-style:dashed;opacity:.75}
+ .prow.fresh{animation:pop .6s ease-out 4}
+ .pc-head{display:flex;align-items:flex-start;gap:10px}
+ .pr-who{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0} .pr-top{display:flex;align-items:center;gap:8px} .pr-top b{font-size:18px;font-weight:600;letter-spacing:-.01em}
+ .pr-who small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .lvl{font-weight:500;white-space:nowrap}
+ .lvl::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px;background:var(--rc2,var(--muted))}
+ .lvl.r-1,.lvl.r-2,.lvl.r-3{--rc2:var(--ok-dot)}     /* risk is a fixed fact, not an alarm: said in words, in the theme colour */
+ .pc-score{flex:none;min-width:56px;display:flex;flex-direction:column;align-items:center;padding:4px 8px 5px;border-radius:12px;
+  background:color-mix(in srgb,var(--sb,var(--line2)) 16%,var(--surface));border:1px solid color-mix(in srgb,var(--sb,var(--line2)) 45%,transparent)}
+ .pc-score small{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+ .pc-score b{font-size:26px;font-weight:600;line-height:1.05;color:var(--sbi,var(--ink));font-variant-numeric:tabular-nums}
+ .sc-1{--sb:var(--p1e);--sbi:var(--p1-ink)} .sc-2{--sb:var(--p2e);--sbi:var(--p2-ink)} .sc-3{--sb:var(--p3e);--sbi:var(--p3-ink)}
+ /* the monitor strip: the heart rate over the last hour on a faint grid */
+ .pc-strip{position:relative;display:block;height:44px;padding:16px 10px 4px;border-radius:10px;overflow:hidden;
+  background-color:color-mix(in srgb,var(--lc) 5%,var(--surface));
+  background-image:linear-gradient(color-mix(in srgb,var(--lc) 13%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--lc) 13%,transparent) 1px,transparent 1px);
+  background-size:11px 11px;border:1px solid color-mix(in srgb,var(--lc) 18%,var(--line))}
+ .pc-strip>.pv-l{position:absolute;left:8px;top:3px;font-size:11px;color:var(--muted)}
+ .pc-none{display:block;font-size:12px;color:var(--muted);padding-top:3px}
+ .spark-wrap{position:relative;display:block;height:100%}
+ .spark{width:100%;height:100%;display:block;overflow:visible} .spark path{fill:none;stroke:var(--lc);stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+ .hb-dot{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--lc)}
+ .hb-dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--lc);animation:hb 1.4s ease-out infinite}
+ @keyframes hb{from{transform:scale(.45);opacity:.9}to{transform:scale(1.7);opacity:0}}
+ /* the five vitals: icon and name, the number, the unit; tinted amber (1 or 2 points) or red (3 points) */
+ .pc-vit{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr) minmax(0,1.5fr) minmax(0,1.15fr) minmax(0,1fr);gap:3px;padding:3px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+ .pv{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:5px 2px 4px;border-radius:9px;text-align:center}
+ .pv-l{display:flex;align-items:center;gap:3px;font-size:11px;color:var(--muted);white-space:nowrap}
+ .pv-l svg{flex:none} .vk-heart_rate svg{color:var(--v-hr)} .vk-spo2 svg{color:var(--v-spo2)} .vk-bp svg{color:var(--v-bp)} .vk-temperature svg{color:var(--v-temp)} .vk-glucose svg{color:var(--v-glu)}
+ .pv b{font-size:17px;font-weight:600;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+ .pv i{font-style:normal;font-size:11px;color:var(--muted);white-space:nowrap}
+ .pv.p1{box-shadow:inset 0 -2px 0 var(--p1e)} .pv.p2{box-shadow:inset 0 -2px 0 var(--p2e)} .pv.p3{box-shadow:inset 0 -2px 0 var(--p3e)}
+ .pv.pna{background:none} .pv.pna b{color:var(--muted);font-weight:400}
+ .pc-foot{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);min-width:0}
+ .lane-tag{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ok)} .lane-tag::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--lc)}
+ .ln-act .lane-tag{color:var(--crit)} .ln-watch .lane-tag{color:var(--warn)}
+ .pr-alert{margin-left:auto;color:var(--crit);font-weight:600;white-space:nowrap} .pc-open{margin-left:auto;font-weight:600;color:var(--accent)}
+ .count{margin-left:4px}
+
+ /* 3. The right column: ward summary, quick actions, how to read a box */
  .rail{display:flex;flex-direction:column;gap:14px;min-width:0}
- .rail-title{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
- .rail-title a{margin-left:auto;font-size:12px;letter-spacing:0;text-transform:none}
- .rail-title .n{min-width:22px;text-align:center;border-radius:99px;padding:1px 7px;font-size:11.5px;letter-spacing:0;background:var(--track);color:var(--ink)} .rail-title .n.hot{background:var(--crit);color:#fff}
+ .summary{background:linear-gradient(150deg,color-mix(in srgb,var(--sc) 14%,transparent),transparent 60%),var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px 12px;box-shadow:var(--shadow)} .summary .sec-head{padding-bottom:8px}
+ .summary .sec-head h2 svg{color:var(--accent)}
+ .s-ok{--sc:var(--ok-dot)} .s-warn{--sc:var(--warn-dot)} .s-crit{--sc:var(--crit-dot)}
+ .sum-body{display:flex;gap:14px;align-items:flex-start}
+ .gauge{position:relative;width:76px;height:76px;margin:0;flex:none} .gauge>svg{width:100%;height:100%;transform:rotate(-90deg)}
+ .g-track{fill:none;stroke:var(--track);stroke-width:10} .g-val{fill:none;stroke:var(--sc);stroke-width:10;stroke-linecap:round}
+ .g-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px} .g-mid b{font-size:17px;font-weight:600;color:var(--ink)} .g-mid small{font-size:11px;color:var(--muted)}
+ .sum-text{min-width:0} .sum-head{display:block;font-size:15px;font-weight:600;margin:2px 0 6px}
+ .sum-text ul{margin:0;padding:0 0 0 16px;font-size:12.5px;color:var(--ink);line-height:1.45} .sum-text li{margin:2px 0} .sum-text li::marker{color:var(--sc)}
+ .quick{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px 14px;box-shadow:var(--shadow)} .quick .sec-head{padding-bottom:8px} .quick .sec-head h2{font-size:15px}
+ .qa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .qa-tile{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;font-size:13px;font-weight:500;color:var(--ink);min-width:0;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--qc) 18%,transparent),transparent 70%),var(--surface-2);border:1px solid color-mix(in srgb,var(--qc) 35%,var(--line))}
+ .qa-tile span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .qa-tile:hover{text-decoration:none;border-color:var(--qc)} .qa-ico{width:32px;height:32px;flex:none;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--qc);background:color-mix(in srgb,var(--qc) 16%,transparent)}
+ .q-urgent,.q-alerts,.q-export,.q-limits{--qc:var(--accent)}            /* one colour for every action, as the theme asks */
+ .kv{font-weight:600;background:none!important;box-shadow:none!important}
 
- .pulse{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
- .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
- .stat{background:var(--surface-2);border-radius:10px;padding:8px 10px}
- .stat b{display:block;font-size:22px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums} .stat span{font-size:12px;color:var(--muted)}
- .k-crit b{color:var(--crit)} .k-warn b{color:var(--warn)} .k-ok b{color:var(--ok)} .k-none b,.k-off b{color:var(--muted)}
- .pulse-bar{display:flex;gap:3px;height:6px;border-radius:99px;overflow:hidden;background:var(--track);margin:12px 0 10px}
- .seg{min-width:6px;transition:flex .6s ease} .seg.d-crit{animation:pulse-crit 1.6s ease-in-out infinite} @keyframes pulse-crit{50%{opacity:.5}}
- .d-crit{background:var(--crit)} .d-warn{background:var(--warn)} .d-ok{background:var(--ok)} .d-none{background:var(--muted)}
- .d-off{background:repeating-linear-gradient(135deg,var(--line2) 0 4px,var(--track) 4px 8px)}
- .pulse-side{font-size:12.5px;color:var(--muted)} .pulse-side b{color:var(--ink)}
- .drawer{margin-top:6px} .drawer .linkbtn{padding:0;font-size:12px}
- .tucked-list{display:none;flex-wrap:wrap;gap:6px;margin-top:8px} .board.show-off .tucked-list{display:flex}
- .chip{display:inline-flex;gap:5px;align-items:center;padding:3px 9px;border:1px solid var(--line);border-radius:99px;background:var(--surface-2);font-size:11.5px;color:var(--muted)}
- .chip b{color:var(--ink)} .chip:hover{border-color:var(--accent);text-decoration:none}
- .linkbtn{background:none;border:0;color:var(--accent);font-weight:700;cursor:pointer;font-size:13px}
- .when-shown{display:none} .board.show-off .when-shown{display:inline} .board.show-off .when-hidden{display:none}
+ /* The patient role: their own card */
+ .ring{width:40px;height:40px;flex:none;border-radius:50%;border:2px solid var(--sb,var(--line2));display:flex;align-items:center;justify-content:center} .ring b{font-size:15px;font-weight:600}
+ .mine{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:14px}
+ .card{display:block;padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:18px;color:var(--ink)} .card:hover{text-decoration:none;border-color:var(--accent)}
+ .c-head{display:flex;align-items:center;gap:10px;margin-bottom:12px} .c-id{flex:1;display:flex;align-items:center;gap:8px} .c-id b{font-size:17px}
+ .vit{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px} .vv{background:none!important;box-shadow:none!important} .vv span{display:block;font-size:11.5px;color:var(--muted)} .vv i{font-style:normal}
+ .vv b{display:block;font-size:20px;font-weight:600} .vv.pna b{color:var(--muted);font-weight:400}
+ .c-foot{display:flex;align-items:center;justify-content:space-between;margin-top:12px} .c-when{font-size:12px;color:var(--muted)}
 
- .alerts-box{flex:0 1 auto;min-height:120px;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 12px 10px}
- .rail-list{flex:1;display:flex;flex-direction:column;gap:8px}
- .al{padding:10px 10px 8px 12px;border-radius:10px;background:var(--surface-2);border-left:3px solid var(--crit)} .al.esc{border-left-color:var(--warn)}
- .al-top{display:flex;align-items:center;gap:7px} .al-top b{font-size:13.5px;color:var(--ink)} .al-when{margin-left:auto;font-size:11.5px;color:var(--muted);white-space:nowrap}
- .al-dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--crit);animation:ring 1.6s ease-out infinite} .al.esc .al-dot{background:var(--warn);animation:none}
- @keyframes ring{0%{box-shadow:0 0 0 0 var(--crit-line)}70%,100%{box-shadow:0 0 0 8px transparent}}
- .al-why{font-size:12.5px;color:var(--ink);margin:5px 0 2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
- .al-esc{font-size:11.5px;color:var(--muted)} .esc-tag{color:var(--warn);font-weight:700} .countdown{color:var(--warn);font-variant-numeric:tabular-nums}
- .al-act{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:6px} .al-act a{font-size:12.5px;font-weight:700} .al-act form{margin:0}
- .allclear{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:10px;background:var(--ok-bg);color:var(--ok-ink);font-size:13px;font-weight:600}
-
- .key{margin-top:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:12.5px;color:var(--muted)}
- .key summary{cursor:pointer;font-weight:700;color:var(--accent)} .key p{margin:8px 0 0;line-height:1.5} .key b{color:var(--ink)}
- .kv{font-weight:700;background:none!important;box-shadow:none!important}
-
- .lanes{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr) minmax(0,1fr);gap:16px}
- .lane{min-width:0;display:flex;flex-direction:column}
- .lane-act{--lane:var(--crit)} .lane-watch{--lane:var(--warn)} .lane-stable{--lane:var(--ok)}
- .lane-head{display:flex;align-items:center;gap:8px;padding:0 2px 10px;border-bottom:2px solid var(--lane)}
- .lane-name{font-size:14px;font-weight:750;color:var(--ink)} .lane-name::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--lane);margin-right:8px}
- .lane-n{min-width:22px;text-align:center;border-radius:99px;padding:1px 7px;font-size:11.5px;font-weight:800;background:var(--track);color:var(--ink)}
- .lane-empty{margin-top:12px;padding:22px 12px;border:1px dashed var(--line2);border-radius:12px;text-align:center;color:var(--muted);font-size:13px}
-
- .card{display:block;margin-top:12px;padding:14px 14px 10px;background:linear-gradient(180deg,rgba(122,167,255,.05),transparent 40%),var(--surface);box-shadow:var(--shadow);border:1px solid var(--line);border-radius:14px;color:var(--ink);transition:border-color .15s,transform .15s}
- .card:hover,.mini:hover{text-decoration:none;border-color:var(--accent)} .card:hover{transform:translateY(-1px)}
- .card.st-Critical{border-color:var(--crit-line);animation:glow 2s ease-in-out infinite} @keyframes glow{50%{box-shadow:0 0 0 1px var(--crit-line),0 0 22px -8px var(--crit)}}
- .card.off,.mini.off{opacity:.6}
- .c-head{display:flex;align-items:center;gap:10px} .c-id{flex:1;min-width:0;display:flex;align-items:baseline;gap:10px} .c-id b{font-size:17px;color:var(--accent);letter-spacing:.01em}
- .lvl{font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap}
- .lvl::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px;background:var(--lc,var(--muted))}
- .lvl.r-1{--lc:var(--ok)} .lvl.r-2{--lc:var(--warn)} .lvl.r-3{--lc:var(--crit)}
- .c-sub{font-size:12.5px;color:var(--muted);margin:3px 0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- .ring{width:40px;height:40px;flex:none;border-radius:50%;border:2.5px solid var(--rc,var(--line2));display:flex;align-items:center;justify-content:center}
- .ring b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums} .ring.small{width:30px;height:30px;border-width:2px} .ring.small b{font-size:13px}
- .sc-0{--rc:var(--line2)} .sc-1{--rc:var(--p1e)} .sc-2{--rc:var(--p2e)} .sc-3{--rc:var(--p3e);box-shadow:0 0 16px -4px var(--p3e)}
- .vit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.7fr) minmax(0,1.15fr) minmax(0,1fr);gap:8px}
- .vv{min-width:0;background:none!important;box-shadow:none!important}
- .vv span{display:block;font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--vc,var(--muted))}
- .vk-heart_rate{--vc:var(--v-hr)} .vk-spo2{--vc:var(--v-spo2)} .vk-bp{--vc:var(--v-bp)} .vk-temperature{--vc:var(--v-temp)} .vk-glucose{--vc:var(--v-glu)}
- .vv b{display:block;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.01em;margin-top:1px}
- .vv::after{content:"";display:block;height:3px;border-radius:3px;margin-top:6px;background:var(--line)}
- .vv.p1::after{background:var(--p1e)} .vv.p2::after{background:var(--p2e)} .vv.p3::after{background:var(--p3e)}
- .vv.pna b{color:var(--muted)} .vv.pna::after{background:repeating-linear-gradient(90deg,var(--line2) 0 4px,transparent 4px 7px)}
- .spark{width:100%;height:auto;display:block;overflow:visible;margin:10px 0 4px} .spark path{fill:none;stroke:var(--v-hr);stroke-width:1.7;stroke-linejoin:round;opacity:.7}
- .card.st-Critical .spark path{stroke:var(--crit);opacity:.95} .card.st-Warning .spark path{stroke:var(--warn);opacity:.9}
- .spark circle{fill:var(--crit);transform-box:fill-box;transform-origin:center}
- .spark circle.beat{animation:beat var(--beat,1s) ease-in-out infinite} @keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.7)}30%{transform:scale(1)}}
- .spark-none{font-size:12px;color:var(--muted);padding:8px 0}
- .c-foot{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted)} .c-foot .when{margin-left:auto}
- .state{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700} .state::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
- .t-Normal{color:var(--ok)} .t-Warning{color:var(--warn)} .t-Critical{color:var(--crit)} .t-off{color:var(--muted)} .sure{font-size:11.5px}
-
- .mini{display:flex;align-items:center;gap:10px;margin-top:8px;padding:9px 12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;color:var(--ink);transition:border-color .15s}
- .m-id{display:flex;flex-direction:column;gap:2px;min-width:52px} .m-id b{color:var(--accent);font-size:14px} .m-id .lvl{font-size:10.5px}
- .m-vals{display:flex;gap:8px;flex:1;min-width:0}
- .mv{flex:1 1 auto;font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;background:none!important;box-shadow:none!important}
- .mv small{display:block;font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--vc,var(--muted))} .mv.pna{color:var(--muted)}
- .mine{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:14px} .mine .card{margin-top:0}
-
- /* Pop-up for a new alert: slides in at the bottom right while the board is open */
- .toasts{position:fixed;right:22px;bottom:22px;z-index:60;display:flex;flex-direction:column;gap:10px;width:370px;max-width:calc(100vw - 28px)}
- .toast{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--crit-line);box-shadow:var(--lift),inset 4px 0 0 var(--crit);animation:toast-in .35s ease-out;transition:opacity .3s,transform .3s}
- .toast.out{opacity:0;transform:translateX(30px)} @keyframes toast-in{from{opacity:0;transform:translateY(18px)}}
- .toast-text{flex:1;min-width:0} .toast-text small{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--crit)}
- .toast-text b{display:block;font-size:15px;color:var(--crit-ink)} .toast-text .why{display:block;font-size:12.5px;color:var(--ink);margin:2px 0 6px}
- .toast-text a{font-weight:700;font-size:13px}
+ /* Pop-up for a new alert: bottom right, so it never covers the alert bar and its Acknowledge button */
+ .toasts{position:fixed;right:18px;bottom:18px;z-index:60;display:flex;flex-direction:column;gap:8px;width:min(440px,calc(100vw - 28px))}
+ .toast{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--crit-line);box-shadow:var(--lift),inset 3px 0 0 var(--crit-dot);animation:toast-in .3s ease-out;transition:opacity .3s,transform .3s}
+ .toast.out{opacity:0;transform:translateY(10px)} @keyframes toast-in{from{opacity:0;transform:translateY(14px)}}
+ .alarm-icon{color:var(--crit-dot);margin-top:2px}
+ .toast-text{flex:1;min-width:0} .toast-text small{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--crit)}
+ .toast-text b{display:block;font-size:15px;font-weight:600;color:var(--ink)} .toast-text .why{display:block;font-size:12.5px;color:var(--muted);margin:2px 0 6px}
+ .toast-text a{font-weight:600;font-size:13px}
  .toast-x{background:none;border:0;color:var(--muted);font-size:20px;line-height:1;cursor:pointer;padding:0 2px} .toast-x:hover{color:var(--ink)}
- .lost{background:var(--crit-bg);color:var(--crit);border-color:var(--crit-line)}
- .lane-body,.rail-list{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
- .lane-body::-webkit-scrollbar,.rail-list::-webkit-scrollbar{width:8px} .lane-body::-webkit-scrollbar-thumb,.rail-list::-webkit-scrollbar-thumb{background:var(--line2);border-radius:8px}
+ .pl-body,.rail{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
  @media (min-width:1101px) and (min-height:600px){
   .content{height:100vh} main{flex:1;min-height:0;display:flex;flex-direction:column}
-  #board{flex:1;min-height:0} .wall{height:100%} .board-grid{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)} .lanes{height:100%;min-height:0;grid-template-rows:minmax(0,1fr)} .rail,.lane{min-height:0}
-  .lane-body{flex:1;min-height:0;overflow-y:auto;margin:0 -6px;padding:0 6px 6px}
-  .alerts-box{min-height:0} .rail-list{min-height:0;overflow-y:auto;margin-right:-4px;padding-right:4px}
+  #board{flex:1;min-height:0} .wall{height:100%} .board-grid{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)} .rail,.plist{min-height:0}
+  .pl-body{flex:1;min-height:0;overflow-y:auto;margin-right:-6px;padding-right:6px}
+  .rail{overflow-y:auto;margin-right:-4px;padding-right:4px}
  }
- @media (max-width:1100px){.board-grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.lanes{grid-template-columns:1fr}
-  .lane-body{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px}.lane-empty{grid-column:1/-1}.lane-body .card,.lane-body .mini{margin-top:10px}}
+ /* Laptop screens (900 px high or less): tighter cards, so all five patients fit on one screen */
+ @media (min-width:1101px) and (max-height:900px){
+  .kpi{padding:10px 16px 20px} .kpi-ico{width:42px;height:42px} .kpi-txt b{font-size:26px}
+  .rail{gap:10px} .summary{padding:12px 14px 10px} .gauge{width:68px;height:68px}
+  .quick{padding:10px 12px} .qa-tile{padding:6px 8px} .qa-ico{width:28px;height:28px}
+  .prow{padding:8px 10px 7px;gap:5px} .pl-body{gap:8px} .pc-strip{height:30px;padding-top:12px} .pc-strip>.pv-l{top:1px} .pv{padding:3px 2px} .pc-score{padding:2px 8px 3px} .pc-score b{font-size:21px}
+  .abar{min-height:46px;padding:6px 12px 6px 14px} .wall{gap:12px}
+  .kpi{padding:8px 14px 14px} .kpi-ico{width:36px;height:36px} .kpi-ico svg{width:22px;height:22px} .kpi-txt b{font-size:22px} .wave{height:18px}
+  .plist{padding:12px 14px 10px} .plist .sec-head{padding-bottom:8px} .pr-who{gap:1px} .pr-top b{font-size:17px}
+ }
+ @media (max-width:1100px){.board-grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ @media (max-width:1100px){.abar{flex-wrap:wrap}.abar-text{flex-basis:calc(100% - 40px)}}
+ @media (max-width:760px){.kpis{grid-template-columns:1fr}.abar-text{flex-direction:column;gap:2px}.abar-text span{white-space:normal}}
 </style>{% endblock %}
+{% block live %}<div class="conn" id="clock" role="status"><b><i class="dot"></i>Device feed connected</b><small id="clockTxt">Live monitoring…</small><svg class="ecg" viewBox="0 0 220 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30h70l8-6 6 6h18l6-24 8 34 7-16 5 6h92"/></svg></div>{% endblock %}
 {% block body %}
-<div class="page-head"><div>
-  <div class="crumbs">MedLink Community Health Trust</div>
+<div class="page-head{{ ' sr-only' if role != 'patient' }}"><div>
   <h1>{{ 'My readings' if role == 'patient' else 'Ward board' }}</h1>
-  <p class="page-sub sr-only">{% if role == 'patient' %}My latest readings, updated every {{ poll }} seconds.{% else %}{{ 'My patients' if role == 'clinician' else 'All patients' }}, sorted into lanes by what to do next. Updated every {{ poll }} seconds.{% endif %}</p></div>
-  <div class="clock" id="clock" role="status"><span class="beat-dot"></span><span id="clockTxt">Live</span></div>
+  <p class="page-sub">{% if role == 'patient' %}My latest readings, updated every {{ poll }} seconds.{% else %}{{ 'My patients' if role == 'clinician' else 'All patients' }}, most urgent first.{% endif %}</p></div>
 </div>
 <div id="board">{% include "_board.html" %}</div>
 {% if role != 'patient' %}<div class="toasts" id="toasts" aria-live="assertive"></div>{% endif %}
 {% endblock %}
 {% block scripts %}<script>
-/* Every few seconds, ask the dashboard for the board's new rows and swap them in: no page reload.
-   Stops while the tab is in the background, and says so if the connection is lost. */
+/* Every few seconds (5 by default, or what Settings says), ask the dashboard for the board's new cards and swap them in:
+   no page reload. Stops while the tab is in the background or updates are paused, and says so if the connection is lost. */
 (function(){
-  var POLL = {{ poll }} * 1000, wrap = document.getElementById("board"), clock = document.getElementById("clock"), txt = document.getElementById("clockTxt");
+  var POLL = {{ poll }} * 1000, timer = null, wrap = document.getElementById("board"), clock = document.getElementById("clock"), txt = document.getElementById("clockTxt");
   var showOff = false; try { showOff = sessionStorage.getItem("sv-show-off") === "1"; } catch (e) {}
   var title = document.title, normalTitle = title, drawnAt = Date.now(), blink = null;
 {% if role != 'patient' %}
@@ -141,31 +171,36 @@
   var role = {{ role|tojson }}, toasts = document.getElementById("toasts"), chart = "{{ url_for('patient', pid='PID') }}";
   var BELL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15L6 16z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20.5a2 2 0 004 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
   function closeToast(el){ el.classList.add("out"); setTimeout(function(){ if (el.parentNode) el.parentNode.removeChild(el); }, 300); }
-  function popUp(a){
-    var el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "alert");
-    el.innerHTML = '<span class="alarm-icon" aria-hidden="true">' + BELL + '</span><div class="toast-text"><small>New alert</small><b></b><span class="why"></span><a>Open chart</a></div><button type="button" class="toast-x" aria-label="Close">&times;</button>';
-    el.querySelector("b").textContent = a.pid + " needs a clinician"; el.querySelector(".why").textContent = a.why;
-    el.querySelector("a").href = chart.replace("PID", encodeURIComponent(a.pid));
-    el.querySelector(".toast-x").onclick = function(){ closeToast(el); };
-    toasts.appendChild(el); while (toasts.children.length > 3) toasts.removeChild(toasts.firstChild);
-    setTimeout(function(){ closeToast(el); }, 15000);
+  /* One pop-up at a time: a newer alert replaces the old pop-up, and several at once become "+2 more".
+     Settings can turn pop-ups off; the alert bar, the bell and the tab title still show every alert. */
+  function popUp(a, more){
     if (role === "clinician") {                    /* a new alert on my patient is also a new notification for me */
       var s = document.querySelector(".notes summary"), n = s && s.querySelector(".num");
       if (s && !n) { n = document.createElement("span"); n.className = "num"; n.textContent = "0"; s.appendChild(n); }
-      if (n) n.textContent = (parseInt(n.textContent, 10) || 0) + 1;
+      if (n) n.textContent = (parseInt(n.textContent, 10) || 0) + 1 + more;
     }
     var k = 0; clearInterval(blink);               /* the tab title blinks, so it is seen from another tab */
     blink = setInterval(function(){ document.title = k % 2 ? normalTitle : "New alert: " + a.pid; if (++k > 11) { clearInterval(blink); blink = null; document.title = normalTitle; } }, 1000);
+    if (!SV.popups()) return;
+    while (toasts.firstChild) toasts.removeChild(toasts.firstChild);
+    var el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "alert");
+    el.innerHTML = '<span class="alarm-icon" aria-hidden="true">' + BELL + '</span><div class="toast-text"><small>New alert</small><b></b><span class="why"></span><a>Open chart</a></div><button type="button" class="toast-x" aria-label="Close">&times;</button>';
+    el.querySelector("b").textContent = a.pid + " needs a clinician" + (more ? " (+" + more + " more)" : ""); el.querySelector(".why").textContent = a.why;
+    el.querySelector("a").href = chart.replace("PID", encodeURIComponent(a.pid));
+    el.querySelector(".toast-x").onclick = function(){ closeToast(el); };
+    toasts.appendChild(el);
+    setTimeout(function(){ closeToast(el); }, 15000);
   }
 {% else %}
   var seen = {}; function popUp(){}                 /* patients get no alerts on their board */
 {% endif %}
-  var conn = document.getElementById("conn"), connTxt = document.getElementById("connTxt"), syncTxt = document.getElementById("syncTxt");
-  function stamp(){ var t = new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", second: "2-digit"});
-    txt.textContent = "Live · updated " + t;
-    if (conn) { conn.classList.remove("lost"); connTxt.textContent = "Connected"; syncTxt.textContent = "Last sync: " + t; } }
-  function lost(){ if (conn) { conn.classList.add("lost"); connTxt.textContent = "Connection lost"; syncTxt.textContent = "Retrying every few seconds"; } }
+  function stamp(){ txt.textContent = "Live · updated " + new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", second: "2-digit"}); }
+  function next(){ clearTimeout(timer); timer = null; var ms = SV.every();
+    if (ms === null) { clock.classList.remove("lost"); clock.classList.add("paused"); txt.textContent = "Updates paused · Settings"; return; }
+    clock.classList.remove("paused"); timer = setTimeout(tick, ms); }
+  document.addEventListener("sv-prefs", function(){ wire(); var was = !timer; next(); if (was && timer) { clearTimeout(timer); timer = setTimeout(tick, 300); } });
   function wire(){ drawnAt = Date.now();
+    wrap.querySelectorAll("[data-every]").forEach(function(el){ el.textContent = SV.everyText(); });
     var n = wrap.querySelector("[data-open-alerts]"), k = n ? parseInt(n.getAttribute("data-open-alerts"), 10) || 0 : 0;
     normalTitle = (k ? "(" + k + (k === 1 ? " alert) " : " alerts) ") : "") + title;   /* seen even from another tab */
     if (!blink) document.title = normalTitle;
@@ -176,14 +211,16 @@
     wrap.querySelectorAll(".countdown").forEach(function(el){ var left = Math.max(0, Math.round(parseInt(el.getAttribute("data-left"), 10) - gone));
       el.textContent = left ? Math.floor(left / 60) + ":" + ("0" + left % 60).slice(-2) : "a moment"; }); }, 1000);
   function tick(){
-    if (document.hidden) { setTimeout(tick, POLL); return; }
+    if (document.hidden) { timer = setTimeout(tick, POLL); return; }
     fetch("{{ url_for('monitor_data') }}", {credentials: "same-origin", headers: {"Accept": "application/json"}})
       .then(function(r){ if (r.status === 401) { location.href = "{{ url_for('login') }}"; throw 0; } if (!r.ok) throw r.status; return r.json(); })
       .then(function(d){ wrap.innerHTML = d.html; wire(); clock.classList.remove("lost"); stamp();
-        (d.alerts || []).forEach(function(a){ if (!seen[a.id]) { seen[a.id] = true; popUp(a); } }); })
-      .catch(function(){ lost(); clock.classList.add("lost"); txt.textContent = "Connection lost · retrying"; })
-      .then(function(){ setTimeout(tick, POLL); });
+        var news = (d.alerts || []).filter(function(a){ return !seen[a.id]; });   /* a new alert: one pop-up, the alert bar and the card pulse */
+        news.forEach(function(a){ seen[a.id] = true; var card = wrap.querySelector('.prow[data-pid="' + a.pid + '"]'); if (card) card.classList.add("fresh"); });
+        if (news.length) { popUp(news[0], news.length - 1); var bar = wrap.querySelector(".abar.on"); if (bar) bar.classList.add("fresh"); } })
+      .catch(function(){ clock.classList.add("lost"); txt.textContent = "Connection lost · retrying"; })
+      .then(next);
   }
-  wire(); stamp(); setTimeout(tick, POLL);
+  wire(); stamp(); next();
 })();
 </script>{% endblock %}

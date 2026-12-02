@@ -11,7 +11,8 @@ from .security import hash_password
 DEMO_USERS = [("admin", "admin", "Admin (MedLink)"), ("dr_khan", "clinician", "Dr Khan"), ("dr_obi", "clinician", "Dr Obi")]
 
 
-def seed(db_path, patients_csv, password=None, n_patients=None):
+def seed(db_path, patients_csv, password=None, n_patients=None, obi=None):
+    """obi: the patient IDs that go to dr_obi (the demo ward gives him two). Without it the patients alternate between the two clinicians."""
     password = password or os.environ.get("DEMO_PASSWORD", "change-me-please")
     conn = init_db(db_path)
     ids = {}
@@ -23,7 +24,8 @@ def seed(db_path, patients_csv, password=None, n_patients=None):
     if n_patients:
         patients = patients.head(n_patients)
     for i, p in enumerate(patients.itertuples(index=False)):
-        clinician = ids["dr_khan"] if i % 2 == 0 else ids["dr_obi"]          # two clinicians share the patients
+        mine = (p.patient_id not in obi) if obi else (i % 2 == 0)
+        clinician = ids["dr_khan"] if mine else ids["dr_obi"]                 # two clinicians share the patients
         conn.execute("INSERT OR IGNORE INTO patients(id, risk_level, diabetic, conditions, age, clinician_id) VALUES (?,?,?,?,?,?)",
                      (p.patient_id, int(p.risk_level), int(p.diabetic), p.conditions or "", int(p.age), clinician))
         conn.execute("INSERT OR IGNORE INTO patient_state(patient_id) VALUES (?)", (p.patient_id,))
@@ -37,5 +39,7 @@ def seed(db_path, patients_csv, password=None, n_patients=None):
 
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[1]
-    n = seed(os.environ.get("DATABASE_PATH", root / "data" / "smartvitals.db"), root / "data" / "sim_patients.csv", n_patients=15)
+    # The demo ward: 6 patients, never more, so every screen is easy to read and explain. dr_khan looks after 5
+    # (P001, P003, P004, P005, P006); dr_obi keeps P002, so the access-control demo (dr_khan refused P002) still works.
+    n = seed(os.environ.get("DATABASE_PATH", root / "data" / "smartvitals.db"), root / "data" / "sim_patients.csv", n_patients=6, obi=("P002",))
     print("Seeded", n, "patients")

@@ -68,7 +68,7 @@ def test_dashboard_ward_board_updates_live_and_shows_notifications():
         assert dash.get("/monitor").status_code == 302                              # old address: now the ward board itself
         home = dash.get("/").get_data(as_text=True)
         assert "Ward board" in home and "Notifications" in home and "CRITICAL: patient P001" in home
-        assert 'class="vv v vk-heart_rate p' in home and 'lane-act' in home and "Ward pulse" in home and "Open alerts" in home   # vital tiles coloured by points, in lanes
+        assert 'class="pv vk-heart_rate p' in home and 'ln-act' in home and "The ward at a glance" in home and "Open alerts" in home   # vitals coloured by points, grouped by lane
         data = dash.get("/monitor/data").get_json()
         assert {p["id"] for p in data["patients"]} == {"P001", "P003", "P005"} and "P001" in data["html"] and "P002" not in data["html"]
     finally:
@@ -108,7 +108,7 @@ def test_dashboard_alert_banner_can_acknowledge_and_only_returns_to_this_site():
         r = dash.post(f"/ack/{alert_id}", data={"csrf": csrf, "back": "/"})
         assert r.headers["Location"].endswith("/")
         home = dash.get("/").get_data(as_text=True)
-        assert "P001 needs a clinician" not in home and "No open alerts" in home
+        assert "P001 needs a clinician" not in home and "No alerts at the moment" in home
         dash.post("/logout", data={"csrf": csrf})
         csrf = re.search(r'name="csrf" value="([0-9a-f]+)"', dash.get("/login").get_data(as_text=True)).group(1)
         dash.post("/login", data={"username": "patient_p001", "password": PASSWORD, "csrf": csrf})
@@ -135,6 +135,10 @@ def test_ward_board_puts_each_patient_in_the_right_lane():                      
     p1 = board["lanes"][0]["rows"][0]
     assert p1["ring"] == 2 and {c["key"]: c["points"] for c in p1["cells"]}["spo2"] == 3     # a 3-point vital makes the ring amber
     assert dict((name, n) for name, n, _ in board["pulse"]) == {"Critical": 1, "Warning": 1, "Normal": 2, "No reading": 1, "Offline": 1}
+    sm = board["summary"]                                                                    # the ward summary is written by fixed rules
+    assert sm["level"] == "crit" and sm["headline"] == "2 patients need action" and sm["focus"] == "P1"
+    assert sm["lines"] == ["P1: Critical · heart rate 135 bpm", "P3: alert waiting", "P2: Warning",
+                           "and 1 more in the list", "Sensor offline: P5"]
 
 
 def test_live_patient_page_new_alert_pop_up_data_and_small_stable_cards():                  # R4, R5, R8
@@ -156,7 +160,11 @@ def test_live_patient_page_new_alert_pop_up_data_and_small_stable_cards():      
         data = dash.get("/monitor/data").get_json()
         assert [a["pid"] for a in data["alerts"]] == ["P001"] and "points" in data["alerts"][0]["why"]   # what the pop-up shows
         home = dash.get("/").get_data(as_text=True)
-        assert 'id="toasts"' in home and 'class="mini' in home                                         # pop-up area; stable patients as small cards
+        assert 'id="toasts"' in home and 'class="prow' in home                                         # pop-up area; one card per patient
+        rows = re.findall(r'<a class="prow.*?</a>', home, re.S)
+        assert rows and all(r.count('class="pv ') == 5 and 'class="pill s-' in r and 'Score' in r for r in rows)   # every card: the decision, the score, the same 5 vitals
+        assert all(f"{name}</span><b>" in home for name in ("HR", "SpO2", "BP", "Temp", "Glu"))                 # every vital is named on its tile
+        assert all(f"<i>{u}</i>" in home for u in ("bpm", "%", "mmHg", "°C", "mg/dL"))                          # and has its unit under the number
         home_csrf = re.search(r'name="csrf" value="([0-9a-f]+)"', home).group(1)
         dash.post("/logout", data={"csrf": home_csrf})
         csrf = re.search(r'name="csrf" value="([0-9a-f]+)"', dash.get("/login").get_data(as_text=True)).group(1)

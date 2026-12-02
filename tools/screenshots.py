@@ -12,7 +12,7 @@ logs in as the right person for each screenshot and saves:
   02_patient_trends.png     the trend charts of a patient with an open alert         R6, R8, T5, T6
   03_alerts.png             the Alerts page (dr_khan)                                 R4, T3
   04_access_refused.png     dr_khan opening dr_obi's patient P002: refused           R5, T4
-  05_limits_saved_P004.png  the SpO2 alert limits dr_obi saved for P004 only           R10, T11
+  05_limits_saved_P004.png  the SpO2 alert limits dr_khan saved for P004 only           R10, T11
   06_audit_log.png          the audit log showing that change (admin)                R5, R10, T11
   07_sensor_problems.png    the sensor problems the system caught for a patient      R9, T7, T8, T9
 Screenshots 08 (tests passing) and 11 (door check) are of the terminal: take those with Windows + Shift + S.
@@ -130,8 +130,8 @@ def main():
             save(page, "07_sensor_problems.png", full_page=True)
         page.close()
 
-        # 05: dr_obi saves SpO2 alert limits for P004 only
-        page = login("dr_obi")
+        # 05: dr_khan saves SpO2 alert limits for P004 only
+        page = login("dr_khan")
         page.goto(base + "/patient/P004")
         page.fill('input[name="spo2.crit_low"]', "90")
         page.fill('input[name="spo2.warn_low"]', "94")
