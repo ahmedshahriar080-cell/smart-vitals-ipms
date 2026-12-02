@@ -80,7 +80,7 @@
  .pv{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:5px 2px 4px;border-radius:9px;text-align:center}
  .pv-l{display:flex;align-items:center;gap:3px;font-size:11px;color:var(--muted);white-space:nowrap}
  .pv-l svg{flex:none} .vk-heart_rate svg{color:var(--v-hr)} .vk-spo2 svg{color:var(--v-spo2)} .vk-bp svg{color:var(--v-bp)} .vk-temperature svg{color:var(--v-temp)} .vk-glucose svg{color:var(--v-glu)}
- .pv b{font-size:17px;font-weight:600;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+ .pv b{font-size:17px;font-weight:500;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
  .pv i{font-style:normal;font-size:11px;color:var(--muted);white-space:nowrap}
  .pv.p1{box-shadow:inset 0 -2px 0 var(--p1e)} .pv.p2{box-shadow:inset 0 -2px 0 var(--p2e)} .pv.p3{box-shadow:inset 0 -2px 0 var(--p3e)}
  .pv.pna{background:none} .pv.pna b{color:var(--muted);font-weight:400}
@@ -112,12 +112,8 @@
 
  /* The patient role: their own card */
  .ring{width:40px;height:40px;flex:none;border-radius:50%;border:2px solid var(--sb,var(--line2));display:flex;align-items:center;justify-content:center} .ring b{font-size:15px;font-weight:600}
- .mine{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:14px}
- .card{display:block;padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:18px;color:var(--ink)} .card:hover{text-decoration:none;border-color:var(--accent)}
- .c-head{display:flex;align-items:center;gap:10px;margin-bottom:12px} .c-id{flex:1;display:flex;align-items:center;gap:8px} .c-id b{font-size:17px}
- .vit{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px} .vv{background:none!important;box-shadow:none!important} .vv span{display:block;font-size:11.5px;color:var(--muted)} .vv i{font-style:normal}
- .vv b{display:block;font-size:20px;font-weight:600} .vv.pna b{color:var(--muted);font-weight:400}
- .c-foot{display:flex;align-items:center;justify-content:space-between;margin-top:12px} .c-when{font-size:12px;color:var(--muted)}
+ .mine{grid-template-columns:minmax(0,440px)}             /* a patient sees the same card as the staff, minus the triage words */
+ .mine .prow.prow{--lc:var(--ok-dot);border:1px solid var(--glass-line-2,var(--line2));background:var(--glass-2,var(--surface-2))} .mine .lane-tag,.mine .pr-alert{display:none} .mine .pc-open{margin-left:auto}
 
  /* Pop-up for a new alert: bottom right, so it never covers the alert bar and its Acknowledge button */
  .toasts{position:fixed;right:18px;bottom:18px;z-index:60;display:flex;flex-direction:column;gap:8px;width:min(440px,calc(100vw - 28px))}
@@ -144,6 +140,21 @@
   .abar{min-height:46px;padding:6px 12px 6px 14px} .wall{gap:12px}
   .kpi{padding:8px 14px 14px} .kpi-ico{width:36px;height:36px} .kpi-ico svg{width:22px;height:22px} .kpi-txt b{font-size:22px} .wave{height:18px}
   .plist{padding:12px 14px 10px} .plist .sec-head{padding-bottom:8px} .pr-who{gap:1px} .pr-top b{font-size:17px}
+ }
+ /* Big screens: three cards a row, and no empty slot: when the last row is short, its cards widen to fill it
+    (5 patients = 3 + 2 wide; 4 = 2 + 2; 7 = 3 + 2 + 2). With 4 or more patients the cards also grow to the panel's
+    height, and the extra room goes to the heart-rate strip, so the panel is never half empty. */
+ @media (min-width:1101px){
+  .pl-body:not(.mine){grid-template-columns:repeat(6,minmax(0,1fr))}
+  .pl-body:not(.mine)>.prow{grid-column:span 2}
+  .pl-body:not(.mine)>.prow:last-child:nth-child(3n+2),.pl-body:not(.mine)>.prow:nth-last-child(2):nth-child(3n+1),
+  .pl-body:not(.mine)>.prow:nth-last-child(4):nth-child(3n+1),.pl-body:not(.mine)>.prow:nth-last-child(3):nth-child(3n+2),
+  .pl-body:not(.mine)>.prow:nth-last-child(2):nth-child(3n+3),.pl-body:not(.mine)>.prow:last-child:nth-child(3n+4){grid-column:span 3}
+ }
+ @media (min-width:1101px) and (min-height:600px){
+  .pl-body.fill{grid-auto-rows:minmax(min-content,1fr);align-content:stretch}
+  .pl-body.fill .pc-strip{flex:1 1 0;height:auto;min-height:30px;display:flex;flex-direction:column}
+  .pl-body.fill .spark-wrap{flex:1 1 0;height:auto;min-height:14px}
  }
  @media (max-width:1100px){.board-grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
  @media (max-width:1100px){.abar{flex-wrap:wrap}.abar-text{flex-basis:calc(100% - 40px)}}
@@ -178,6 +189,9 @@
       var s = document.querySelector(".notes summary"), n = s && s.querySelector(".num");
       if (s && !n) { n = document.createElement("span"); n.className = "num"; n.textContent = "0"; s.appendChild(n); }
       if (n) n.textContent = (parseInt(n.textContent, 10) || 0) + 1 + more;
+      var side = document.querySelector('.nav a[title="Alerts"]'), m = side && side.querySelector(".num");   /* and the sidebar's count */
+      if (side && !m) { m = document.createElement("span"); m.className = "num"; m.textContent = "0"; side.appendChild(m); }
+      if (m) m.textContent = (parseInt(m.textContent, 10) || 0) + 1 + more;
     }
     var k = 0; clearInterval(blink);               /* the tab title blinks, so it is seen from another tab */
     blink = setInterval(function(){ document.title = k % 2 ? normalTitle : "New alert: " + a.pid; if (++k > 11) { clearInterval(blink); blink = null; document.title = normalTitle; } }, 1000);

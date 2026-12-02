@@ -9,14 +9,14 @@
 ## What it does
 Each patient wears sensors for heart rate, blood oxygen (SpO2), blood pressure, temperature and, for patients with diabetes, glucose. Their phone sends one reading a minute to the system. The model labels every reading; when a patient has two Critical readings in a row (or one the model is at least 90% sure of), their clinician gets **one alert per episode**, with the patient ID, the vital signs and the time. An alert nobody acknowledges within 5 minutes is escalated to the admins.
 
-Clinicians see only their own patients: a security check tries 34 ways in as the wrong person, and all 34 are refused and logged ([`docs/results/try_the_doors.md`](docs/results/try_the_doors.md)). The system is a prototype for teaching, uses only simulated data, and is not a medical device: the clinician decides.
+Clinicians see only their own patients: a security check tries 34 ways in as the wrong person, and all 34 are refused; 22 refused attempts are written to the audit log ([`docs/results/try_the_doors.md`](docs/results/try_the_doors.md)). The system is a prototype for teaching, uses only simulated data, and is not a medical device: the clinician decides.
 
 ## The dashboard: an observation chart
 The design is modelled on the paper **NEWS2 observation chart** used in UK hospitals: each vital sign is coloured by its points in the same NEWS2-style rule that labelled the training data (plain 0, light amber 1, amber 2, red 3). So the screen shows *why* a patient is flagged, not only *that* they are.
 
 The demo ward has **6 patients**, never more: dr_khan looks after 5, dr_obi looks after P002 (so the access-control demo still works), and the admin sees all 6. The design is calm: three colours only, and amber or red appear only where something is wrong. The full design specification (colours with measured contrast, components, accessibility, breakpoints) is in [`docs/design-system.md`](docs/design-system.md).
 
-The colour theme, "Monochrome blue", uses only three colours, each with one meaning: **blue** (one hue in shades, built on #131F39) for everything, **amber** for watch and **red** for act now. On a quiet ward the screen is all blue, so anything amber or red needs a look. Teal and light warm-stone versions are one file each in `docs/themes/`. Critical is never shown by colour alone: it always comes with its word, its score and its alert. Status colours (blue Normal, amber Warning, red Critical) and NEWS2 point colours (amber for 1 and 2, red for 3) always mean the same thing. All of the dashboard's colours are in one file, [`dashboard/templates/_theme.html`](dashboard/templates/_theme.html).
+The colour theme, "Charcoal", is a neutral near-black page (like a hospital monitor) with only three colours, each with one meaning: **blue** for everything that is not an alarm, **amber** for watch and **red** for act now. On a quiet ward the screen is all blue, so anything amber or red needs a look. Teal and light warm-stone versions are one file each in `docs/themes/`. Critical is never shown by colour alone: it always comes with its word, its score and its alert. Status colours (blue Normal, amber Warning, red Critical) and NEWS2 point colours (amber for 1 and 2, red for 3) always mean the same thing. All of the dashboard's colours are in one file, [`dashboard/templates/_theme.html`](dashboard/templates/_theme.html).
 
 | Page | What it shows, in one sentence |
 |---|---|
@@ -117,8 +117,9 @@ I used Claude (Anthropic's AI assistant) during this project, and I declare it h
 - **Code:** Claude wrote most of the code and automatic tests with me, step by step, and explained each part. This includes the model scorecard, which found the sensor-dropout weakness, the fix in ADR 4, the security door check and the carbon estimate. I ran everything on my own computer, reported problems, and checked the results.
 - **Design:** Claude produced the dashboard design (the observation-chart idea, colours and layout) and the design specification at my request.
 - **Documentation:** Claude filled in the requirements checklist, the test plan and this README from my project's results, and drew the architecture diagram. I checked them against my own screenshots.
-- **My own work:** I set up and ran the system, Docker and GitHub on my computer, ran the tests and took all the screenshots.
-- **Report:** I write the technical report myself; Claude explains concepts and gives feedback on my drafts.
+- **Presentation:** Claude built the slides and speaker notes from the project's results at my request; I present them myself.
+- **My own work:** I set up and ran the system, Docker and GitHub on my computer, ran the tests, and chose the design direction (three colours, one card per patient, five patients per clinician). Screenshots 01 to 07 are made by the project's screenshot tool (`python -m tools.screenshots`).
+- **Report:** I wrote the technical report myself. Claude explained concepts, gave feedback, suggested edits that I accepted or rejected, and, at my request, added the set-book references and citations, corrected a few sentences after the dashboard changed, and shortened repeated sentences to fit the word limit.
 
 ## References
 Harvard style: [`docs/report/references.md`](docs/report/references.md).

@@ -4,7 +4,7 @@
 {% set n_esc = alerts|selectattr('acknowledged_at', 'none')|selectattr('escalated_at')|list|length %}
 {% set n_ack = alerts|rejectattr('acknowledged_at', 'none')|list|length %}
 {% block body %}
-<div class="page-head"><div><div class="crumbs">MedLink Community Health Trust</div><h1>Alerts</h1>
+<div class="page-head"><div><h1>Alerts</h1>
   <p class="page-sub">One alert per episode. An alert nobody acknowledges is escalated to the admins after the escalation time.</p></div></div>
 <div class="counters">
   <div class="counter c-crit"><b>{{ n_open }}</b><span>open: waiting for a clinician</span></div>
@@ -14,9 +14,9 @@
 <section class="panel">
  <div class="panel-head"><div><h2>Alert list</h2><p class="muted">Newest first. Acknowledge an alert once you have reviewed the patient.</p></div>
   <div class="fchips" role="group" aria-label="Filter alerts">{% for f in ['All', 'open', 'escalated', 'acknowledged'] %}<button type="button" class="fchip{{ ' on' if f == 'All' }}" data-f="{{ f }}" aria-pressed="{{ 'true' if f == 'All' else 'false' }}">{{ f|capitalize }}</button>{% endfor %}</div></div>
- <table id="alist"><tr><th>Raised</th><th>Patient</th><th>Vitals and why</th><th>Status</th><th></th></tr>
+ <table id="alist"><tr><th>Raised</th><th>Patient</th><th>Why</th><th>Status</th><th></th></tr>
  {% for a in alerts %}{% set st = 'acknowledged' if a.acknowledged_at else ('escalated' if a.escalated_at else 'open') %}<tr data-status="{{ st }}"><td class="num" style="white-space:nowrap">{{ a.created_at[11:19] }}<br><span class="muted">{{ a.created_at[:10] }}</span></td><td><a href="{{ url_for('patient', pid=a.patient_id) }}"><b>{{ a.patient_id }}</b></a></td>
- <td>{% for k,v in a.vitals.items() %}{{ NAMES[k] }} {{ '%g' % v }} {{ UNITS[k] }}{% if not loop.last %} · {% endif %}{% endfor %}<br><span class="muted">{{ a.reasons|join(' · ') }}</span></td>
+ <td>{{ a.reasons|join(' · ') }}<br><span class="muted">All vitals: {% for k,v in a.vitals.items() %}{{ NAMES[k] }} {{ '%g' % v }} {{ UNITS[k] }}{% if not loop.last %} · {% endif %}{% endfor %}</span></td>
  <td><span class="pill s-{{ st }}">{{ st }}</span></td>
  <td>{% if not a.acknowledged_at %}<form method="post" action="{{ url_for('ack', alert_id=a.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ url_for('alerts') }}"><button class="btn small">Acknowledge</button></form>{% endif %}</td></tr>
  {% else %}<tr><td colspan="5" class="muted">No alerts.</td></tr>{% endfor %}</table>

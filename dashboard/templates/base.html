@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Smart Vitals{% endblock %}</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23120d10'/%3E%3Cpath d='M4 16h5l3-8 5 16 4-11 2 3h5' fill='none' stroke='%23fb7185' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c0d0f'/%3E%3Cpath d='M4 16h5l3-8 5 16 4-11 2 3h5' fill='none' stroke='%237d9de8' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 {% block refresh %}{% endblock %}
 {% include "_theme.html" %}
 <style>
@@ -173,7 +173,7 @@
 </aside>
 <div class="content">
 <header class="head">
-  <div class="hello"><span class="avatar" aria-hidden="true">{{ initials }}</span><span><small>Welcome back,</small><b>{{ user }}<svg width="20" height="20" viewBox="0 0 24 24" aria-label="Signed in" role="img"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" style="stroke:var(--bg)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></b><span>{{ {'clinician': 'Clinician', 'admin': 'Administrator', 'patient': 'Patient'}.get(role, role) }} · MedLink Community Health Trust</span></span></div>
+  <div class="hello"><span class="avatar" aria-hidden="true">{{ initials }}</span><span><small>Welcome back,</small><b>{{ user }}</b><span>{{ {'clinician': 'Clinician', 'admin': 'Administrator', 'patient': 'Patient'}.get(role, role) }} · MedLink Community Health Trust</span></span></div>
   <div class="head-right">
     {% if role in ('clinician', 'admin') %}<button type="button" class="help glass" data-open="howDlg" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.9"/><path d="M9.6 9.4a2.5 2.5 0 014.8 1c0 1.7-2.4 2.1-2.4 3.6M12 17h.01" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>How it works</span></button>{% endif %}
     <span class="today"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span id="today"></span></span>

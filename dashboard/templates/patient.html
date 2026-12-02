@@ -45,7 +45,7 @@
 {% block live %}{% if role != 'patient' %}<div class="conn" id="clock" role="status"><b><i class="dot"></i>Device feed connected</b><small id="clockTxt">Live monitoring…</small><svg class="ecg" viewBox="0 0 220 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30h70l8-6 6 6h18l6-24 8 34 7-16 5 6h92"/></svg></div>{% else %}{{ super() }}{% endif %}{% endblock %}
 {% block body %}
 <div class="page-head"><div>
-  <div class="crumbs"><a href="{{ url_for('home') }}">Ward board</a> / Patient</div>
+  <div class="crumbs"><a href="{{ url_for('home') }}">{{ 'My readings' if role == 'patient' else 'Ward board' }}</a> / {{ 'Details' if role == 'patient' else 'Patient' }}</div>
   <h1>Patient {{ pid }}</h1>
   <p class="page-sub">{% if info.age %}{{ info.age }} years · {% endif %}{% if info.risk_level %}<span class="lvl r-{{ info.risk_level }}">{{ {1:'Low',2:'Medium',3:'High'}.get(info.risk_level,'') }} risk</span> · {% endif %}{{ info.conditions.replace(',', ', ') if info.conditions else 'no conditions recorded' }}{% if info.diabetic %} · glucose monitored{% endif %}</p>
 </div><div class="head-right"><div id="livePill">{% set part = 'pill' %}{% include "_strip.html" with context %}</div></div></div>

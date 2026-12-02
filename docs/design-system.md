@@ -20,22 +20,23 @@ no build step, on purpose (see *Decisions* at the end).
 | **Accessible** | Keyboard, screen reader, colour-vision differences | WCAG 2.1 AA contrast (measured below), focus ring, skip link, labels on every region, a number and a word beside every colour |
 | **Standard and unique** | Familiar health-dashboard layout, its own look | The layout of a modern health dashboard (sidebar, welcome header, alert bar, tinted summary cards, patient cards with a monitor strip and the score in the corner, a summary in words, quick actions), in one blue, with amber and red kept for patients who need a clinician. The summary looks like the AI summaries in the reference, but it is written by fixed rules, so it is never made up |
 
-## 2. Colour system: "Monochrome blue", three colours, one meaning each
+## 2. Colour system: "Charcoal", three colours, one meaning each
 
 A dashboard is easier to read, and looks calmer and more professional, when it uses few colours and each one always means
-the same thing. Smart Vitals uses **three**:
+the same thing. Smart Vitals uses **three**, on a **neutral charcoal** page (Joy's pick of the two finalists): near-black like a
+hospital monitor, so nothing is tinted and the alarm colours stand out cleanly.
 
 | Colour | Means | Where |
 |---|---|---|
-| **Blue**, one hue (222°) in darker and lighter shades, built on `#131F39` | Everything that is not an alarm | Page `#111827`, cards `#1A2132`, sidebar `#0A0F19`, buttons `#244BA8`, links and icons `#8EAAEB`, *Normal* `#6989D3`, the heart-rate line of a stable patient |
+| **Blue**, one hue (222°) in darker and lighter shades | Everything that is not an alarm | Buttons `#244BA8`, links and icons `#9DB6EF`, *Normal* `#6989D3`, the heart-rate line of a stable patient. The page `#121316`, cards `#1C1D21` and sidebar `#0C0D0F` are neutral charcoal, not a colour |
 | **Amber** `#F59E0B` | Watch | *Warning*; a vital that scores 1 point (light amber) or 2 points (amber); the dashed frame of a *Watch* card; an escalated alert |
 | **Red** `#F87171` | Act now | *Critical*; open alerts; a vital that scores 3 points; the solid frame of an *Act now* card |
 
-So on a quiet ward the screen is all blue, and anything amber or red is something to look at.
+So on a quiet ward the screen is charcoal and blue, and anything amber or red is something to look at. Red is never used for buttons or the menu (it was in the earlier crimson theme), so it only ever means *act now*.
 
 **Glass.** Panels, cards, pop-ups and the sign-in card are frosted glass: slightly see-through, with a soft blur of the canvas
-behind them (`backdrop-filter`), a gentle top-left-to-bottom-right gradient and a thin light edge, on a canvas with two soft
-blue glows. The glass stays in the same blue, so it adds depth without adding a colour. It is all in
+behind them (`backdrop-filter`), a gentle top-left-to-bottom-right gradient and a thin light edge, on a canvas with the faintest
+cool glow. The glass stays neutral charcoal, so it adds depth without adding a colour. It is all in
 [`_glass.html`](../dashboard/templates/_glass.html) (loaded after every page's own styles) with its values in `_theme.html`;
 a theme without glass values keeps plain surfaces, and browsers without blur get solid ones. Every text colour was measured on
 the lightest point of the glass over the brightest part of the canvas: 5.6:1 or more. Red and amber never stand
@@ -64,17 +65,17 @@ and *Deep teal* are the earlier, more colourful versions.
 
 | Pair | Contrast |
 |---|---|
-| Body text on a glass panel | 12.9 |
+| Body text on a glass panel | 13.4 |
 | Any text on glass (lightest glass point over the brightest canvas glow, red and amber tints included) | 5.6 at least |
-| Muted text on a glass panel / on an *Act now* card / on the page | 7.7 / 6.2 / 9.3 |
+| Muted text on a glass panel / on an *Act now* card / on the page | 7.6 / 6.1 / 9.2 |
 | Muted text on the strongest corner of a tinted card | 4.9 at least |
-| Links on a glass panel; white on the blue button (its lightest end) | 7.2; 5.7 |
+| Links on a glass panel; white on the blue button (its lightest end) | 7.6; 5.7 |
 | White on the red count badge | 4.8 |
 | Normal / Warning / Critical text on its soft pill | 7.0 / 8.5 / 8.8 |
 | 1-point / 2-point / 3-point number on its tint | 10.2 / 8.0 / 6.7 |
 | Sidebar: text / muted text on the feed box | 15.3 / 7.8 |
 
-The two other monochrome themes were measured the same way: at least 4.6:1 (teal) and 4.8:1 (warm stone) for every text.
+The other themes were measured the same way: at least 4.6:1 (teal), 4.8:1 (warm stone) and 5.6:1 (blue) for every text.
 
 ### How it got here
 
@@ -88,7 +89,8 @@ The two other monochrome themes were measured the same way: at least 4.6:1 (teal
 | Warm stone | Joy's #E9E7E1: a light stone page with white cards, the dark sidebar and crimson; kept in `docs/themes/warm-stone.html` |
 | Four dark colours tried (#1F2E2C, #131F39, #180E3F, #324947) | Each still used many colours at once |
 | Light glass (from a pasted prompt) | Not chosen: Joy kept the three-colour blue and asked for the glass effect on it |
-| **Monochrome blue, glass** | One hue in shades, built on #131F39, plus amber and red only for alarms, on frosted-glass surfaces: the calmest and easiest to explain. Teal and warm stone versions kept |
+| Monochrome blue, glass | One hue in shades, built on #131F39, on frosted glass; kept in `docs/themes/monochrome-blue.html` |
+| **Charcoal, glass** | Joy compared the blue board with the charcoal-and-crimson one and preferred the charcoal page. Kept: the charcoal page from that one, and blue buttons, the three-colour rule and glass from the blue one, so red still means only *act now* |
 
 | Bug found in review | Fix |
 |---|---|
@@ -99,7 +101,7 @@ The two other monochrome themes were measured the same way: at least 4.6:1 (teal
 
 ```
 ┌ sidebar ─────┐┌──────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ ♥ Smart      ││ (DK) Welcome back, Dr Khan ✓                          (?) How it works · 2 Dec · bell 3                  │
+│ ♥ Smart      ││ (DK) Welcome back, Dr Khan                            (?) How it works · 2 Dec · bell 3                  │
 │   Vitals     ││ ┌ (!) P001 needs a clinician · HR 168 (3 points)  escalates in 1:28  +2 more  Open chart [Acknowledge] ┐ │
 │ Ward board   ││ └──────────────────────────────────────────────────────────────────────────────────────────────────────┘ │
 │ Alerts 3     ││ ┌ Patients 5 ┐  ┌ Critical 0 ┐  ┌ Warning 1 ┐  ┌ Open alerts 3 ┐   (tinted, with waves)                  │
@@ -117,10 +119,10 @@ The two other monochrome themes were measured the same way: at least 4.6:1 (teal
 | Part | What it shows |
 |---|---|
 | **Sidebar** | The heart logo, *Smart Vitals · Health Monitoring System*, the pages (Ward board, Alerts with its count, Audit log for admins, Log out), and at the bottom the **Device feed connected** box with a heartbeat line; it says *Live · updated 20:55:35* and turns red with *Connection lost · retrying* if the updates stop. On a laptop (861 to 1499 px wide) the sidebar shrinks to icons |
-| **Header** | The user's initials, *Welcome back,* the name with a signed-in tick, and their role and organisation (*Clinician · MedLink Community Health Trust*); on the right the date and time and the notifications bell |
+| **Header** | The user's initials, *Welcome back,* the name, and their role and organisation (*Clinician · MedLink Community Health Trust*); on the right the date and time and the notifications bell |
 | **Summary cards** | Patients (and sensors streaming), Critical, Warning, Open alerts. Each tinted in its own colour, with an icon and a soft wave along the bottom; a card at 0 is paler |
 | **Alert bar** | *Across the top, always in view.* The oldest open alert: *P001 needs a clinician*, its reasons, the escalation countdown, *+2 more* (to the Alerts page), Open chart and Acknowledge. Amber once escalated; green *No alerts at the moment* when there is none, so the page never jumps |
-| **Patients** | *Most urgent first. Click a card for details.* One card per patient, three to a row. At the top: the ID and the model's decision as a pill; risk, age and conditions; and the **score** big in the corner, tinted by its NEWS2 band. Then a **monitor strip**: the heart rate over the last hour on a faint grid, with a beating dot at the end. Then the **five vitals**, each with its own icon and name, the number and its unit; a vital that scores 1 or 2 points is tinted amber, 3 points red. At the bottom: what to do (*Act now*, *Watch*, *Stable*), the time of the last reading, and *1 alert waiting* or *Open ›*. The **frame** says what to do in shape as well as colour: **solid red** act now (Critical, or an alert nobody has acknowledged), **dashed amber** watch (Warning, or a rejected reading), **plain** stable. A card flashes when its patient gets a new alert |
+| **Patients** | *Most urgent first. Click a card for details.* One card per patient, three to a row; a short last row widens to fill the panel (5 patients = 3 + 2 wide), and with 4 or more patients the cards grow to the panel's height, the extra room going to a bigger heart-rate strip, so the panel is never half empty. Vital numbers are medium weight (500), like professional monitors; sans-serif with tabular figures, never a serif. At the top: the ID and the model's decision as a pill; risk, age and conditions; and the **score** big in the corner, tinted by its NEWS2 band. Then a **monitor strip**: the heart rate over the last hour on a faint grid, with a beating dot at the end. Then the **five vitals**, each with its own icon and name, the number and its unit; a vital that scores 1 or 2 points is tinted amber, 3 points red. At the bottom: what to do (*Act now*, *Watch*, *Stable*), the time of the last reading, and *1 alert waiting* or *Open ›*. The **frame** says what to do in shape as well as colour: **solid red** act now (Critical, or an alert nobody has acknowledged), **dashed amber** watch (Warning, or a rejected reading), **plain** stable. A card flashes when its patient gets a new alert |
 | **Ward summary** | *Written from the live readings by fixed rules.* A ring that fills with the share of stable patients (*3/5 stable*), coloured green, amber or red; a headline (*2 patients need action*, *1 patient to watch*, *All patients stable*); up to three short lines for the patients at the top of the list, each with the vital that scores the most points (*P003: Critical · heart rate 113 bpm*, *P005: alert waiting*), *and 2 more in the list* if there are more, and any sensor that is offline. No AI: the same rules as the list, put into words |
 | **Quick actions** | Four tiles: Open (the patient at the top of the list), Alert history, **Export CSV** (the list as a CSV file: the same patients as the board, written to the audit log, no caching, and a cell that starts with = + - or @ is made safe so a spreadsheet cannot run it) and **Alert limits** (the Settings page). Clinicians and admins only |
 | **How it works** (pop-up) | From the header, or *How to read a card* above the patients. Four numbered ideas: every reading gets points (with the 1, 2, 3 point tints), the model makes the decision (the three pills), cards are sorted by what to do (the three frames), and alerts reach a person and are followed up (escalation after 5 minutes, all audited) |
@@ -128,7 +130,7 @@ The two other monochrome themes were measured the same way: at least 4.6:1 (teal
 | **Records page** | Two tabs, one job each. **Vitals history**: readings newest first, filtered by patient, status (Normal, Warning, Critical) and period (15 minutes to 12 hours), at most the newest 100; each vital tinted by its points, with the score and the model's decision. **Alert log**: every alert's outcome (acknowledged, escalated or open), who acknowledged it and how long it took, with the totals and the median time to acknowledge. *Export CSV* (latest readings) at the top. Acting on open alerts stays on the Alerts page |
 | **Alert limits page** (`/settings`) | Each patient's own alert limits in one table (*Model only* when none are set), each with *Change* (to that patient's limits form). Reached from the Settings pop-up and the *Alert limits* quick action |
 | **Patient page** | Four vital cards like the reference (icon, value, change from an hour ago, what the points mean, a trend wave), the trend chart beside *Health status*, then recent readings beside the patient's alerts, sensor problems and alert limits; all updated live |
-| **Sign-in page** | A split screen: on the left the brand panel (logo, *Real-time NEWS2 patient triage and telemetry*, three points, "a teaching prototype, not a medical device"); on the right the sign-in card (Clinician ID, password with show or hide and a Caps Lock warning, *Remember this session*, Sign in, and a *Demo access* note naming the accounts, never the password) |
+| **Sign-in page** | A split screen: on the left the brand panel (logo, *Remote patient monitoring*, three short points, "simulated patients only, not a medical device"); on the right the sign-in card (username, password with show or hide and a Caps Lock warning, *Remember me*, Sign in, and a *Demo access* note naming the accounts, never the password) |
 
 **Typography:** Inter if the computer has it, then Segoe UI Variable (Windows), then the system font: no web-font download.
 Every number uses tabular figures, so digits do not jitter during the 5-second updates. Two weights: regular (400) for labels
@@ -142,7 +144,7 @@ and supporting text, semi-bold (600) for names, numbers and headings.
 | New alert | **One pop-up at a time**, at the bottom right where it covers nothing you need, for 15 seconds (or until closed): a newer alert replaces it, and several at once read "P005 needs a clinician (+1 more)". The alert bar and the patient's card pulse; the tab title blinks "New alert: P005"; the bell's count goes up. Settings can turn the pop-up off, never the rest |
 | Escalation countdown | Ticks every second on each open alert; amber when escalated to the admins |
 | Acknowledge | One click from the alert bar, the Alerts page or the patient page; the dashboard comes back to where you were |
-| Remember this session | Off by default (shared ward computers). Ticked, the sign-in survives closing the browser, but never longer than the API's 60-minute sign-in |
+| Remember me | Off by default (shared ward computers). Ticked, the sign-in survives closing the browser, but never longer than the API's 60-minute sign-in |
 | Tooltips | Hover a value for its name, unit and points; the ring for what the score means; a patient's details line for the full list of conditions |
 | Motion | The pop-up slides in, the alert bar's bell rings now and then, and the last point of each heart-rate line beats. All motion stops for people who ask for reduced motion |
 
@@ -226,5 +228,5 @@ and supporting text, semi-bold (600) for names, numbers and headings.
 - **No React or other front-end framework.** A few pages with live rows; server-rendered Jinja plus a little JavaScript does
   that with no build step, runs offline in Docker, and sends less to the browser.
 - **No "AI assistant" card.** The reference has one; Smart Vitals shows only what its model and rules really produce.
-- **Remember this session is off by default, and capped** at the 60-minute sign-in, because ward computers are shared.
+- **Remember me is off by default, and capped** at the 60-minute sign-in, because ward computers are shared.
 - **The demo note on the sign-in page names the accounts, never the password.** A test checks this.

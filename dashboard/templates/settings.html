@@ -7,7 +7,7 @@
 {% macro limit(v, lim) %}{% set parts = [] %}{% if lim.crit_low is not none %}{% set _ = parts.append('Critical below ' ~ '%g' % lim.crit_low) %}{% endif %}{% if lim.warn_low is not none %}{% set _ = parts.append('Warning below ' ~ '%g' % lim.warn_low) %}{% endif %}{% if lim.warn_high is not none %}{% set _ = parts.append('Warning above ' ~ '%g' % lim.warn_high) %}{% endif %}{% if lim.crit_high is not none %}{% set _ = parts.append('Critical above ' ~ '%g' % lim.crit_high) %}{% endif %}{% for p in parts %}{{ p }}{% if not loop.last %}<br>{% endif %}{% endfor %}{% endmacro %}
 {% block body %}
 <div class="page-head"><div><h1>Alert limits</h1>
-  <p class="page-sub">Each patient's own limits, used beside the model. Display settings (refresh, pop-ups) are in the Settings pop-up.</p></div></div>
+  <p class="page-sub">Each patient's own alert limits. Screen settings (refresh, pop-ups) are in the Settings pop-up.</p></div></div>
 <section class="panel">
  <div class="panel-head"><div><h2>Limits by patient</h2><p class="muted">A patient's own limits are used beside the model: beyond a critical limit a reading is Critical and raises an alert; beyond a warning limit it is at least Warning. "Model only" means no limits are set.</p></div></div>
  <div class="tbl-wrap"><table id="slist">

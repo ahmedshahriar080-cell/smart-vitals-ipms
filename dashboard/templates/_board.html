@@ -8,7 +8,7 @@
      4. on the right, the ward summary (the board in plain sentences, written by fixed rules) and quick actions.
    How to read a card is one click away (the "How it works" pop-up in base.html), so the board itself stays uncluttered.
    Every panel has the same top: a title and one line saying what it shows.
-   The patient role sees only their own card (macro bed). #}
+   The patient role sees only their own card: the same card, without the staff's triage words (act now, alerts). #}
 {% set c = board.counts %}
 {% macro wave(tone) %}<svg class="wave" viewBox="0 0 360 48" preserveAspectRatio="none" aria-hidden="true"><path class="wf" d="M0 32C40 18 70 40 110 30S180 12 220 24 300 44 360 22V48H0Z"/><path class="wl" d="M0 32C40 18 70 40 110 30S180 12 220 24 300 44 360 22"/></svg>{% endmacro %}
 
@@ -28,15 +28,10 @@
 </a>{% endmacro %}
 
 {# The patient role: their own readings as one card #}
-{% macro bed(r) %}<a class="card st-{{ r.status or 'none' }}{{ ' off' if r.offline }}" href="{{ url_for('patient', pid=r.id) }}" aria-label="Patient {{ r.id }}, {{ r.status or 'no status' }}">
-  <div class="c-head"><div class="c-id"><b>{{ r.id }}</b><span class="lvl r-{{ r.risk_level }}">{{ r.risk }} risk</span></div>
-    <div class="ring sc-{{ 'x' if r.ring is none else r.ring }}" title="Score: the total points of all vitals (NEWS2-style)"><b>{{ '–' if r.score is none else r.score }}</b></div></div>
-  <div class="vit">{% for cell in r.cells %}<div class="vv vk-{{ cell.key }} {{ 'pna' if cell.points is none else 'p' ~ cell.points }}" title="{{ cell.label }}"><span>{{ cell.short }}{% if cell.unit %} <i>{{ cell.unit }}</i>{% endif %}</span><b>{{ cell.text }}</b></div>{% endfor %}</div>
-  <div class="c-foot">{% if r.status %}<span class="pill s-{{ r.status }}">{{ r.status }}</span>{% else %}<span class="pill s-NoData">No data</span>{% endif %}<span class="c-when">{{ r.ago }}</span></div>
-</a>{% endmacro %}
 
 {% if role == 'patient' %}
-<div class="mine">{% for r in board.rows + board.offline %}{{ bed(r) }}{% else %}<p class="muted">No readings yet.</p>{% endfor %}</div>
+<div class="mine pl-body">{% for lane in board.lanes %}{% for r in lane.rows %}{{ prow(r, lane.key) }}{% endfor %}{% endfor %}{% for r in board.offline %}{{ prow(r, 'stable') }}{% endfor %}
+ {% if not board.rows and not board.offline %}<p class="muted">No readings yet.</p>{% endif %}</div>
 {% else %}
 {% set esc = board.banner|selectattr('escalated')|list|length %}
 {% set first = board.banner[0] if board.banner else none %}
@@ -66,7 +61,7 @@
  <div class="board-grid">
   <section class="plist board" aria-label="Patients">
    <header class="sec-head"><h2>Patients <span class="n">{{ c.total }}</span></h2><p>Most urgent first. Click a card for details. <span data-every>Updated every {{ poll }} seconds.</span></p><a href="#howDlg" data-open="howDlg" aria-haspopup="dialog">How to read a card</a></header>
-   <div class="pl-body" tabindex="0" aria-label="Patient list">
+   <div class="pl-body{{ ' fill' if board.rows|length >= 4 }}" tabindex="0" aria-label="Patient list">
    {% for lane in board.lanes %}{% for r in lane.rows %}{{ prow(r, lane.key) }}{% endfor %}{% endfor %}
    {% if not board.rows %}<p class="grp-empty">No readings yet.</p>{% endif %}
    </div>
@@ -75,7 +70,7 @@
   <aside class="rail" aria-label="Ward summary and quick actions">
    {% set sm = board.summary %}
    <section class="summary s-{{ sm.level }}" aria-label="Ward summary">
-    <header class="sec-head"><h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" fill="currentColor" opacity=".9"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" fill="currentColor" opacity=".6"/></svg>Ward summary</h2><p>Written from the live readings by fixed rules</p></header>
+    <header class="sec-head"><h2>Ward summary</h2><p>Written from the live readings by fixed rules</p></header>
     <div class="sum-body">
      <div class="gauge" aria-hidden="true"><svg viewBox="0 0 120 120"><circle class="g-track" cx="60" cy="60" r="50"/><circle class="g-val" cx="60" cy="60" r="50" style="stroke-dasharray:{{ '%.1f' % (314.2 * sm.share) }} 314.2"/></svg>
       <span class="g-mid"><b>{{ sm.stable }}/{{ c.total }}</b><small>stable</small></span></div>
