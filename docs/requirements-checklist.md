@@ -30,5 +30,5 @@ Every requirement and required output from the assessment brief, in the brief's 
 | Output 6 | A 10-minute presentation and demonstration of your working system | LO4 | Slides, `docs/report/presentation-plan.md` | [ ] ready, not yet given |
 
 **Status on 3 December 2026.** Outputs are ticked only where the evidence is in place.
-- **Output 4:** Screenshot 09 (the independent results) is in the folder.
+- **Output 4:** screenshots 09 (the independent results) and 10 (Docker running) are in the folder.
 - **Output 6:** the slides, demo plan and demo tool are ready, but the presentation has not been given yet.

@@ -1,7 +1,7 @@
 # Screenshots: the evidence
 
 Screenshots 01 to 07 are taken by `python -m tools.screenshots` while the system runs (`docker compose up --build`).
-08 and 11 are the terminal output of `python -m pytest -v` and `python -m tools.try_the_doors`, run on 3 December 2026 with the system running; 09 is a picture of the saved results file `docs/results/independent_evaluation.md`; 10 must be taken on a computer with Docker.
+08 and 11 are the terminal output of `python -m pytest -v` and `python -m tools.try_the_doors`, run on 3 December 2026 with the system running; 09 is a picture of the saved results file `docs/results/independent_evaluation.md`; 10 was taken on my own computer with Docker on 3 December 2026.
 
 | No. | File | What it shows | Evidence for |
 |---|---|---|---|
