@@ -45,6 +45,20 @@ def test_t2_model_beats_baseline_on_unseen_patients_and_reaches_the_target():
     assert s["F1 (macro)"] > 0.31 + 0.2                              # the always-Normal baseline scores about 0.31
 
 
+def test_the_model_is_chosen_on_validation_never_on_the_test_patients():
+    """The choice reads only the learning patients' out-of-fold (validation) scores. Here the test scores point the other
+    way, and the choice must not follow them; near-equal false alarms are a tie that goes to the smaller model file."""
+    from svitals.training import choose_model
+    def r(val_recall, val_fa, kb, test_recall, test_fa):
+        return {"validation": {"recall: Critical": val_recall, "false alarms per 100 Normal": val_fa, "model KB": kb},
+                "tuned": {"recall: Critical": test_recall, "false alarms per 100 Normal": test_fa}}
+    results = {"big": r(0.93, 0.45, 5000, 0.80, 9.0), "small": r(0.92, 0.48, 400, 0.80, 9.0),
+               "test favourite": r(0.85, 0.10, 100, 0.99, 0.01), "baseline": {"argmax": {}}}
+    assert choose_model(results) == "small"                              # 0.48 is within 0.1 of 0.45: the smaller file wins
+    results["small"]["validation"]["false alarms per 100 Normal"] = 0.70
+    assert choose_model(results) == "big"                                # no longer a tie: the fewest false alarms win
+
+
 def test_t1_simulator_makes_the_readings_and_the_problems_it_promises():
     cohort = simulate_cohort(10, 10, seed=1)
     assert len(cohort) == 100 and cohort["patient_id"].nunique() == 10

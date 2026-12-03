@@ -4,8 +4,9 @@
      2. the patient selector: every patient's ID with a status dot; one click shows that patient below, without a reload;
      3. the selected patient: status, score, the five vitals with their change from about an hour ago, and one vital's
         trend chart (tabs for the vital, buttons for 1, 6 or 12 hours); the full record and history are one link away;
-     4. the open alerts, oldest first, each with Open and Acknowledge;
-     5. on the right, the ward summary (written by fixed rules) and quick actions.
+     4. on the right, at the top: the open alerts, oldest first, two short lines each (line 1: the patient, who opens
+        them, and Acknowledge; line 2: the countdown to escalation, then the reasons), so they are on a laptop's first screen;
+     5. under them, the ward summary (written by fixed rules) and quick actions.
    view "list" (the Patient List): every patient as a card, most urgent first; a card selects that patient on the overview.
    The patient role sees only their own card: the same card, without the staff's triage words (act now, alerts). #}
 {% set c = board.counts %}
@@ -102,22 +103,19 @@
       <a href="{{ url_for('patient', pid=r.id) }}">Full record and history <span aria-hidden="true">›</span></a></p>
     </div>
    </section>
+  </div>
 
+  <aside class="rail" aria-label="Open alerts, ward summary and quick actions">
    <section class="alist" aria-label="Open alerts">
     <header class="sec-head"><h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4l9 16H3z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4.5M12 17.2v.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Open alerts <span class="n{{ ' hot' if board.banner }}">{{ board.banner|length }}</span></h2><a href="{{ url_for('alerts') }}">View all alerts <span aria-hidden="true">→</span></a></header>
     {% if board.banner %}<ul class="al-body">{% for a in board.banner %}
-     <li class="al-row{{ ' esc' if a.escalated }}{{ ' sel' if a.pid == r.id }}" data-alert="{{ a.id }}">
-      <i class="al-dot" aria-hidden="true"></i><b class="al-pid">{{ a.pid }}</b><span class="al-why" title="{{ a.why }}">{{ a.why }}</span>
-      <span class="al-time">Raised {{ a.raised }}{% if not a.escalated and a.left_text %} · escalates in <b class="countdown" data-left="{{ a.left }}">{{ a.left_text }}</b>{% endif %}</span>
-      <span class="pill {{ 's-Warning' if a.escalated else 's-Critical' }}" title="{{ 'Nobody acknowledged it within the time, so the admins were told' if a.escalated else 'Raised by Critical readings' }}">{{ 'Escalated' if a.escalated else 'Critical' }}</span>
-      <a class="al-open" href="{{ url_for('home', p=a.pid, v=sel.vital, h=sel.hours) }}" data-pick="{{ a.pid }}" aria-label="Open {{ a.pid }}">Open</a>
+     <li class="al-row{{ ' esc' if a.escalated }}{{ ' sel' if a.pid == r.id }}" data-alert="{{ a.id }}" title="{{ a.pid }}: {{ a.why }} · raised {{ a.raised }}">
+      <i class="al-dot" aria-hidden="true"></i><a class="al-pid" href="{{ url_for('home', p=a.pid, v=sel.vital, h=sel.hours) }}" data-pick="{{ a.pid }}" aria-label="Open {{ a.pid }}">{{ a.pid }}</a>
       <form method="post" action="{{ url_for('ack', alert_id=a.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ url_for('home', p=r.id, v=sel.vital, h=sel.hours) }}"><button class="btn small" aria-label="Acknowledge the alert for {{ a.pid }}">Acknowledge</button></form>
+      <span class="al-sub"><span class="al-time">{% if a.escalated %}<span class="esc-tag">Escalated</span>{% elif a.left_text %}escalates in <b class="countdown" data-left="{{ a.left }}">{{ a.left_text }}</b>{% else %}raised {{ a.raised }}{% endif %}</span><span class="al-why">{{ a.why }}</span></span>
      </li>{% endfor %}
     </ul>{% else %}<p class="al-none">No open alerts: every alert has been acknowledged.</p>{% endif %}
    </section>
-  </div>
-
-  <aside class="rail" aria-label="Ward summary and quick actions">
    <section class="summary s-{{ sm.level }}" aria-label="Ward summary">
     <header class="sec-head"><h2 title="Written from the live readings by fixed rules">Ward summary</h2></header>
     <div class="ws-stats">

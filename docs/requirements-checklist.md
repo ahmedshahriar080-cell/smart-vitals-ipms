@@ -1,6 +1,6 @@
 # Requirements checklist
 
-Every requirement and required output from the assessment brief, in the brief's own order, with where it is built in this system and the test that proves it. Test IDs (T1 to T12) are in [`test-plan.md`](test-plan.md); screenshots are in [`screenshots/`](screenshots/). The wording is a summary: the brief is the authority.
+Every requirement and required output from the assessment brief, in the brief's own order, with where it is built in this system and the test that proves it. Test IDs (T1 to T15) are in [`test-plan.md`](test-plan.md); screenshots are in [`screenshots/`](screenshots/). The wording is a summary: the brief is the authority.
 
 ## The system (rules and requirements)
 
@@ -22,9 +22,13 @@ Every requirement and required output from the assessment brief, in the brief's 
 
 | ID | The brief requires | Outcome | Where | Done |
 |---|---|---|---|---|
-| Output 1 | A critical evaluation of at least two approaches (e.g. model types, or edge versus cloud), justifying your choice | LO1 | `docs/approaches.md`, report | [ ] |
+| Output 1 | A critical evaluation of at least two approaches (e.g. model types, or edge versus cloud), justifying your choice | LO1 | `docs/approaches.md` (three models; edge, cloud and split, with measurements), report section 2, ADR 2 and 3 | [x] |
 | Output 2 | A working IPMS: IoT-style ingestion, a trained and evaluated model, a clinician dashboard, in an appropriate architecture | LO2 | repository, demo | [x] |
-| Output 3 | The ethical, security, privacy, sustainability and societal implications, and how your design addresses them | LO3 | `docs/ethics-security-checklist.md`, report | [ ] |
-| Output 4 | Thorough testing, including model metrics (accuracy, precision, recall, F1, confusion matrix), with screenshots and test cases | | `docs/test-plan.md`, `docs/results/` | [ ] |
-| Output 5 | A professional technical report with Harvard referencing: design, data and model decisions, assumptions, testing, limitations | LO3, LO4 | `docs/report/` | [ ] |
-| Output 6 | A 10-minute presentation and demonstration of your working system | LO4 | `docs/report/presentation-plan.md` | [ ] |
+| Output 3 | The ethical, security, privacy, sustainability and societal implications, and how your design addresses them | LO3 | `docs/ethics-security-checklist.md` (all five, with a hazard log), `docs/results/carbon.md`, report | [x] |
+| Output 4 | Thorough testing, including model metrics (accuracy, precision, recall, F1, confusion matrix), with screenshots and test cases | | `docs/test-plan.md` (T1 to T15), `docs/results/` (including `independent_evaluation.md` and two confusion matrices), screenshots 01 to 09 and 11 | [x] (see the note below) |
+| Output 5 | A professional technical report with Harvard referencing: design, data and model decisions, assumptions, testing, limitations | LO3, LO4 | The report (Word and PDF, handed in on its own); outline and references in `docs/report/` | [x] |
+| Output 6 | A 10-minute presentation and demonstration of your working system | LO4 | Slides, `docs/report/presentation-plan.md` | [ ] ready, not yet given |
+
+**Status on 3 December 2026.** Outputs are ticked only where the evidence is in place.
+- **Output 4:** Screenshot 09 (the independent results) is in the folder.
+- **Output 6:** the slides, demo plan and demo tool are ready, but the presentation has not been given yet.

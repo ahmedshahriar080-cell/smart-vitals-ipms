@@ -1,0 +1,179 @@
+{
+  "model": "gradient boosting",
+  "critical_threshold": 0.05,
+  "new cohort": {
+    "patients": 120,
+    "minutes": 600,
+    "seed": 20261203
+  },
+  "results": {
+    "held-out 30 (development)": {
+      "patients": 30,
+      "readings": 17696,
+      "Critical readings": 1173,
+      "model": {
+        "accuracy": 0.9438856238698011,
+        "balanced accuracy": 0.8840034533980364,
+        "F1 (macro)": 0.8303122583016411,
+        "precision: Normal": 0.9971988795518207,
+        "recall: Normal": 0.9617183896685775,
+        "precision: Warning": 0.6618754277891855,
+        "recall: Warning": 0.7184249628528975,
+        "precision: Critical": 0.7133917396745932,
+        "recall: Critical": 0.9718670076726342,
+        "false alarms per 100 Normal": 0.7906700929037358,
+        "Critical missed": 33,
+        "Critical readings": 1173
+      },
+      "model + safety floor": {
+        "accuracy": 0.9426989150090416,
+        "balanced accuracy": 0.8866522078660887,
+        "F1 (macro)": 0.829302798198272,
+        "precision: Normal": 0.997670754264575,
+        "recall: Normal": 0.9595440469130921,
+        "precision: Warning": 0.6531713900134952,
+        "recall: Warning": 0.7191679049034175,
+        "precision: Critical": 0.7118119975262832,
+        "recall: Critical": 0.9812446717817562,
+        "false alarms per 100 Normal": 0.8038479277854649,
+        "Critical missed": 22,
+        "Critical readings": 1173
+      },
+      "alerts (model + safety floor)": {
+        "episodes": 41,
+        "found": 40,
+        "missed": 1,
+        "false alerts": 5,
+        "alerts": 40
+      },
+      "confusion (model + safety floor)": [
+        [
+          14563,
+          492,
+          122
+        ],
+        [
+          34,
+          968,
+          344
+        ],
+        [
+          0,
+          22,
+          1151
+        ]
+      ],
+      "by group (model + safety floor)": {
+        "Low risk": {
+          "patients": 7,
+          "Critical readings": 74,
+          "recall: Critical": 0.9594594594594594
+        },
+        "Medium risk": {
+          "patients": 14,
+          "Critical readings": 681,
+          "recall: Critical": 0.9955947136563876
+        },
+        "High risk": {
+          "patients": 9,
+          "Critical readings": 418,
+          "recall: Critical": 0.9617224880382775
+        },
+        "no diabetes": {
+          "patients": 20,
+          "Critical readings": 855,
+          "recall: Critical": 0.9941520467836257
+        },
+        "diabetes": {
+          "patients": 10,
+          "Critical readings": 318,
+          "recall: Critical": 0.9465408805031447
+        }
+      }
+    },
+    "new 120 (independent)": {
+      "patients": 120,
+      "readings": 71069,
+      "Critical readings": 2826,
+      "model": {
+        "accuracy": 0.9484866819569714,
+        "balanced accuracy": 0.8730489400951451,
+        "F1 (macro)": 0.8155208395634878,
+        "precision: Normal": 0.992607131174354,
+        "recall: Normal": 0.9717854283426741,
+        "precision: Warning": 0.705336832895888,
+        "recall: Warning": 0.6958398066632142,
+        "precision: Critical": 0.6381110583768391,
+        "recall: Critical": 0.9515215852795471,
+        "false alarms per 100 Normal": 0.3410728582866293,
+        "Critical missed": 137,
+        "Critical readings": 2826
+      },
+      "model + safety floor": {
+        "accuracy": 0.9477409278306997,
+        "balanced accuracy": 0.884072810552153,
+        "F1 (macro)": 0.8177737358334868,
+        "precision: Normal": 0.9946231254932912,
+        "recall: Normal": 0.9685988791032826,
+        "precision: Warning": 0.6932794340576048,
+        "recall: Warning": 0.7105126877265665,
+        "precision: Critical": 0.6371640407784986,
+        "recall: Critical": 0.97310686482661,
+        "false alarms per 100 Normal": 0.34267413931144913,
+        "Critical missed": 76,
+        "Critical readings": 2826
+      },
+      "alerts (model + safety floor)": {
+        "episodes": 108,
+        "found": 104,
+        "missed": 4,
+        "false alerts": 49,
+        "alerts": 142
+      },
+      "confusion (model + safety floor)": [
+        [
+          60489,
+          1747,
+          214
+        ],
+        [
+          325,
+          4116,
+          1352
+        ],
+        [
+          2,
+          74,
+          2750
+        ]
+      ],
+      "by group (model + safety floor)": {
+        "Low risk": {
+          "patients": 37,
+          "Critical readings": 567,
+          "recall: Critical": 0.9929453262786596
+        },
+        "Medium risk": {
+          "patients": 65,
+          "Critical readings": 1557,
+          "recall: Critical": 0.9678869621066153
+        },
+        "High risk": {
+          "patients": 18,
+          "Critical readings": 702,
+          "recall: Critical": 0.9686609686609686
+        },
+        "no diabetes": {
+          "patients": 71,
+          "Critical readings": 1824,
+          "recall: Critical": 0.9912280701754386
+        },
+        "diabetes": {
+          "patients": 49,
+          "Critical readings": 1002,
+          "recall: Critical": 0.9401197604790419
+        }
+      }
+    }
+  }
+}

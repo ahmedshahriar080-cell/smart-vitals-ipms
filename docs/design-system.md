@@ -16,7 +16,7 @@ no build step, on purpose (see *Decisions* at the end).
 | **Easy to read** | A clinician sees in 2 seconds who needs help | The Ward Overview shows one selected patient at a time, large and uncluttered (after Joy's reference design); a coloured dot beside every patient's ID says who needs action (red), watching (amber) or nothing (blue). Each vital has its icon, name, unit and change since an hour ago, and is tinted only when it scores NEWS2-style points; the score sits in a ring beside the patient. The Patient List keeps one card per patient, most urgent first, the frame saying what to do in shape as well as colour |
 | **Simple** | One page, one job, less shown first | The Ward Overview shows only four summary cards, the patient selector, one patient, the open alerts and, on the right, the ward summary and quick actions. Every patient at once is one click away (Patient List); *How it works* and *Settings* open as pop-ups; Alerts and Records are pages in the sidebar (progressive disclosure) |
 | **Structured** | Every part is explained the same way | Every panel starts with a title and, where there is one, a link on the right (*View patient list*, *View all alerts*); *How to read a card* (on the Patient List) opens the key |
-| **Discoverable** | Nothing important is hidden | The Open alerts summary card, the red dots in the selector, the open alerts list (each with Open and Acknowledge), the sidebar count and the bell always agree; a new alert also pops up at the bottom right and makes the tab title blink, without changing the patient on screen |
+| **Discoverable** | Nothing important is hidden | The Open alerts summary card, the red dots in the selector, the open alerts list at the top right (each with Acknowledge; the patient's ID opens them), the sidebar count and the bell always agree; a new alert also pops up at the bottom right and makes the tab title blink, without changing the patient on screen |
 | **Accessible** | Keyboard, screen reader, colour-vision differences | WCAG 2.1 AA contrast (measured below), focus ring, skip link, labels on every region, a number and a word beside every colour |
 | **Standard and unique** | Familiar health-dashboard layout, its own look | The layout of Joy's reference health dashboard (sidebar with Ward Overview and Patient List, welcome header, tinted summary cards, a patient selector, one patient's vitals and chart, recent alerts, a ward summary and quick actions), in one blue, with amber and red kept for patients who need a clinician |
 
@@ -125,16 +125,16 @@ Numbers use tabular figures, so columns of readings line up.
 ┌ sidebar ──────┐┌──────────────────────────────────────────────────────────────────────────────────────────┐
 │ ♥ Smart       ││ (DK) Welcome back, Dr Khan                         (?) How it works · 3 Dec · bell 3       │
 │   Vitals      ││ ┌ 5 Patients ┐ ┌ 3 Open alerts ┐ ┌ 1 Warning ┐ ┌ 0 Critical ┐  (tinted, with waves)      │
-│ Ward Overview ││ ┌ Select patient ───────────── View patient list → ┐ ┌ Ward summary ───────────┐   │
-│ Patient List  ││ │ (● P001) (● P003) [● P004] (● P005) (● P006)      │ │ 5  Total patients       │   │
-│ Alerts 3      ││ ├ P004 [Warning] 1 alert waiting        Score (3) ──┤ │ 3  Patients need action │   │
-│ Records       ││ │ Age 61 y · Hypertension · Medium risk             │ │ • P004: alert waiting   │   │
-│ Settings      ││ │ [HR 82 ↑8] [SpO2 –] [BP 175/101 ↑3] [Temp] [Glu]  │ ├ Quick actions ──────────┤   │
-│ Log out       ││ │ [Heart rate|BP|SpO2|Temp]           [1h|6h|12h]   │ │ Open P004 · History     │   │
-│               ││ │ ~~~~~~~~~~~ trend chart, UTC ~~~~~~~~~~~~~~~~~~~  │ │ Export CSV · Limits     │   │
-│ ● Device feed ││ ├ ⚠ Open alerts 3 ─────────────── View all alerts → ┤ └─────────────────────────┘   │
-│   connected   ││ │ ● P001 Heart rate 168 … 3 min ago [Critical] Open [Acknowledge]                      │
-└───────────────┘└──────────────────────────────────────────────────────────────────────────────────────────┘
+│ Ward Overview ││ ┌ Select patient ───────────── View patient list → ┐ ┌ ⚠ Open alerts 3  View all → ┐ │
+│ Patient List  ││ │ (● P001) (● P003) [● P004] (● P005) (● P006)      │ │ ● P001       [Acknowledge]  │ │
+│ Alerts 3      ││ ├ P004 [Warning] 1 alert waiting        Score (3) ──┤ │   Escalated · Heart rate …  │ │
+│ Records       ││ │ Age 61 y · Hypertension · Medium risk             │ │ ● P004       [Acknowledge]  │ │
+│ Settings      ││ │ [HR 82 ↑8] [SpO2 –] [BP 175/101 ↑3] [Temp] [Glu]  │ │   escalates in 3:06 · SpO2 …│ │
+│ Log out       ││ │ [Heart rate|BP|SpO2|Temp]           [1h|6h|12h]   │ ├ Ward summary ───────────────┤ │
+│               ││ │ ~~~~~~~~~~~ trend chart, UTC ~~~~~~~~~~~~~~~~~~~  │ │ 5 patients · 3 need action  │ │
+│ ● Device feed ││ └───────────────────────────────────────────────────┘ ├ Quick actions ──────────────┤ │
+│   connected   ││                                                       │ Open P004 · History · CSV   │ │
+└───────────────┘└────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 | Part | What it shows |
@@ -144,7 +144,7 @@ Numbers use tabular figures, so columns of readings line up.
 | **Summary cards** | Patients (and sensors streaming), Open alerts, Warning, Critical, in the reference's order: the number, the name, one line. Each tinted in its own colour, with an icon and a soft wave along the bottom; a card at 0 is paler |
 | **Patient selector** | Every patient's ID as a button, in ID order, with a dot: red act now (Critical, or an alert waiting), amber watch, blue stable, grey sensor offline. The selected one is solid blue. One click changes the panel below at once, without a reload; the choice is kept in the address (`?p=`) |
 | **Selected patient** | The ID, the model's decision (the pill), alerts waiting, age, conditions, risk and how long ago the last reading came; the NEWS2-style score in a ring (dashed when a vital is missing); the five vitals, each with its change since about an hour ago ("missing now" when the latest reading lacks it; *not monitored* for glucose without diabetes); one vital's trend chart with tabs and 1, 6 or 12 hours, redrawn once a minute; *Full record and history* opens the patient page |
-| **Open alerts** | Every open alert, oldest first: a dot (red, amber once escalated), the patient, the reason, when it was raised, the escalation countdown, *Critical* or *Escalated*, **Open** (selects the patient) and **Acknowledge** |
+| **Open alerts** | At the top of the right column, so they are on a laptop's first screen. Every open alert, oldest first, two short lines: a dot (red, amber once escalated), the patient (a link that selects them) and **Acknowledge**; then the escalation countdown or *Escalated*, and the reason (cut with … if long; the whole reason is in the row's tooltip and on the Alerts page) |
 | **Patient List** | *Most urgent first. Click a patient to monitor them on the Ward Overview.* One card per patient, three to a row; a short last row widens to fill the panel (5 patients = 3 + 2 wide). A card selects that patient on the Ward Overview |
 | **Ward summary** | Written from the live readings by fixed rules (no AI). Total patients and how many need action, then one line for every patient who needs action or watching (six lines at most, then "and N more"), each with a dot in its colour |
 | **Quick actions** | Four tiles: Open (the patient at the top of the list), Alert history, **Export CSV** (the list as a CSV file: the same patients as the board, written to the audit log, no caching, and a cell that starts with = + - or @ is made safe so a spreadsheet cannot run it) and **Alert limits** (the Settings page). Clinicians and admins only |
@@ -187,7 +187,7 @@ and supporting text, semi-bold (600) for names, numbers and headings.
 | Score box and ring | `.pc-score.sc-0` … `.sc-3`, `.ring` | No colour in the NEWS2 low band (1 to 4); amber in the medium band (5 or 6, or 3 points in one vital); red at 7 or more |
 | Status pill | `.pill.s-Normal`, `.s-Warning`, `.s-Critical`, `.s-offline`, `.s-NoData` | A dot and a word, never colour alone; *Critical* is the one solid red pill, so it is found first |
 | Ward summary | `.summary.s-ok`, `.s-warn`, `.s-crit`, `.ws-stats`, `.ws-lines .lv-crit`, `.lv-warn`; `ward_summary()` in `app.py` | Two numbers, then one line for every patient who needs action or watching |
-| Open alerts | `.alist`, `.al-row`, `.al-row.esc`, `.al-row.sel`; from the same `banner` data as the summary card and badges | Every open alert, oldest first, with Open and Acknowledge |
+| Open alerts | `.alist`, `.al-row`, `.al-row.esc`, `.al-row.sel`; from the same `banner` data as the summary card and badges | Every open alert, oldest first, two lines each, with Acknowledge; at the top of the right column |
 | Quick action | `.qa`, `.qa-tile.q-urgent`, `.q-alerts`, `.q-export`, `.q-limits` | Icon and one word; the full action is in its label |
 | Live box | `.conn`, `.conn.lost`, `.ecg` | Sidebar |
 | Pop-up | `.toasts`, `.toast` | Bottom right |
@@ -241,7 +241,7 @@ and supporting text, semi-bold (600) for names, numbers and headings.
 
 1. **Cards like a bedside monitor.** Each card reads like the patient's own monitor: the score in the corner, the heart-rate strip, then the five vitals with their icons. It was modelled on real remote-monitoring dashboards, but the frame and the tints only ever mean what to do and how many points.
 2. **One page, one job.** The Ward Overview answers *who needs me now?* with one patient at a time; every patient at once, Records, Settings and the alert history are one click away in the sidebar, so the overview stays uncluttered.
-3. **Triage from top to bottom.** The summary cards first, then the coloured dots in the patient selector, the selected patient, and the open alerts with Open and Acknowledge.
+3. **Triage from top to bottom.** The summary cards first, then the coloured dots in the patient selector, the selected patient, and, at the top right, the open alerts with Acknowledge.
 4. **Three colours, one meaning each.** Blue for everything, amber for watch, red for act now. On a quiet ward the screen is all blue, so anything amber or red is something to look at; and it is never colour alone (a word, a number or a frame shape always comes with it).
 5. **Two bugs found and fixed in review.** Nothing can cover Acknowledge now that it lives in the alert bar; the parts of a card can no longer collide.
 6. **Show less first.** The board shows only what a clinician acts on; *How it works*, *Settings*, the vitals history and the alert log are one click away, and only one pop-up ever shows at a time. Every panel still starts with a title and one line saying what it shows.

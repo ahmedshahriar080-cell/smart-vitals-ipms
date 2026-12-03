@@ -1,8 +1,18 @@
 # Model comparison
 
-> Measured with the model as it was before ADR 4 (trained without long sensor dropouts). The final model's results are in [`scorecard.md`](scorecard.md).
+> Measured with the model as it was before ADR 4 (trained without long sensor dropouts). The final model's results are in [`scorecard.md`](scorecard.md); the independent result of the final system is in [`independent_evaluation.md`](independent_evaluation.md).
 
-Data: `data/sim_vitals.csv`. Test set: 17,696 readings from 30 patients no model saw.
+Data: `data/sim_vitals.csv`. Held-out set: 17,696 readings from 30 patients no model was trained on. Their results were looked at during development, so they are development results, not an independent test.
+
+## Validation: the 120 learning patients only (used for the choice)
+
+Out-of-fold predictions (4 folds), each model at its own threshold. Models within 0.1 false alarms per 100 Normal readings of the fewest count as a tie, and the tie goes to the smaller file (`choose_model` in `src/svitals/training.py`, ADR 2).
+
+|                     |   recall: Critical |   precision: Critical |   F1 (macro) |   false alarms per 100 Normal |   threshold |   model KB |
+|:--------------------|-------------------:|----------------------:|-------------:|------------------------------:|------------:|-----------:|
+| logistic regression |              0.931 |                 0.18  |        0.429 |                        13.156 |        0.13 |          3 |
+| random forest       |              0.932 |                 0.671 |        0.817 |                         0.449 |        0.21 |       5486 |
+| gradient boosting   |              0.925 |                 0.657 |        0.825 |                         0.476 |        0.05 |        444 |
 
 ## Default decision
 
@@ -13,7 +23,7 @@ Data: `data/sim_vitals.csv`. Test set: 17,696 readings from 30 patients no model
 | random forest            |      0.947 |               0.896 |        0.857 |                 0.867 |              0.868 |                         0.389 |               155 |
 | gradient boosting        |      0.959 |               0.914 |        0.88  |                 0.876 |              0.877 |                         0.356 |               144 |
 
-## Critical threshold tuned on the learning patients
+## Held-out patients (development), threshold tuned on the learning patients
 
 |                     |   accuracy |   balanced accuracy |   F1 (macro) |   precision: Critical |   recall: Critical |   false alarms per 100 Normal |   Critical missed |   threshold |
 |:--------------------|-----------:|--------------------:|-------------:|----------------------:|-------------------:|------------------------------:|------------------:|------------:|
@@ -41,7 +51,7 @@ Data: `data/sim_vitals.csv`. Test set: 17,696 readings from 30 patients no model
 | no diabetes |         20 |                 855 |              0.998 |                          0.78 |
 | diabetes    |         10 |                 318 |              0.893 |                          0.66 |
 
-## 60 brand-new patients
+## 60 other patients (seed 2024; their result was seen during development)
 
 |                             |   value |
 |:----------------------------|--------:|
@@ -58,10 +68,10 @@ Data: `data/sim_vitals.csv`. Test set: 17,696 readings from 30 patients no model
 |                          |   file size (KB) |   time per 1,000 readings (ms) |
 |:-------------------------|-----------------:|-------------------------------:|
 | baseline (always Normal) |                1 |                            0.1 |
-| logistic regression      |                3 |                            1.2 |
-| random forest            |             5486 |                           11.3 |
-| gradient boosting        |              444 |                           10.7 |
+| logistic regression      |                3 |                            1.1 |
+| random forest            |             5486 |                           11   |
+| gradient boosting        |              444 |                            9.1 |
 
 ![Trade-off](tradeoff.png)
 
-![Confusion matrices](confusion_matrix.png)
+![Confusion matrices](confusion_matrix_comparison.png)

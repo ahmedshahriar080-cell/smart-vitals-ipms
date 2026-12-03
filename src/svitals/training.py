@@ -1,7 +1,11 @@
 """Training and evaluating the Normal / Warning / Critical classifier.
 
 Used by notebooks/02_model_comparison.ipynb and by `python -m svitals.training`. Every score is measured on PATIENTS the
-model never saw: readings from one person look alike, so splitting rows at random would be too kind."""
+model never saw: readings from one person look alike, so splitting rows at random would be too kind.
+
+Three sets of patients, each used for one job: the 120 LEARNING patients train the models; out-of-fold predictions of those
+same patients (4 folds, each patient predicted by a model that never saw them) are the VALIDATION set, used to choose each
+model's Critical threshold AND to choose the model; the 30 TEST patients are scored once, after every choice is made."""
 import json
 from pathlib import Path
 
@@ -21,6 +25,7 @@ from .vitals import STATUSES
 
 SEED = 42
 TARGET_RECALL = 0.90          # my target: recall for Critical on unseen patients
+TIE_FALSE_ALARMS = 0.1        # false alarms per 100 Normal readings this close count as a tie: the smaller model wins
 
 
 def load_training_frame(path):
@@ -69,21 +74,29 @@ def confusion(y_true, y_pred):
     return confusion_matrix(y_true, y_pred, labels=STATUSES)
 
 
-def predict_with_threshold(model, X, threshold):
+def label_from_proba(proba, threshold):
     """Critical when P(Critical) reaches the threshold; otherwise the likelier of Normal and Warning."""
-    proba = pd.DataFrame(model.predict_proba(X), columns=list(model.classes_))
-    pred = np.where(proba["Critical"].values >= threshold, "Critical",
+    return np.where(proba["Critical"].values >= threshold, "Critical",
                     np.where(proba["Warning"].values > proba["Normal"].values, "Warning", "Normal"))
-    return pred, proba["Critical"].values
+
+
+def predict_with_threshold(model, X, threshold):
+    proba = pd.DataFrame(model.predict_proba(X), columns=list(model.classes_))
+    return label_from_proba(proba, threshold), proba["Critical"].values
+
+
+def out_of_fold_proba(make_model, X, y, groups, folds=4):
+    """The probability of each label for every learning patient, from models that never saw that patient (validation)."""
+    p = pd.DataFrame(0.0, index=range(len(X)), columns=STATUSES)
+    for learn, held in GroupKFold(n_splits=folds).split(X, y, groups):
+        m = make_model().fit(X.iloc[learn], y.iloc[learn])
+        p.iloc[held, [STATUSES.index(c) for c in m.classes_]] = m.predict_proba(X.iloc[held])
+    return p
 
 
 def out_of_fold_p_critical(make_model, X, y, groups, folds=4):
     """P(Critical) for every learning patient, from models that never saw that patient."""
-    p = np.zeros(len(X))
-    for learn, held in GroupKFold(n_splits=folds).split(X, y, groups):
-        m = make_model().fit(X.iloc[learn], y.iloc[learn])
-        p[held] = m.predict_proba(X.iloc[held])[:, list(m.classes_).index("Critical")]
-    return p
+    return out_of_fold_proba(make_model, X, y, groups, folds)["Critical"].values
 
 
 def choose_threshold(y_true, p_critical, target=TARGET_RECALL, margin=0.03):
@@ -128,9 +141,19 @@ def train_final(df, name, learn, seed=SEED, folds=4):
     return make_models(seed)[name].fit(aug[FEATURES], aug["status"]), threshold
 
 
+def model_kb(model):
+    """Size of the saved model file, compressed as main() saves it."""
+    import io
+    import joblib
+    buf = io.BytesIO()
+    joblib.dump(model, buf, compress=3)
+    return round(buf.tell() / 1024)
+
+
 def run_comparison(df, seed=SEED, folds=4):
-    """Fit every model on the learning patients, choose each model's Critical threshold on out-of-fold predictions of the
-    learning patients, then score once on the unseen test patients. Returns (results, fitted models, thresholds, test frame)."""
+    """Fit every model on the learning patients. For each one, its Critical threshold and its VALIDATION scores come from
+    out-of-fold predictions of the learning patients only; then it is scored once on the unseen test patients.
+    Returns (results, fitted models, thresholds, (learn rows, test rows))."""
     learn, test = patient_split(df, seed=seed)
     X, y, g = df[FEATURES], df["status"], df["patient_id"]
     X_l, y_l, g_l, X_t, y_t = X.iloc[learn], y.iloc[learn], g.iloc[learn], X.iloc[test], y.iloc[test]
@@ -142,12 +165,31 @@ def run_comparison(df, seed=SEED, folds=4):
         results[name] = {"argmax": scores(y_t, pred)}
         if name.startswith("baseline"):
             continue
-        oof = out_of_fold_p_critical(lambda n=name: make_models(seed)[n], X_l, y_l, g_l, folds)
-        thresholds[name] = choose_threshold(y_l, oof)
+        oof = out_of_fold_proba(lambda n=name: make_models(seed)[n], X_l, y_l, g_l, folds)
+        thresholds[name] = choose_threshold(y_l, oof["Critical"].values)
+        results[name]["validation"] = scores(y_l, label_from_proba(oof, thresholds[name]))
+        results[name]["validation"]["threshold"] = thresholds[name]
+        results[name]["validation"]["model KB"] = model_kb(model)
         pred_t, _ = predict_with_threshold(model, X_t, thresholds[name])
         results[name]["tuned"] = scores(y_t, pred_t)
         results[name]["tuned"]["threshold"] = thresholds[name]
     return results, fitted, thresholds, (learn, test)
+
+
+def choose_model(results, target=TARGET_RECALL, tie=TIE_FALSE_ALARMS):
+    """Chosen on VALIDATION only (out-of-fold predictions of the learning patients): among the models reaching the
+    recall target, the fewest false alarms; models within `tie` false alarms per 100 Normal readings of the fewest count
+    as a tie, and the tie goes to the smallest model file (less storage and energy). The test patients' scores are never
+    looked at here, so the final test result stays independent of the choice.
+    (Rule fixed on 3 December 2026 after a review found the earlier code chose on the test patients. On validation,
+    random forest had 0.45 and gradient boosting 0.48 false alarms per 100 Normal readings: a tie under this rule.)"""
+    val = {n: r["validation"] for n, r in results.items() if "validation" in r}
+    ok = {n: v for n, v in val.items() if v["recall: Critical"] >= target}
+    if not ok:
+        return max(val, key=lambda n: val[n]["recall: Critical"])
+    fewest = min(v["false alarms per 100 Normal"] for v in ok.values())
+    close = {n: v for n, v in ok.items() if v["false alarms per 100 Normal"] <= fewest + tie}
+    return min(close, key=lambda n: close[n]["model KB"])
 
 
 def main(data_path="data/sim_vitals.csv", out_models="models", out_results="docs/results"):
@@ -155,10 +197,7 @@ def main(data_path="data/sim_vitals.csv", out_models="models", out_results="docs
     from datetime import date
     df = load_training_frame(data_path)
     results, _, _, (learn, test) = run_comparison(df)
-    # choose: the model with the fewest false alarms among those that reach the recall target on the unseen patients
-    ok = {n: r["tuned"] for n, r in results.items() if "tuned" in r and r["tuned"]["recall: Critical"] >= TARGET_RECALL}
-    pool = ok or {n: r["tuned"] for n, r in results.items() if "tuned" in r}
-    best = min(pool, key=lambda n: pool[n]["false alarms per 100 Normal"]) if ok else max(pool, key=lambda n: pool[n]["recall: Critical"])
+    best = choose_model(results)                                     # chosen on validation only, never on the test patients
     out_models, out_results = Path(out_models), Path(out_results)
     out_models.mkdir(exist_ok=True, parents=True); out_results.mkdir(exist_ok=True, parents=True)
     final, threshold = train_final(df, best, learn)                  # ADR 4: also learns from long sensor dropouts
@@ -171,7 +210,8 @@ def main(data_path="data/sim_vitals.csv", out_models="models", out_results="docs
             "trained_with_sensor_dropouts": {"vitals": DROPOUT_VITALS, "fraction_of_patients": DROPOUT_FRACTION},
             "test_scores": final_scores}
     (out_models / "model.json").write_text(json.dumps(info, indent=2))
-    (out_results / "metrics.json").write_text(json.dumps({"chosen": best, "results": results,
+    (out_results / "metrics.json").write_text(json.dumps({"chosen": best, "chosen_on": "validation: out-of-fold predictions of the learning patients",
+                                                          "results": results,
                                                           "final_model_with_sensor_dropouts": {"threshold": threshold, **final_scores}}, indent=2))
     return best, results
 

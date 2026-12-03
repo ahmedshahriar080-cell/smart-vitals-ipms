@@ -1,4 +1,4 @@
-"""Model scorecard (Output 4): the final model on the 30 test patients, by patient group, on 60 brand-new patients,
+"""Model scorecard (Output 4): the final model on the 30 held-out (development) patients, by patient group, on 60 other patients,
 and when one sensor stops working for the whole time. It compares the final model (ADR 4: also trained on long
 sensor dropouts) with the same model type trained without them (ADR 2), and counts the alerts a clinician would get.
 
@@ -114,7 +114,7 @@ def before_after_chart(recall, alarms, path):
     handles, labels_ = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels_, loc="lower center", ncol=3, frameon=False, fontsize=8.5, bbox_to_anchor=(0.5, 0.0))
     fig.suptitle("My model when one sensor sends nothing for the whole time: before and after training on sensor dropouts "
-                 "(30 test patients)", fontsize=10, x=0.01, ha="left", color=INK)
+                 "(30 held-out patients: development results)", fontsize=10, x=0.01, ha="left", color=INK)
     fig.tight_layout(rect=(0, 0.07, 1, 1)); fig.savefig(path); plt.close(fig)
 
 
@@ -130,7 +130,7 @@ def confusion_figure(y, pred, threshold, path):
             ax.text(j, i, f"{cm[i, j]:,}", ha="center", va="center", fontsize=10, color="white" if cm[i, j] > cm.max() / 2 else INK)
     ax.set_xticks(range(3), STATUSES); ax.set_yticks(range(3), STATUSES)
     ax.set_xlabel("model says"); ax.set_ylabel("true status")
-    ax.set_title(f"Final model, Critical if P >= {threshold}\n30 test patients, {len(y):,} readings", fontsize=10, loc="left")
+    ax.set_title(f"Final model, Critical if P >= {threshold}\n30 held-out patients (development), {len(y):,} readings", fontsize=10, loc="left")
     fig.tight_layout(); fig.savefig(path); plt.close(fig)
 
 
@@ -182,9 +182,12 @@ def main():
 
     md = ["# Model scorecard", "",
           f"The final model ({info['name']}, Critical if P >= {t_final}, trained with sensor dropouts: ADR 4) on {len(test):,} readings "
-          f"from {test['patient_id'].nunique()} patients no model saw ({int((y == 'Critical').sum()):,} truly Critical). Made by `python -m tools.scorecard`.", "",
+          f"from {test['patient_id'].nunique()} held-out patients ({int((y == 'Critical').sum()):,} truly Critical). Made by `python -m tools.scorecard`.", "",
+          "**These are development results.** No model was trained on these patients, but their results were looked at while choosing the model "
+          "(until 3 December 2026), the alert rule (ADR 3), the safety floor and dropout training (ADR 4), so they are not an independent test. "
+          "**The independent result is in [`independent_evaluation.md`](independent_evaluation.md)**: 120 new patients, run once on the frozen system.", "",
           "## Headline", "", headline.to_markdown(), "",
-          f"On **60 brand-new patients** (simulated with a different seed and used for no decision): recall for Critical {fresh_row['recall: Critical']}, "
+          f"On **60 other patients** (simulated with a different seed and used for no choice in the code, but their result was seen during development): recall for Critical {fresh_row['recall: Critical']}, "
           f"{fresh_row['false alarms per 100 Normal']} false alarms per 100 Normal readings.", "",
           "![Confusion matrix](confusion_matrix.png)", "",
           "## By patient group", "", "Small groups give shaky numbers, so the last column says how much one reading moves the recall.", "",

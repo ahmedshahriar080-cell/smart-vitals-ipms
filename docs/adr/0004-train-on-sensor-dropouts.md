@@ -17,7 +17,7 @@ It found a real problem. With the blood pressure sensor dead, the model called *
 Option 3, in `src/svitals/training.py` (`with_sensor_dropouts`, `train_final`). Model type (gradient boosting) and threshold (Critical if P >= 0.05) are unchanged. Docker and the automatic retraining build the same model.
 
 ## Consequences
-Measured on the same 30 test patients (`docs/results/scorecard.md`):
+Measured on the same 30 held-out patients (`docs/results/scorecard.md`); development results, see the note at the end:
 
 | Sensor | Recall, before → after | False alarms per 100 Normal, before → after | Alerts: episodes found (of 41), before → after | False alerts, before → after |
 |---|---|---|---|---|
@@ -27,7 +27,9 @@ Measured on the same 30 test patients (`docs/results/scorecard.md`):
 | blood pressure dead | 1.000 → 0.905 | 74.13 → 3.04 | 41 → 41 | 61 → 17 |
 | temperature dead | 0.941 → 0.965 | 0.59 → 0.73 | 40 → 40 | 6 → 10 |
 
-- **Better:** every dropout case now reaches my target (recall at least 0.90). False alerts over the four dropout cases fall from 127 to 70; the worst case falls from 61 to 17. Recall for patients with diabetes rises from 0.893 to 0.912. On 60 brand-new patients recall is 0.950 (was 0.947).
+- **Better:** every dropout case now reaches my target (recall at least 0.90). False alerts over the four dropout cases fall from 127 to 70; the worst case falls from 61 to 17. Recall for patients with diabetes rises from 0.893 to 0.912. On 60 other patients recall is 0.950 (was 0.947).
 - **Worse:** with a dead SpO2 sensor, false alerts rise from 5 to 24, and with a dead heart-rate sensor 3 episodes are missed instead of 1. With all sensors working, false alarms rise slightly (0.74 to 0.79 per 100 Normal).
 - **Still open:** two sensors failing at once is not tested; glucose dropouts are not tested; the alert rule could also tell the clinician which sensor is down, so a missing vital is never mistaken for a normal one. The dashboard already shows a sensor as offline when no readings arrive at all.
 - A new automatic test (`tests/test_sensor_dropouts.py`) fails if any dead sensor gives 5 or more false alarms per 100 Normal readings or recall below 0.90. It fails on the old model and passes on the new one.
+
+> **Note (3 December 2026).** The 30 patients used here were also used to choose the model (corrected in ADR 2), so these are development results, not an independent test. The frozen system, with this decision in it, was later run once on 120 new patients: 104 of 108 Critical episodes alerted, 49 false alerts in 1,200 patient-hours (`docs/results/independent_evaluation.md`).

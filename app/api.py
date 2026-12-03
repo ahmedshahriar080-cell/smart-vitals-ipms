@@ -200,8 +200,9 @@ def process_reading(patient, body, received, edge_flag=False):
         feats = row_features(hist_clean[-4:], clean, {"risk_level": patient["risk_level"], "diabetic": diabetic})
         status, probs = classify(current_app.model, current_app.model_info, feats)
         p_crit = probs.get("Critical")
-        # Safety floor: the model may raise a status above the points rule, never lower it. On the 30 unseen test
-        # patients this cut the missed Critical readings from 33 to 22 for 8 more false ones (docs/progress-log.md).
+        # Safety floor: the model may raise a status above the points rule, never lower it. On the 30 held-out
+        # (development) patients this cut the missed Critical readings from 33 to 22; on 120 new patients, recall for
+        # Critical went from 0.952 to 0.973 (docs/results/independent_evaluation.md).
         rule_status = score_reading(clean, diabetic)["status"]
         if RANK[rule_status] > RANK[status]:
             notes.append(f"the points rule rates this reading {rule_status} (the model said {status})")

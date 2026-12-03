@@ -20,7 +20,7 @@ The look is charcoal glass: a near-black page (like a hospital monitor) with fro
 
 | Page | What it shows, in one sentence |
 |---|---|
-| **Ward Overview** | One screen, updated every 5 seconds without reloading, that answers *who needs me now?* without clutter. Four summary cards (patients, open alerts, warning, critical); a **patient selector** with every patient's ID and a status dot (red: act now, amber: watch, blue: stable, grey: sensor offline); and **one selected patient** at a time: the model's decision, alerts waiting, age, conditions and risk, the NEWS2-style **score** in a ring (dashed when a vital is missing, so the real score may be higher), the five vitals with their change since about an hour ago (a vital is tinted only when it scores points), and one vital's **trend chart** with tabs (heart rate, blood pressure, SpO2, temperature, and glucose where it is monitored) and 1, 6 or 12 hours, in UTC. Clicking another ID changes all of it at once, from that patient's own data; the choice stays in the address, so a refresh keeps it. Below, the **open alerts**, oldest first, each with its reason, escalation countdown, **Open** and **Acknowledge**. On the right, the **ward summary** written by fixed rules (no AI) and **quick actions** (open the most urgent patient's record, alert history, export CSV, alert limits). A new alert also **pops up** and makes the browser tab blink, without changing the patient you are looking at. |
+| **Ward Overview** | One screen, updated every 5 seconds without reloading, that answers *who needs me now?* without clutter. Four summary cards (patients, open alerts, warning, critical); a **patient selector** with every patient's ID and a status dot (red: act now, amber: watch, blue: stable, grey: sensor offline); and **one selected patient** at a time: the model's decision, alerts waiting, age, conditions and risk, the NEWS2-style **score** in a ring (dashed when a vital is missing, so the real score may be higher), the five vitals with their change since about an hour ago (a vital is tinted only when it scores points), and one vital's **trend chart** with tabs (heart rate, blood pressure, SpO2, temperature, and glucose where it is monitored) and 1, 6 or 12 hours, in UTC. Clicking another ID changes all of it at once, from that patient's own data; the choice stays in the address, so a refresh keeps it. On the right, at the top, the **open alerts**, oldest first, two short lines each (the patient, who opens them, and **Acknowledge**; then the escalation countdown and the reason), so they show without scrolling on a laptop. Under them, the **ward summary** written by fixed rules (no AI) and **quick actions** (open the most urgent patient's record, alert history, export CSV, alert limits). A new alert also **pops up** and makes the browser tab blink, without changing the patient you are looking at. |
 | **Patient List** | Every patient as one card, most urgent first, like a small bedside monitor: the score in the corner, the heart rate over the last hour, the five vitals; the frame says what to do (**solid red act now**, **dashed amber watch**, **plain stable**). Clicking a card selects that patient on the Ward Overview. The sidebar also leads to **Alerts**, **Records** (vitals history and alert log, with the CSV export) and a **Settings** pop-up, and shows whether the live feed is connected. A **How it works** pop-up explains it all in four short ideas. Panels and cards are frosted glass, and only one pop-up shows at a time. |
 | **Patient** | The latest reading as a coloured strip that updates live every 5 seconds, how sure the model is, trend charts drawn on the same coloured bands (redrawn every minute), alerts, sensor problems handled, and alert limits for this patient only. |
 | **Alerts** | Every alert with its readings and reasons, counted as open, escalated or acknowledged, with filters and an Acknowledge button. |
@@ -42,25 +42,32 @@ The look is charcoal glass: a near-black page (like a hospital monitor) with fro
 The reasons for the main choices are recorded as decision records in [`docs/adr/`](docs/adr/): the first model (ADR 1), the final model and its threshold (ADR 2), the alert rule and edge buffer (ADR 3), and training the model on long sensor dropouts (ADR 4).
 
 ## Model and results
-Tested on **30 patients the model never saw** (17,696 readings). The aim is to miss as few Critical readings as possible, so the main measure is **recall for Critical**.
+The aim is to miss as few Critical readings as possible, so the main measure is **recall for Critical** (my target: at least 0.90).
 
-| Measure | Baseline (always "Normal") | Rule on measured values | My model (gradient boosting, threshold 0.05) | My target |
-|---|---|---|---|---|
-| Recall for Critical | 0.000 | 0.802 | **0.972** | at least 0.90 |
-| Precision for Critical | 0.000 | 0.896 | 0.713 | |
-| F1 (macro) | 0.308 | 0.870 | 0.830 | |
-| Accuracy | 0.858 | 0.961 | 0.944 | |
-| Critical readings missed (of 1,173) | 1,173 | 232 | **33** | |
+**How the model was chosen.** On the 120 learning patients only: each candidate's threshold and its validation scores come from out-of-fold predictions of those patients. Random forest (0.45 false alarms per 100 Normal readings) and gradient boosting (0.48) both reached the target; a difference under 0.1 counts as a tie, and the tie goes to the smaller file, so **gradient boosting** (444 KB against 5,486 KB) was chosen. This corrects an earlier version that chose by the test patients' results; the tie rule was set on 3 December 2026, after seeing the validation numbers ([ADR 2](docs/adr/0002-model-and-threshold.md)).
 
-- In the live system the rule on the measured values is a **safety floor**: the model can make a reading more serious than the rule, never less. On the same 30 patients this misses **22** Critical readings instead of 33 (recall 0.981), for 0.80 instead of 0.79 false alarms per 100 Normal readings. The other figures here are for the model alone.
-- On **60 brand-new patients**, used for no decision, recall for Critical is 0.950.
-- Recall is lower for **patients with diabetes** (0.912, only 10 test patients) than without (0.994). This is a known weak spot.
-- With the alert rule, 40 of 41 Critical episodes raised an alert, with 5 false alerts in 300 patient-hours.
-- **When one sensor stops working for hours**, recall stays at 0.905 or more, because the model also learned from long sensor dropouts (ADR 4). Before that change, a dead blood pressure sensor gave 74 false alarms per 100 Normal readings; now it gives 3.
+**Independent result.** 120 new simulated patients (71,069 readings, 2,826 truly Critical), made after every decision was frozen and run once ([`docs/results/independent_evaluation.md`](docs/results/independent_evaluation.md)):
+
+| Measure | Model alone | Final system (model + safety floor) |
+|---|---|---|
+| Recall for Critical | 0.952 | **0.973** |
+| Critical readings missed (of 2,826) | 137 | **76** |
+| Precision for Critical | 0.638 | 0.637 |
+| False alarms per 100 Normal readings | 0.34 | 0.34 |
+| Accuracy | 0.948 | 0.948 |
+| F1 (macro) | 0.816 | 0.818 |
+
+- The **safety floor** is the points rule on the measured values: the model can make a reading more serious than the rule, never less.
+- With the **alert rule**, 104 of 108 Critical episodes raised an alert, with **49 false alerts in 1,200 patient-hours** (about 4 per 100 patient-hours).
+- Recall is lower for **patients with diabetes** (0.940, 49 patients) than without (0.991). This is a known weak spot.
+- **Precision for Critical is 0.637**: about a third of Critical calls are not truly Critical, most of them Warning readings.
+- These patients come from the same simulator, so this is independent of every development decision, but not of the simulator. It says nothing about real patients.
+
+**Development results.** The 30 held-out patients (17,696 readings) were never trained on, but their results were looked at while choosing the model, the alert rule, the safety floor and dropout training, so they are not an independent test. On them: recall 0.972 for the model alone (33 missed of 1,173) and 0.981 with the safety floor; 40 of 41 episodes alerted with 5 false alerts in 300 patient-hours. When one sensor stops working for hours, recall stays at 0.905 or more on these patients, because the model also learned from long sensor dropouts (ADR 4).
 
 **Model card** (what the model is for, how well it works, for whom, and its weak spots): [`docs/model-card.md`](docs/model-card.md). Full scorecard: [`docs/results/scorecard.md`](docs/results/scorecard.md). How the model was chosen against logistic regression and random forest: [`docs/results/model_comparison.md`](docs/results/model_comparison.md).
 
-![Confusion matrix](docs/results/confusion_matrix.png)
+![Confusion matrix of the final system on the 120 new patients](docs/results/confusion_matrix_independent.png)
 
 ## How the requirements are met
 [`docs/requirements-checklist.md`](docs/requirements-checklist.md) lists each requirement (R1 to R11), where it is built, and the test that proves it. [`docs/test-plan.md`](docs/test-plan.md) gives the result and screenshot for each test case. Screenshots are in [`docs/screenshots/`](docs/screenshots/).
@@ -94,7 +101,7 @@ python -m simulator.run --patients 6 --live      # terminal 3: readings for the 
 ```bash
 python -m pytest
 ```
-78 automatic tests check every requirement, including bad data, dead sensors, a device clock running ahead, access control, the live monitor, the data purge and the container set-up.
+79 automatic tests check every requirement, including bad data, dead sensors, a device clock running ahead, access control, the live monitor, the data purge and the container set-up.
 
 **4. Rebuild the evidence.**
 ```bash
@@ -127,11 +134,13 @@ Full list: [`docs/assumptions.md`](docs/assumptions.md).
 I used Claude (Anthropic's AI assistant) during this project, and I declare it here as the university requires.
 - **Code:** Claude wrote most of the code and automatic tests with me, step by step, and explained each part. This includes the model scorecard, which found the sensor-dropout weakness, the fix in ADR 4, the security door check and the carbon estimate. I ran everything on my own computer, reported problems, and checked the results.
 - **Design:** Claude produced the dashboard design (the observation-chart idea, colours and layout) and the design specification at my request.
-- **Documentation:** Claude filled in the requirements checklist, the test plan and this README from my project's results, and drew the architecture diagram. I checked them against my own screenshots.
+- **Documentation:** Claude filled in the requirements checklist, the test plan, the approaches comparison (`docs/approaches.md`), the model card and this README from my project's results, and drew the architecture diagram. I checked them against my own screenshots.
 - **Presentation:** Claude built the slides and speaker notes from the project's results at my request; I present them myself.
-- **My own work:** I set up and ran the system, Docker and GitHub on my computer, ran the tests, and chose the design direction (three colours, one patient at a time on the Ward Overview after a reference design, five patients per clinician). Screenshots 01 to 07 are made by the project's screenshot tool (`python -m tools.screenshots`).
+- **My own work:** I set up and ran the system, Docker and GitHub on my computer, ran the tests, and chose the design direction (three colours, one patient at a time on the Ward Overview after a reference design, five patients per clinician). Screenshots 01 to 07 are made by the project's screenshot tool (`python -m tools.screenshots`); Claude ran it again on 3 December 2026 after the alert-lines change. Screenshots 08, 09 and 11 were made by Claude the same day from real runs of this code in its own workspace (the tests, the saved independent results and the door check).
+- **Model-selection correction and independent evaluation:** after a reviewer found that the model had been chosen using the test patients, Claude corrected the selection code (validation only), ran notebook 02 again and ran the independent evaluation on 120 new patients. I chose the tie rule that keeps gradient boosting (ADR 2).
+- **Backup demo video:** Claude recorded a 2-minute backup demo of the running system automatically, with captions, for use if the live demo fails.
 - **Audit:** at the end, at my request, Claude audited the whole project (code, health logic, security and documentation), fixed the problems it found and added a test for each; they are listed in `docs/progress-log.md`.
-- **Report:** I wrote the technical report myself. Claude explained concepts, gave feedback, suggested edits that I accepted or rejected, and, at my request, added the set-book references and citations, corrected a few sentences after the dashboard changed, and shortened repeated sentences to fit the word limit.
+- **Report:** I wrote the technical report myself. Claude explained concepts, gave feedback, suggested edits that I accepted or rejected, and, at my request, added the set-book references and citations, corrected a few sentences after the dashboard and the model evaluation changed, and shortened repeated sentences to fit the word limit.
 
 ## References
 Harvard style: [`docs/report/references.md`](docs/report/references.md).

@@ -1,6 +1,8 @@
 # Model scorecard
 
-The final model (gradient boosting, Critical if P >= 0.05, trained with sensor dropouts: ADR 4) on 17,696 readings from 30 patients no model saw (1,173 truly Critical). Made by `python -m tools.scorecard`.
+The final model (gradient boosting, Critical if P >= 0.05, trained with sensor dropouts: ADR 4) on 17,696 readings from 30 held-out patients (1,173 truly Critical). Made by `python -m tools.scorecard`.
+
+**These are development results.** No model was trained on these patients, but their results were looked at while choosing the model (until 3 December 2026), the alert rule (ADR 3), the safety floor and dropout training (ADR 4), so they are not an independent test. **The independent result is in [`independent_evaluation.md`](independent_evaluation.md)**: 120 new patients, run once on the frozen system.
 
 ## Headline
 
@@ -14,7 +16,7 @@ The final model (gradient boosting, Critical if P >= 0.05, trained with sensor d
 | false alarms per 100 Normal |         0.791 |
 | Critical missed             |        33     |
 
-On **60 brand-new patients** (simulated with a different seed and used for no decision): recall for Critical 0.95, 0.36 false alarms per 100 Normal readings.
+On **60 other patients** (simulated with a different seed and used for no choice in the code, but their result was seen during development): recall for Critical 0.95, 0.36 false alarms per 100 Normal readings.
 
 ![Confusion matrix](confusion_matrix.png)
 

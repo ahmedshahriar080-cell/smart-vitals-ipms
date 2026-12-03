@@ -1,5 +1,6 @@
 {
   "chosen": "gradient boosting",
+  "chosen_on": "validation: out-of-fold predictions of the learning patients",
   "results": {
     "baseline (always Normal)": {
       "argmax": {
@@ -32,6 +33,22 @@
         "Critical missed": 370,
         "Critical readings": 1173
       },
+      "validation": {
+        "accuracy": 0.7957096778737129,
+        "balanced accuracy": 0.6096757952097073,
+        "F1 (macro)": 0.4285521868086393,
+        "precision: Normal": 0.9773862931757669,
+        "recall: Normal": 0.8506309023093406,
+        "precision: Warning": 0.17478510028653296,
+        "recall: Warning": 0.047470817120622566,
+        "precision: Critical": 0.17979278120132727,
+        "recall: Critical": 0.9309256661991585,
+        "false alarms per 100 Normal": 13.156098722323625,
+        "Critical missed": 197,
+        "Critical readings": 2852,
+        "threshold": 0.13,
+        "model KB": 3
+      },
       "tuned": {
         "accuracy": 0.7219710669077758,
         "balanced accuracy": 0.5810637864928044,
@@ -63,6 +80,22 @@
         "Critical missed": 155,
         "Critical readings": 1173
       },
+      "validation": {
+        "accuracy": 0.9525613758327817,
+        "balanced accuracy": 0.8551639052806217,
+        "F1 (macro)": 0.81658386379564,
+        "precision: Normal": 0.9877812164264067,
+        "recall: Normal": 0.9777160542814063,
+        "precision: Warning": 0.721567787534804,
+        "recall: Warning": 0.6554474708171206,
+        "precision: Critical": 0.6706179066834804,
+        "recall: Critical": 0.9323281907433381,
+        "false alarms per 100 Normal": 0.44917070073803667,
+        "Critical missed": 193,
+        "Critical readings": 2852,
+        "threshold": 0.21,
+        "model KB": 5486
+      },
       "tuned": {
         "accuracy": 0.9388562386980108,
         "balanced accuracy": 0.8770706096889861,
@@ -93,6 +126,22 @@
         "false alarms per 100 Normal": 0.35580154180668117,
         "Critical missed": 144,
         "Critical readings": 1173
+      },
+      "validation": {
+        "accuracy": 0.9556460132118259,
+        "balanced accuracy": 0.8713708230611373,
+        "F1 (macro)": 0.8247865862163422,
+        "precision: Normal": 0.9932705031791628,
+        "recall: Normal": 0.9768907229584953,
+        "precision: Warning": 0.7295735352730172,
+        "recall: Warning": 0.7122568093385214,
+        "precision: Critical": 0.6573635684026913,
+        "recall: Critical": 0.9249649368863955,
+        "false alarms per 100 Normal": 0.4761526862947385,
+        "Critical missed": 214,
+        "Critical readings": 2852,
+        "threshold": 0.05,
+        "model KB": 444
       },
       "tuned": {
         "accuracy": 0.9484629294755877,

@@ -8,7 +8,7 @@ ADR 2's model catches almost every Critical reading but calls many readings Crit
 
 ## Options considered
 
-**Alert policy** (30 unseen patients, 10 hours each, 41 true Critical episodes):
+**Alert policy** (30 held-out patients, 10 hours each, 41 true Critical episodes; development results, see the note under Evidence):
 
 | Policy | Alerts sent | Episodes found | False alerts | Alerts over 10 min old when the episode began |
 |---|---|---|---|---|
@@ -35,6 +35,8 @@ ADR 2's model catches almost every Critical reading but calls many readings Crit
 - Without a buffer, 360 readings are lost and 2 of 12 patients never get an alert. With the buffer, 0 are lost and all 12 are alerted, a median of 7.0 seconds after the network returns.
 - **I first built "Critical first" and rejected it.** It was faster (0.5 s against 7.0 s) but 1 patient (P074) got no alert: a reading that jumps the queue makes the rest of the backlog arrive out of order, and the API does not raise a new alert from an out-of-order Critical reading more than 15 minutes old.
 - The phone's own rule warned in 12 of 12 episodes with no network at all.
+
+> **Note (3 December 2026).** The 30 patients used here were also used to choose the model (corrected in ADR 2), so these are development results, not an independent test. The frozen system, with this decision in it, was later run once on 120 new patients: 104 of 108 Critical episodes alerted, 49 false alerts in 1,200 patient-hours (`docs/results/independent_evaluation.md`).
 
 ## Consequences
 - **Better:** 98% fewer alerts than the literal reading of requirement 4, no readings lost in an outage, and every Critical reading is still stored and shown in red on the dashboard.

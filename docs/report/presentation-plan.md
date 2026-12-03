@@ -7,7 +7,7 @@ Ten minutes, live. Rehearse with a timer, and have a recorded demo ready in case
 | 1 | MedLink's problem and your system in one sentence | Title slide |
 | 2 | Architecture and your two key decisions | Diagram, ADRs |
 | 4 | **Live demo:** readings arrive; a Critical reading raises an alert; a clinician cannot see another clinician's patient; a dropped reading causes no false alert; a threshold changed for one patient | The running system |
-| 2 | Results: model metrics on unseen patients, test results | Confusion matrix, test table |
+| 2 | Results: the independent test on 120 new patients (run once), test results | Confusion matrix, test table |
 | 1 | Ethics, limitations, what you would do next | One slide |
 
 ## The live demo, step by step (4 minutes)

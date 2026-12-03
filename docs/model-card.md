@@ -4,9 +4,9 @@ A short, honest description of what the model is for, how well it works, for who
 
 | | |
 |---|---|
-| **What it is** | A gradient boosting classifier (scikit-learn `HistGradientBoostingClassifier`) that labels each reading **Normal, Warning or Critical**. It says Critical when its probability of Critical reaches **0.05** (ADR 2). In the live system its answer is never lower than the points rule on the measured reading (a safety floor: recall 0.981 instead of 0.972 on the test patients) |
+| **What it is** | A gradient boosting classifier (scikit-learn `HistGradientBoostingClassifier`) that labels each reading **Normal, Warning or Critical**. It says Critical when its probability of Critical reaches **0.05** (ADR 2). In the live system its answer is never lower than the points rule on the measured reading (a safety floor: recall for Critical 0.973 instead of 0.952 on 120 new patients) |
 | **Inputs** | Heart rate, SpO2, blood pressure, temperature and glucose (glucose only for patients with diabetes); the patient's risk group and diabetes; and a short memory of the last 5 readings (14 inputs). Missing values are allowed |
-| **Trained on** | 120 simulated patients, plus copies of some of them with one sensor dead for the whole time (ADR 4). Trained 30 November 2026 |
+| **Trained on** | 120 simulated patients, plus copies of some of them with one sensor dead for the whole time (ADR 4). Chosen on those patients only (validation), with a tie rule in favour of the smaller file (ADR 2, corrected 3 December 2026). Retrained 3 December 2026: the file is byte for byte the same as the 30 November one |
 | **Version** | `models/model.joblib` with `models/model.json` |
 
 ## Intended use
@@ -14,34 +14,36 @@ A short, honest description of what the model is for, how well it works, for who
 - **Not for:** diagnosis or treatment decisions; real patients (it has never seen real data); children or pregnant women (the labels follow NEWS2-style adult ranges); patients without a working wearable and phone.
 
 ## How well it works
-Tested on **30 simulated patients it never saw** (17,696 readings, 1,173 truly Critical):
+**Independent result:** 120 new simulated patients (71,069 readings, 2,826 truly Critical), made after every decision was frozen and run once (`docs/results/independent_evaluation.md`). "System" means the model plus the safety floor, as in the live API.
 
-| Measure | Value |
-|---|---|
-| Recall for Critical (Critical readings caught) | **0.972** (target: at least 0.90) |
-| Precision for Critical | 0.713 |
-| F1 (macro) | 0.830 |
-| Accuracy | 0.944 |
-| Critical readings missed | 33 of 1,173, and every one was called Warning, none Normal |
-| False alarms | 0.79 per 100 Normal readings |
-| On 60 brand-new patients | recall for Critical 0.950 |
+| Measure | Model alone | System |
+|---|---|---|
+| Recall for Critical (Critical readings caught) | 0.952 | **0.973** (target: at least 0.90) |
+| Critical readings missed | 137 of 2,826 | 76 of 2,826 (74 called Warning, 2 called Normal) |
+| Precision for Critical | 0.638 | 0.637 |
+| False alarms | 0.34 per 100 Normal readings | 0.34 per 100 Normal readings |
+| Accuracy | 0.948 | 0.948 |
+| F1 (macro) | 0.816 | 0.818 |
 
-With the alert rule (2 Critical readings in a row, or one at least 90% sure), 40 of 41 Critical episodes raised an alert, with 5 false alerts in 300 patient-hours.
+With the alert rule (2 Critical readings in a row, or one at least 90% sure), 104 of 108 Critical episodes raised an alert, with **49 false alerts in 1,200 patient-hours** (about 4 per 100 patient-hours).
+
+**Development results.** On the 30 held-out patients (17,696 readings, 1,173 Critical), which were looked at while choosing the model, the alert rule and the safety floor, recall was 0.972 for the model alone (precision 0.713, 0.79 false alarms per 100 Normal) and 40 of 41 episodes were alerted with 5 false alerts in 300 patient-hours. They are not an independent test, which is why the new patients were made.
 
 ## For whom it works less well
+Recall for Critical of the system on the 120 new patients:
 
-| Group | Patients | Recall for Critical |
-|---|---|---|
-| No diabetes | 20 | 0.994 |
-| **Diabetes** | 10 | **0.912** |
-| Low risk | 7 | 0.959 |
-| Medium risk | 14 | 0.991 |
-| **High risk** | 9 | **0.943** |
+| Group | Patients | Critical readings | Recall for Critical |
+|---|---|---|---|
+| No diabetes | 71 | 1,824 | 0.991 |
+| **Diabetes** | 49 | 1,002 | **0.940** |
+| Low risk | 37 | 567 | 0.993 |
+| **Medium risk** | 65 | 1,557 | **0.968** |
+| **High risk** | 18 | 702 | **0.969** |
 
-The groups are small: for patients with diabetes, one reading moves recall by 0.3 points, so these numbers are a warning sign, not a precise measurement.
+Patients with diabetes are the clearest weak spot, as they were on the 30 development patients (0.947 there, with the safety floor).
 
 ## When a sensor stops working
-With one core sensor dead for 10 hours, recall stays between **0.905 and 0.967**. False alarms rise most when SpO2 is missing (3.25 per 100 Normal readings). Before ADR 4, a dead blood pressure sensor caused 74 false alarms per 100 Normal readings.
+On the 30 development patients, with one core sensor dead for 10 hours, recall stays between **0.905 and 0.967**. False alarms rise most when SpO2 is missing (3.25 per 100 Normal readings). Before ADR 4, a dead blood pressure sensor caused 74 false alarms per 100 Normal readings.
 
 ## Known weak spots and limits
 - **The labels come from my own points rule**, modelled on NEWS2, applied to simulated true values. The model learns that rule, not real patient outcomes, and has not been checked by clinicians.

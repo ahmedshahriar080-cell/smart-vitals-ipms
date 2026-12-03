@@ -82,6 +82,16 @@
  .al-time{font-size:13px;color:var(--muted);white-space:nowrap} .countdown{color:var(--warn)} .esc-tag{color:var(--warn);font-weight:500}
  .al-open{font-size:14px;font-weight:500} .al-row form{margin:0}
  .al-none{margin:0;padding:2px;font-size:14px;color:var(--muted)}
+ /* Open alerts sit at the top of the right column, one compact notification each, two lines at every width:
+    line 1 = the patient (click to open) and Acknowledge; line 2 = the countdown to escalation, then the reason */
+ .alist .al-row{grid-template-columns:10px auto minmax(0,1fr) auto;grid-template-areas:"dot pid . ack" ". sub sub sub";column-gap:10px;row-gap:2px;padding:7px 4px}
+ .alist .al-dot{grid-area:dot} .alist .al-pid{grid-area:pid;color:var(--ink)} .alist .al-pid:hover{color:var(--accent)}
+ .alist .al-row form{grid-area:ack}
+ .alist .al-sub{grid-area:sub;display:flex;min-width:0;font-size:12.5px}
+ .alist .al-time{flex:none;font-size:12.5px;white-space:nowrap}
+ .alist .al-why{flex:1;min-width:0;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .alist .al-why::before{content:"\00A0\00B7\00A0"}
+ .alist .sec-head h2{white-space:nowrap}
 
  /* 3. The right column: ward summary and quick actions */
  .rail{display:flex;flex-direction:column;gap:16px;min-width:0}
