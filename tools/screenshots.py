@@ -8,7 +8,7 @@ Run:  pip install playwright          (once)
 
 It opens the dashboard in Microsoft Edge or Google Chrome (already on the laptop, so nothing big to download),
 logs in as the right person for each screenshot and saves:
-  01_ward_board.png         the ward board (dr_khan)                                  R1, R2, R4, T1
+  01_ward_board.png         the Ward Overview (dr_khan)                               R1, R2, R4, T1
   02_patient_trends.png     the trend charts of a patient with an open alert         R6, R8, T5, T6
   03_alerts.png             the Alerts page (dr_khan)                                 R4, T3
   04_access_refused.png     dr_khan opening dr_obi's patient P002: refused           R5, T4
@@ -97,8 +97,14 @@ def main():
 
         # 01 to 04 as dr_khan
         page = login("dr_khan")
-        page.wait_for_timeout(6000)                          # one live update, so the clock and heart lines are moving
-        save(page, "01_ward_board.png", full_page=True)
+        page.wait_for_timeout(6000)                          # one live update, so the clock is moving
+        page.wait_for_function("() => { const i = document.querySelector('img.vchart'); return !i || (i.complete && i.naturalWidth > 0); }")
+        size = page.viewport_size
+        for _ in range(3):                                   # a taller window can change the layout, so measure again
+            page.set_viewport_size({"width": size["width"], "height": max(size["height"], page.evaluate("document.documentElement.scrollHeight"))})
+            page.wait_for_timeout(300)
+        save(page, "01_ward_board.png")                      # the whole Ward Overview in one window (a full-page capture leaves the sidebar short)
+        page.set_viewport_size(size)
         data = json.loads(page.evaluate("fetch('/monitor/data').then(r => r.text())"))
         ids = [x["id"] for x in data["patients"]]
         alerting = [a["pid"] for a in data.get("alerts", [])]

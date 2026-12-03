@@ -58,7 +58,9 @@ def test_t4_dashboard_refuses_another_clinicians_patient_and_their_chart():     
         assert "P001" in records and "P002" not in records and "Export CSV" in records                # sidebar pages: my patients only
         assert "Vitals history" in records and "Time to acknowledge" in live.dash.get("/records?view=alerts").get_data(as_text=True)
         home = live.dash.get("/").get_data(as_text=True)                                         # pop-ups: Settings and How it works
-        assert 'id="setDlg"' in home and "Refresh interval" in home and 'id="howDlg"' in home and "How to read a card" in home
+        listed = live.dash.get("/patients").get_data(as_text=True)                              # the Patient List: my patients only
+        assert 'id="setDlg"' in home and "Refresh interval" in home and 'id="howDlg"' in home and "How to read a card" in listed
+        assert "P001" in listed and "P002" not in listed
         assert "P001" in settings and "P002" not in settings and "Alert limits" in settings
         from dashboard.app import csv_cell
         assert csv_cell("=HYPERLINK(1)") == "'=HYPERLINK(1)" and csv_cell("P001") == "P001"       # no spreadsheet formulas
@@ -108,5 +110,21 @@ def test_sign_in_page_checks_fields_and_keeps_the_username_after_a_wrong_passwor
         assert 'value="wrong"' not in again
         evil = live.login('"><script>alert(1)</script>', "wrong").get_data(as_text=True)
         assert "<script>alert(1)</script>" not in evil                                    # what was typed is escaped, never run
+    finally:
+        live.stop()
+
+
+def test_pages_cannot_be_framed_by_another_site_and_a_bad_chart_range_is_ignored():           # security, R8
+    import pytest
+    live = Live()
+    try:
+        h = live.dash.get("/login").headers
+        assert h["X-Frame-Options"] == "DENY" and "frame-ancestors 'none'" in h["Content-Security-Policy"]
+        assert h["X-Content-Type-Options"] == "nosniff" and h["Cache-Control"] == "no-store"
+        live.login("dr_khan")
+        png = live.dash.get("/chart/P001.png?hours=abc")                 # falls back to 6 hours instead of failing
+        assert png.status_code == 200 and png.data[:4] == b"\x89PNG"
+        with pytest.raises(RuntimeError):
+            create_dashboard({"API_URL": "http://127.0.0.1:1", "SECRET_KEY": "change-me-long-random-text"})
     finally:
         live.stop()

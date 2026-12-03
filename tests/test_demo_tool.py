@@ -1,6 +1,7 @@
 """The live-demo helper (tools/demo.py): through the real API, a Critical deterioration raises one alert, and a silent
 SpO2 sensor raises no false alert (R4, R9)."""
 import threading
+from datetime import datetime, timezone
 
 from werkzeug.serving import make_server
 
@@ -11,6 +12,7 @@ from tools import demo
 def test_demo_tool_raises_one_alert_on_cue_and_no_false_alert_on_a_dropout():
     rig = Rig()
     rig.warm_up("P001", 8), rig.warm_up("P003", 8)
+    rig.clock["t"] = datetime.now(timezone.utc)          # the demo tool stamps readings with the real time
     server = make_server("127.0.0.1", 0, rig.app, threaded=True)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     api = f"http://127.0.0.1:{server.server_port}"

@@ -1,9 +1,24 @@
 # Assumptions log
 
-The brief: *"You are free to make reasonable assumptions ... All assumptions must be clearly stated in your report."* Add each one as you make it.
+The brief: *"You are free to make reasonable assumptions ... All assumptions must be clearly stated in your report."*
+Each assumption below is one the system really relies on: the "Where" column shows the file or document where it is
+built in, so it can be checked. This log was completed on 2 December 2026 by collecting them from the code and the
+existing documents (before that it held only two example rows).
 
-| ID | Assumption | Why it is reasonable | What changes if it is wrong |
-|---|---|---|---|
-| A1 | *(example)* Each wearable sends one reading a minute | Typical of consumer wearables in our Week 6 simulation | Faster readings mean more messages: check the API can keep up (Week 7) |
-| A2 | *(example)* The Normal / Warning / Critical labels come from a points rule I designed | No real patient data is allowed, so labels must be simulated | The model may only re-learn my rule: discussed as a limitation |
-| A3 | | | |
+| ID | Assumption | Why it is reasonable | What changes if it is wrong | Where |
+|---|---|---|---|---|
+| A1 | Each wearable sends one reading a minute (the live demo sends one every 5 seconds so changes show quickly) | Typical of consumer wearables in the Week 6 simulation | Faster readings mean more messages: the API and database must keep up | `simulator/generator.py`, `simulator/run.py` |
+| A2 | The Normal / Warning / Critical labels come from a points rule I designed: NEWS2 bands for heart rate, SpO2 (scale 1), systolic BP and temperature; my own bands for diastolic BP and glucose | No real patient data is allowed, so labels must be simulated | The model learns my rule, not real outcomes: discussed as a limitation | `src/svitals/labels.py`, `data/DATA_CARD.md` |
+| A3 | Patients are adults (NEWS2 is for adults), not pregnant, and have a working wearable and a phone with a signal | The brief describes adults with chronic conditions monitored at home | Children and pregnancy need other ranges; patients without a phone would be left out | `docs/model-card.md` |
+| A4 | Glucose is monitored only for patients with diabetes; for anyone else a glucose value is ignored | Only patients with diabetes wear a glucose sensor | Glucose would need bands for people without diabetes | `src/svitals/cleaning.py` |
+| A5 | A reading needs at least 3 of the 4 core vitals (heart rate, SpO2, systolic BP, temperature) to be classified; with fewer it is rejected, not guessed | One missing vital still leaves a fair picture; two missing do not | A patient with two dead sensors gets no decision (shown on the board as "last reading rejected") | `src/svitals/vitals.py`, `src/svitals/cleaning.py` |
+| A6 | A value outside what a sensor can report for a living person (for example heart rate under 20 or over 220) is a sensor error, never a Critical reading | Such values come from glitches, not patients | A real extreme value would be missed, so the limits are wide | `PLAUSIBLE` in `src/svitals/vitals.py` |
+| A7 | Ten identical readings in a row mean a stuck sensor | Real vitals always vary a little | A very stable patient could be flagged as stuck | `is_frozen` in `src/svitals/cleaning.py` |
+| A8 | A message more than 2 minutes after it was measured is "delayed"; a late Critical reading can still alert if under 15 minutes old; a reading measured more than 5 minutes in the future is refused | Phones lose signal for short times, and their clocks can be a little off | Longer outages need a different rule (the phone buffer keeps up to 2,000 readings) | `src/svitals/cleaning.py`, `app/api.py`, `simulator/edge.py` |
+| A9 | An alert needs 2 Critical readings in a row, or one the model is at least 90% sure of; then one alert per episode, which ends after 10 non-Critical readings | Controls alarm fatigue while still alerting quickly (notebook 03) | More or fewer alerts: the numbers are settings (`ALERT_CONFIRM_N`) | `src/svitals/alerts.py`, ADR 3 |
+| A10 | An alert nobody acknowledges within 5 minutes is escalated to the admins; a sensor silent for 5 minutes is shown as offline | A short, fixed time is easy to explain and test | Real services set these with clinicians (`ESCALATE_MINUTES`, `OFFLINE_MINUTES`) | `app/api.py` |
+| A11 | The model says Critical from a 5% probability, and the live system never shows a reading as less serious than the points rule | Missing a sick patient is worse than a false alarm (ADR 2) | More false alarms, controlled by A9 | `models/model.json`, `app/api.py` |
+| A12 | Risk groups come from points I chose: hypertension 1, diabetes 1, arrhythmia 2, age 65 or over 1, each hospital admission in the last year 1 (at most 2); Low 0 to 1, Medium 2 to 3, High 4 or more | Simple, explainable, and uses the history the brief mentions | A clinical tool would use a validated score | `src/svitals/risk.py` |
+| A13 | Each patient has one responsible clinician; admins see everyone | Matches the brief's roles | Shared care would need teams | `app/seed.py`, `app/security.py` |
+| A14 | Times are kept and shown in UTC | One clock for every device and server; the UK is on UTC in winter | Local times would need converting in summer | `app/api.py`, dashboard pages |
+| A15 | The carbon estimate uses illustrative server power and grid values | No real servers are measured in a prototype | The per-patient figure would move; the model stays a small share | `tools/carbon.py`, `docs/results/carbon.md` |

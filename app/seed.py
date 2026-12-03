@@ -6,14 +6,16 @@ from pathlib import Path
 import pandas as pd
 
 from .db import init_db
-from .security import hash_password
+from .security import hash_password, is_placeholder
 
 DEMO_USERS = [("admin", "admin", "Admin (MedLink)"), ("dr_khan", "clinician", "Dr Khan"), ("dr_obi", "clinician", "Dr Obi")]
 
 
 def seed(db_path, patients_csv, password=None, n_patients=None, obi=None):
     """obi: the patient IDs that go to dr_obi (the demo ward gives him two). Without it the patients alternate between the two clinicians."""
-    password = password or os.environ.get("DEMO_PASSWORD", "change-me-please")
+    password = password or os.environ.get("DEMO_PASSWORD", "")
+    if is_placeholder(password):
+        raise RuntimeError("Set DEMO_PASSWORD in .env to your own password first, not the change-me example (see .env.example).")
     conn = init_db(db_path)
     ids = {}
     for username, role, name in DEMO_USERS:

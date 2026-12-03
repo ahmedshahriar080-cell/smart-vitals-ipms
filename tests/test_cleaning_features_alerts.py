@@ -16,7 +16,7 @@ def test_impossible_values_become_missing_with_a_flag():
 
 
 def test_missing_values_are_flagged_not_guessed():
-    clean, flags, valid = clean_vitals({"heart_rate": 70, "systolic_bp": 120, "temperature": 36.8}, False)
+    _, flags, valid = clean_vitals({"heart_rate": 70, "systolic_bp": 120, "temperature": 36.8}, False)
     assert "missing:spo2" in flags and valid == 3 and is_usable(valid)
 
 
@@ -28,7 +28,7 @@ def test_glucose_is_only_monitored_for_diabetes():
 
 
 def test_text_and_booleans_are_not_numbers():
-    clean, flags, _ = clean_vitals({"heart_rate": "fast", "spo2": True, "systolic_bp": 120, "temperature": 36.8}, False)
+    clean, _, _ = clean_vitals({"heart_rate": "fast", "spo2": True, "systolic_bp": 120, "temperature": 36.8}, False)
     assert np.isnan(clean["heart_rate"]) and np.isnan(clean["spo2"])
 
 
@@ -82,7 +82,7 @@ def test_alert_needs_two_critical_readings_in_a_row():
 
 
 def test_one_very_sure_reading_alerts_at_once():
-    s, fire = update_alert_state(new_state(), "Critical", 0.97)
+    _, fire = update_alert_state(new_state(), "Critical", 0.97)
     assert fire
 
 
@@ -108,7 +108,7 @@ def test_a_single_glitchy_critical_between_normals_is_not_an_alert():
 
 def test_confirm_n_can_be_changed():
     s = new_state()
-    for i in range(2):
+    for _ in range(2):
         s, fire = update_alert_state(s, "Critical", 0.5, AlertPolicy(confirm_n=3))
         assert not fire
     s, fire = update_alert_state(s, "Critical", 0.5, AlertPolicy(confirm_n=3))

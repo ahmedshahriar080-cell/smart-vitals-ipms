@@ -1,21 +1,21 @@
 {% extends "base.html" %}{% block title %}Records · Smart Vitals{% endblock %}
 {% block head %}<style>
  /* Records: two tabs, one job each. Vitals history = what was measured; Alert log = what happened to each alert. */
- .rec-tools{display:flex;gap:10px;align-items:center} .rec-tools a.btn{display:inline-flex;align-items:center;gap:8px;border-radius:8px;padding:9px 16px;font-weight:600;color:var(--on-strong)}
+ .rec-tools{display:flex;gap:10px;align-items:center} .rec-tools a.btn{display:inline-flex;align-items:center;gap:8px;border-radius:8px;padding:9px 16px;font-weight:500;color:var(--on-strong)}
  .rec-tools a.btn:hover{text-decoration:none}
  .tabs{display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:var(--well,var(--surface-2));border:1px solid var(--line);margin-bottom:16px}
- .tabs a{padding:8px 16px;border-radius:9px;font-weight:600;font-size:13.5px;color:var(--muted)} .tabs a:hover{text-decoration:none;color:var(--ink)}
+ .tabs a{padding:8px 16px;border-radius:9px;font-weight:500;font-size:14px;color:var(--muted)} .tabs a:hover{text-decoration:none;color:var(--ink)}
  .tabs a[aria-current="page"]{background:var(--btn-grad,var(--strong));color:var(--on-strong)}
  .filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;padding:14px 18px;border-bottom:1px solid var(--glass-line,var(--line))}
  .filters label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted)}
- .filters select{font:inherit;font-size:13.5px;color:var(--ink);background:var(--well,var(--surface-2));border:1px solid var(--line2);border-radius:9px;padding:7px 10px;min-width:150px}
- .filters .btn{padding:8px 14px} .filters .rcount{margin-left:auto;font-size:12.5px;color:var(--muted);align-self:center}
- .tbl-wrap{overflow-x:auto} #rlist td b a,#alog td b a{color:var(--ink)} .u{font-weight:400;color:var(--muted);font-size:11px}
- .vt{font-weight:600;white-space:nowrap} .vt.p0,.vt.p1,.vt.p2,.vt.p3,.vt.pna{background:none;box-shadow:none} .vt.pna{color:var(--muted);font-weight:400}
+ .filters select{font:inherit;font-size:14px;color:var(--ink);background:var(--well,var(--surface-2));border:1px solid var(--line2);border-radius:9px;padding:7px 10px;min-width:150px}
+ .filters .btn{padding:8px 14px} .filters .rcount{margin-left:auto;font-size:13px;color:var(--muted);align-self:center}
+ .tbl-wrap{overflow-x:auto} #rlist td b a,#alog td b a{color:var(--ink)} .u{font-weight:400;color:var(--muted);font-size:12px}
+ .vt{font-weight:500;white-space:nowrap} .vt.p0,.vt.p1,.vt.p2,.vt.p3,.vt.pna{background:none;box-shadow:none} .vt.pna{color:var(--muted);font-weight:400}
  .vt.p1{color:var(--p1-ink)} .vt.p2{color:var(--p2-ink)} .vt.p3{color:var(--p3-ink)}
  .facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:14px 18px;border-bottom:1px solid var(--glass-line,var(--line))}
- .fact b{display:block;font-size:22px;font-weight:600} .fact span{font-size:12.5px;color:var(--muted)}
- .why{color:var(--muted);font-size:12.5px} .late{color:var(--warn);font-size:12.5px} #alog td:first-child,#rlist td:first-child{white-space:nowrap}
+ .fact b{display:block;font-size:22px;font-weight:500} .fact span{font-size:13px;color:var(--muted)}
+ .why{color:var(--muted);font-size:13px} .late{color:var(--warn);font-size:13px} #alog td:first-child,#rlist td:first-child{white-space:nowrap}
  @media (max-width:860px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>{% endblock %}
 {% block body %}
@@ -63,7 +63,7 @@
    <td>{{ a.by or '–' }}</td><td class="num">{{ a.took or ('waiting' if a.outcome != 'acknowledged' else '–') }}</td>
   </tr>{% else %}<tr><td colspan="6" class="muted">No alerts yet.</td></tr>{% endfor %}
  </table></div>
- <p class="muted" style="margin:0;padding:12px 18px">To acknowledge an open alert, use the alert bar on the ward board or the <a href="{{ url_for('alerts') }}">Alerts</a> page.</p>
+ <p class="muted" style="margin:0;padding:12px 18px">To acknowledge an open alert, use the open alerts on the Ward Overview or the <a href="{{ url_for('alerts') }}">Alerts</a> page.</p>
 </section>
 {% endif %}
 {% endblock %}

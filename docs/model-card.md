@@ -4,7 +4,7 @@ A short, honest description of what the model is for, how well it works, for who
 
 | | |
 |---|---|
-| **What it is** | A gradient boosting classifier (scikit-learn `HistGradientBoostingClassifier`) that labels each reading **Normal, Warning or Critical**. It says Critical when its probability of Critical reaches **0.05** (ADR 2) |
+| **What it is** | A gradient boosting classifier (scikit-learn `HistGradientBoostingClassifier`) that labels each reading **Normal, Warning or Critical**. It says Critical when its probability of Critical reaches **0.05** (ADR 2). In the live system its answer is never lower than the points rule on the measured reading (a safety floor: recall 0.981 instead of 0.972 on the test patients) |
 | **Inputs** | Heart rate, SpO2, blood pressure, temperature and glucose (glucose only for patients with diabetes); the patient's risk group and diabetes; and a short memory of the last 5 readings (14 inputs). Missing values are allowed |
 | **Trained on** | 120 simulated patients, plus copies of some of them with one sensor dead for the whole time (ADR 4). Trained 30 November 2026 |
 | **Version** | `models/model.joblib` with `models/model.json` |

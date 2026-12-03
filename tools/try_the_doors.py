@@ -179,7 +179,7 @@ def main():
     text, all_ok = report(doors, logged)
     out = ROOT / "docs" / "results" / "try_the_doors.md"
     out.write_text(text, encoding="utf-8")
-    for g, door, who, expected, got in doors:
+    for _, door, who, expected, got in doors:
         print(f"{'PASS' if expected == got else 'FAIL'}  {got}  {who:14s} {door}")
     print(text.splitlines()[2])
     sys.exit(0 if all_ok else 1)

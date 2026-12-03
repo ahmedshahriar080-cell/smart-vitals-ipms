@@ -14,7 +14,7 @@
 <section class="panel">
  <div class="panel-head"><div><h2>Alert list</h2><p class="muted">Newest first. Acknowledge an alert once you have reviewed the patient.</p></div>
   <div class="fchips" role="group" aria-label="Filter alerts">{% for f in ['All', 'open', 'escalated', 'acknowledged'] %}<button type="button" class="fchip{{ ' on' if f == 'All' }}" data-f="{{ f }}" aria-pressed="{{ 'true' if f == 'All' else 'false' }}">{{ f|capitalize }}</button>{% endfor %}</div></div>
- <table id="alist"><tr><th>Raised</th><th>Patient</th><th>Why</th><th>Status</th><th></th></tr>
+ <table id="alist"><tr><th>Raised (UTC)</th><th>Patient</th><th>Why</th><th>Status</th><th></th></tr>
  {% for a in alerts %}{% set st = 'acknowledged' if a.acknowledged_at else ('escalated' if a.escalated_at else 'open') %}<tr data-status="{{ st }}"><td class="num" style="white-space:nowrap">{{ a.created_at[11:19] }}<br><span class="muted">{{ a.created_at[:10] }}</span></td><td><a href="{{ url_for('patient', pid=a.patient_id) }}"><b>{{ a.patient_id }}</b></a></td>
  <td>{{ a.reasons|join(' · ') }}<br><span class="muted">All vitals: {% for k,v in a.vitals.items() %}{{ NAMES[k] }} {{ '%g' % v }} {{ UNITS[k] }}{% if not loop.last %} · {% endif %}{% endfor %}</span></td>
  <td><span class="pill s-{{ st }}">{{ st }}</span></td>

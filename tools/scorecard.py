@@ -109,7 +109,7 @@ def before_after_chart(recall, alarms, path):
             ax.spines[s].set_color("#cccccc")
         if ylim:
             ax.set_ylim(*ylim)
-    target = axes[0].axhline(0.90, color=MUTED, lw=1, ls="--", label="my target: recall 0.90")
+    axes[0].axhline(0.90, color=MUTED, lw=1, ls="--", label="my target: recall 0.90")
     axes[1].set_ylim(0, max(10, float(alarms[[BEFORE, FINAL]].values.max()) * 1.1))
     handles, labels_ = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels_, loc="lower center", ncol=3, frameon=False, fontsize=8.5, bbox_to_anchor=(0.5, 0.0))
@@ -146,7 +146,7 @@ def main():
     out = ROOT / "docs" / "results"
 
     final, t_final = models[FINAL]
-    pred_final, p_final = predict_with_threshold(final, test[FEATURES], t_final)
+    pred_final, _ = predict_with_threshold(final, test[FEATURES], t_final)
     full = scores(y, pred_final)
     headline = pd.Series({k: full[k] for k in ("accuracy", "balanced accuracy", "F1 (macro)", "precision: Critical", "recall: Critical",
                                                "false alarms per 100 Normal", "Critical missed")}).round(3).to_frame("final model")

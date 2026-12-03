@@ -144,7 +144,7 @@ def run_comparison(df, seed=SEED, folds=4):
             continue
         oof = out_of_fold_p_critical(lambda n=name: make_models(seed)[n], X_l, y_l, g_l, folds)
         thresholds[name] = choose_threshold(y_l, oof)
-        pred_t, p_t = predict_with_threshold(model, X_t, thresholds[name])
+        pred_t, _ = predict_with_threshold(model, X_t, thresholds[name])
         results[name]["tuned"] = scores(y_t, pred_t)
         results[name]["tuned"]["threshold"] = thresholds[name]
     return results, fitted, thresholds, (learn, test)
@@ -154,7 +154,7 @@ def main(data_path="data/sim_vitals.csv", out_models="models", out_results="docs
     import joblib
     from datetime import date
     df = load_training_frame(data_path)
-    results, fitted, thresholds, (learn, test) = run_comparison(df)
+    results, _, _, (learn, test) = run_comparison(df)
     # choose: the model with the fewest false alarms among those that reach the recall target on the unseen patients
     ok = {n: r["tuned"] for n, r in results.items() if "tuned" in r and r["tuned"]["recall: Critical"] >= TARGET_RECALL}
     pool = ok or {n: r["tuned"] for n, r in results.items() if "tuned" in r}

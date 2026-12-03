@@ -13,11 +13,20 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
+from matplotlib import font_manager
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
 import requests
 from flask import Flask, abort, flash, make_response, redirect, render_template, request, session, url_for, jsonify
 
 from svitals.labels import score_reading
-from svitals.vitals import NAMES, UNITS, VITALS
+from svitals.vitals import CORE, NAMES, UNITS, VITALS
+
+# The charts use Inter, like the pages: the font files are bundled in dashboard/static/fonts (SIL Open Font License)
+_INTER = sorted((Path(__file__).parent / "static" / "fonts").glob("Inter-*.otf"))
+for _font in _INTER:
+    font_manager.fontManager.addfont(str(_font))
+plt.rcParams.update({"axes.titleweight": "semibold", "axes.titlepad": 8, **({"font.family": "Inter"} if _INTER else {})})
 
 GAP_SECONDS = 10 * 60          # a silence longer than this is drawn as a gap in the trend line
 # The smallest range each trend panel shows, so small sensor noise does not fill the whole panel and look dramatic
@@ -40,6 +49,11 @@ _THEME = theme_chart_colours()
 STATUS_COLOUR = _THEME["status"]                                    # status dots on the chart: Normal, Warning, Critical, no data
 
 
+# The pages' own inline scripts and styles are allowed; nothing is loaded from any other site.
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+       "font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+
+
 def create_app(config=None):
     app = Flask(__name__)
     app.config.update(API_URL=os.environ.get("API_URL", "http://127.0.0.1:5000"), SECRET_KEY=os.environ.get("SECRET_KEY", ""),
@@ -48,8 +62,20 @@ def create_app(config=None):
                       SESSION_COOKIE_SAMESITE="Lax",
                       PERMANENT_SESSION_LIFETIME=timedelta(minutes=int(os.environ.get("TOKEN_MINUTES", "60"))))   # "Remember this session": never longer than the API's sign-in token
     app.config.update(config or {})
-    if not app.config["SECRET_KEY"]:
-        raise RuntimeError("SECRET_KEY must be set (see .env.example).")
+    if not app.config["SECRET_KEY"] or "change-me" in app.config["SECRET_KEY"].lower():
+        raise RuntimeError("Set SECRET_KEY in .env to your own random value, not the change-me example (see .env.example).")
+
+    @app.after_request
+    def security_headers(response):
+        """Browser protections: no other site may show these pages in a frame (so nobody can trick a clinician into
+        pressing Acknowledge), scripts, styles and fonts only from this site, and patient pages never cached."""
+        response.headers.setdefault("Content-Security-Policy", CSP)
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "same-origin"
+        if request.endpoint != "static":
+            response.headers.setdefault("Cache-Control", "no-store")
+        return response
 
     def api(method, path, **kw):
         """Call the API as the logged-in user. Returns (status code, json)."""
@@ -71,7 +97,7 @@ def create_app(config=None):
 
     def my_notifications():
         """The notifications panel's data. Never breaks a page: if the API is down or says no, the panel is empty."""
-        empty = {"unread": 0, "items": []}
+        empty = {"unread": 0, "open_alerts": 0, "items": []}
         if "token" not in session or session.get("role") not in ("clinician", "admin") or request.endpoint == "monitor_data":
             return empty                                     # the board's live update has no notifications panel: do not ask
         try:
@@ -118,7 +144,7 @@ def create_app(config=None):
         return redirect(url_for("login"))
 
     def board_data():
-        """The ward board's data: from the API's /monitor for clinicians and admins, or the patient's own row."""
+        """The board's data (Ward Overview and Patient List): from the API's /monitor for clinicians and admins, or the patient's own row."""
         if session.get("role") in ("clinician", "admin"):
             return api("GET", "/monitor", params={"minutes": 30})
         code, patients = api("GET", "/patients")
@@ -134,9 +160,30 @@ def create_app(config=None):
                         "hr_age_s": [int((now - datetime.fromisoformat(r["measured_at"])).total_seconds()) for r in readings]})
         return 200, {"at": datetime.now(timezone.utc).isoformat(), "patients": out}
 
-    @app.get("/")
-    def home():
-        """The ward board: every patient as one row of a live observation chart."""
+    def selected(board, args):
+        """The Ward Overview's one selected patient: ?p=P004 (default: the most urgent), the chart's vital ?v= and
+        hours ?h=. The vitals, score and status come from the same board rows as everything else on the page; the
+        change from about an hour ago comes from the API's /monitor for that one patient, through patient_view,
+        exactly as on the patient's own page."""
+        everyone = board["rows"] + board["offline"]
+        if not everyone or session.get("role") not in ("clinician", "admin"):
+            return None
+        row = next((r for r in everyone if r["id"] == args.get("p")), None) or \
+            next((r for r in everyone if r["id"] == board["summary"]["focus"]), everyone[0])
+        tabs = [(k, label) for k, label in VITAL_TABS if k != "glucose" or row["diabetic"]]
+        vital = args.get("v") if args.get("v") in dict(tabs) else "heart_rate"
+        hours = args.get("h") if args.get("h") in CHART_HOURS else "6"
+        changes = {}
+        code, one = api("GET", "/monitor", params={"minutes": 5, "patient": row["id"]})
+        info = (one.get("patients") or [None])[0] if code == 200 else None
+        if info and info.get("latest"):
+            pv = patient_view(info, info["latest"], info.get("series", {}), info.get("hr_age_s", []), info.get("hour_ago"), [], one["at"])
+            changes = {c["key"]: c["change"] for c in pv["cards"]}
+        return {"row": row, "vital": vital, "hours": hours, "tabs": tabs, "changes": changes,
+                "alerts": [a for a in board["banner"] if a["pid"] == row["id"]],
+                "chart_t": int(datetime.now(timezone.utc).timestamp() // 60)}    # the chart is redrawn once a minute
+
+    def board_page(view):
         if "token" not in session:
             return need_login()
         code, data = board_data()
@@ -145,11 +192,23 @@ def create_app(config=None):
             return need_login()
         if code != 200:
             abort(code)
-        return render_template("home.html", board=build_board(data), poll=app.config["MONITOR_SECONDS"])
+        board = build_board(data)
+        return render_template("home.html", board=board, sel=selected(board, request.args) if view == "overview" else None,
+                               view=view, poll=app.config["MONITOR_SECONDS"])
+
+    @app.get("/")
+    def home():
+        """The Ward Overview: the ward at a glance, a patient selector and one selected patient's monitoring panel."""
+        return board_page("overview")
+
+    @app.get("/patients")
+    def patient_list():
+        """The Patient List: every patient as one card, most urgent first; a card selects that patient on the overview."""
+        return board_page("list")
 
     @app.get("/export.csv")
     def export_csv():
-        """Quick action: the ward board as a CSV file (clinicians and admins). It uses the same access rules as the board,
+        """Quick action: the patient list as a CSV file (clinicians and admins). It uses the same access rules as the board,
         so a clinician gets only their own patients, and the API writes every export to the audit log."""
         if "token" not in session:
             return need_login()
@@ -242,12 +301,13 @@ def create_app(config=None):
 
     @app.get("/monitor")
     def monitor():
-        """Old address of the live monitor: the ward board is now live itself."""
+        """Old address of the live monitor: the Ward Overview is now live itself."""
         return redirect(url_for("home"))
 
     @app.get("/monitor/data")
     def monitor_data():
-        """The board's new rows, fetched every few seconds instead of reloading the whole page."""
+        """The board's new HTML (Ward Overview or, with ?view=list, the Patient List), fetched every few seconds and at once when a
+        patient, vital or time range is chosen, instead of reloading the whole page. ?p=, ?v= and ?h= are the overview's choices."""
         if "token" not in session:
             return jsonify({"error": "log in first"}), 401
         code, data = board_data()
@@ -256,10 +316,12 @@ def create_app(config=None):
         if code != 200:
             return jsonify(data), code
         board = build_board(data)
-        return jsonify({"at": board["at"], "html": render_template("_board.html", board=board),
+        view = "list" if request.args.get("view") == "list" else "overview"
+        sel = selected(board, request.args) if view == "overview" else None
+        return jsonify({"at": board["at"], "html": render_template("_board.html", board=board, sel=sel, view=view, poll=app.config["MONITOR_SECONDS"]),
                         "patients": [{"id": r["id"], "status": r["status"]} for r in board["rows"] + board["offline"]],
                         # every open alert, so the page can pop up the ones it has not seen yet
-                        "alerts": [{"id": a["id"], "pid": a["pid"], "why": a["why"]} for a in board["banner"]]})
+                        "alerts": [{"id": a["id"], "pid": a["pid"], "why": a["why"], "escalated": a["escalated"]} for a in board["banner"]]})
 
     @app.get("/patient/<pid>/data")
     def patient_data(pid):
@@ -286,7 +348,7 @@ def create_app(config=None):
     def patient(pid):
         if "token" not in session:
             return need_login()
-        hours = request.args.get("hours", "6")
+        hours = request.args.get("hours") if request.args.get("hours") in CHART_HOURS else "6"
         code, readings = api("GET", f"/patients/{pid}/readings", params={"hours": hours})
         if code in (403, 404):
             abort(code, "You may not see this patient" if code == 403 else "No such patient")
@@ -320,13 +382,14 @@ def create_app(config=None):
     def chart(pid):
         if "token" not in session:
             abort(401)
-        hours = request.args.get("hours", "6")
+        hours = request.args.get("hours") if request.args.get("hours") in CHART_HOURS else "6"
         code, readings = api("GET", f"/patients/{pid}/readings", params={"hours": hours})
         if code != 200:
             abort(code)
         alerts = api("GET", f"/patients/{pid}/alerts")[1]
         limits = api("GET", f"/patients/{pid}/thresholds")[1] if session["role"] != "patient" else {}
-        png = draw_chart(pid, readings, alerts, limits)
+        vital = request.args.get("vital")
+        png = draw_one(pid, vital, readings, alerts, limits) if vital in dict(VITAL_TABS) else draw_chart(pid, readings, alerts, limits)
         resp = make_response(png)
         resp.headers["Content-Type"] = "image/png"
         resp.headers["Cache-Control"] = "no-store"
@@ -477,7 +540,7 @@ def patient_view(info, latest, series, ages, hour_ago, recent, at):
 
 
 def build_board(data):
-    """Turns the API's /monitor answer into rows for the ward board. Each vital gets its NEWS2-style points
+    """Turns the API's /monitor answer into rows for the Ward Overview and Patient List. Each vital gets its NEWS2-style points
     (0 to 3) from the same rule that labelled the training data, so the colours show why a patient is flagged."""
     at = datetime.fromisoformat(data["at"])
     rows, offline = [], []
@@ -507,7 +570,9 @@ def build_board(data):
                "open_alerts": p.get("open_alerts", 0), "status": status, "rejected": bool(latest) and status is None, "cells": cells, "score": scored["total"] if scored else None,
                "p_critical": None if latest.get("p_critical") is None else round(latest["p_critical"] * 100),
                "hr": latest.get("heart_rate"), "ago": ago_text(age), "spark": sp,
-               "ring": score_band(scored), "age": p.get("age")}
+               "ring": score_band(scored), "age": p.get("age"), "diabetic": bool(p.get("diabetic")),
+               # a missing vital adds 0 points, so the score may be too low: the card says which are missing
+               "missing": [NAMES[v] if v == "spo2" else NAMES[v].lower() for v in CORE if latest and latest.get(v) is None]}
         row["lane"] = "act" if status == "Critical" or row["open_alerts"] else "stable" if status == "Normal" else "watch"
         worrying = status in ("Critical", "Warning") or row["open_alerts"]
         (offline if row["offline"] and not worrying else rows).append(row)   # an offline patient is only tucked away if nothing is wrong
@@ -533,23 +598,24 @@ def ward_summary(lanes, offline, counts):
     act, watch, stable = (lane["rows"] for lane in lanes)
     def worst(r):                                   # the vital that scores the most points, in words (the row shows the rest)
         bad = sorted((c for c in r["cells"] if c["points"]), key=lambda c: -c["points"])[:1]
-        return ", ".join(f"{c['label'] if c['key'] == 'spo2' else c['label'].lower()} {c['text']} {c['unit']}".strip() for c in bad)
-    lines = []                                      # short: the ring already shows how many are stable
-    for r in act[:2]:
-        lines.append(f"{r['id']}: Critical" + (f" · {worst(r)}" if worst(r) else "") if r["status"] == "Critical"
-                     else f"{r['id']}: alert waiting")
-    for r in watch[:1]:
+        return ", ".join(f"{c['label'] if c['key'] == 'spo2' else c['label'].lower()}\u00a0{c['text']}\u00a0{c['unit']}".strip() for c in bad)
+    items = []                                      # every patient who needs action, then every one to watch, most urgent first
+    for r in act:                                   # each line with its level, for the coloured dot beside it
+        items.append((f"{r['id']}: Critical" + (f" · {worst(r)}" if worst(r) else ""), "crit") if r["status"] == "Critical"
+                     else (f"{r['id']}: alert waiting", "crit"))
+    for r in watch:
         if r["status"] == "Warning":
-            lines.append(f"{r['id']}: Warning" + (f" · {worst(r)}" if worst(r) else ""))
+            items.append((f"{r['id']}: Warning" + (f" · {worst(r)}" if worst(r) else ""), "warn"))
         else:
-            lines.append(f"{r['id']}: {'last reading rejected' if r.get('rejected') else 'no decision yet'}")
-    more = len(act) + len(watch) - min(len(act), 2) - min(len(watch), 1)
-    if more:
-        lines.append(f"and {more} more in the list")
-    if not lines:
-        lines.append("Every patient is in the normal range.")
+            items.append((f"{r['id']}: {'last reading rejected' if r.get('rejected') else 'no decision yet'}", "warn"))
+    MAX_LINES = 6                                   # a busy ward stays short: the rest are in the list
+    if len(items) > MAX_LINES:
+        items = items[:MAX_LINES - 1] + [(f"and {len(items) - MAX_LINES + 1} more in the list", "none")]
+    if not items:
+        items.append(("Every patient is in the normal range.", "ok"))
     if counts["Offline"]:
-        lines.append(f"Sensor offline: {', '.join(r['id'] for r in offline) or 'see the list'}")
+        items.append((f"Sensor offline: {', '.join(r['id'] for r in offline) or 'see the list'}", "none"))
+    lines = [text for text, _ in items]
     if act:
         level, head = "crit", f"{len(act)} patient{'s need' if len(act) > 1 else ' needs'} action"
     elif watch:
@@ -557,11 +623,14 @@ def ward_summary(lanes, offline, counts):
     else:
         level, head = "ok", "All patients stable"
     first = (act or watch or stable or [None])[0]
-    return {"level": level, "headline": head, "lines": lines, "focus": first["id"] if first else None,
+    return {"level": level, "headline": head, "lines": lines, "items": [{"text": t, "level": lv} for t, lv in items],
+            "need_action": len(act), "focus": first["id"] if first else None,
             "stable": len(stable), "share": (len(stable) / counts["total"]) if counts["total"] else 0}
 
 
 HISTORY_HOURS = {"0.25": "Last 15 minutes", "1": "Last hour", "6": "Last 6 hours", "12": "Last 12 hours"}
+CHART_HOURS = ("1", "6", "12")                       # the trend chart's range buttons (patient page and Ward Overview)
+VITAL_TABS = [("heart_rate", "Heart rate"), ("bp", "Blood pressure"), ("spo2", "SpO2"), ("temperature", "Temperature"), ("glucose", "Glucose")]
 HISTORY_ROWS = 100                                   # Records shows at most the newest 100 readings that match
 
 
@@ -617,7 +686,7 @@ def score_band(scored):
 
 
 def alert_banner(data):
-    """The red banner at the top of the board (R4): one line per open alert, oldest first (it has waited longest),
+    """The open alerts on the Ward Overview (R4): one line per open alert, oldest first (it has waited longest),
     with why it was raised and how long is left before it is escalated to the admins."""
     esc_min, out = data.get("escalate_minutes"), []
     for p in data["patients"]:
@@ -649,7 +718,7 @@ def shade_bands(ax, name):
                 ax.axhspan(ys[start], ys[i - 1], color=colour, alpha=strength, zorder=0.6, lw=0)    # a soft tint over the grid
                 for edge in (ys[start], ys[i - 1]):
                     if lo < edge < hi:
-                        ax.axhline(edge, color=colour, alpha=0.55, lw=0.8, zorder=0.7)            # a bright edge where the zone starts
+                        ax.axhline(edge, color=colour, alpha=0.35, lw=0.6, zorder=0.7)            # a faint edge where the zone starts
             start = i
     ax.set_ylim(lo, hi)
 
@@ -678,69 +747,122 @@ def trend(times, values, statuses, slot_s):
     return xs, mid, lo, hi, worst
 
 
-def draw_chart(pid, readings, alerts, limits):
-    """Trend chart (R8): one small panel per vital sign, with status colours, alert times and the patient's own limits."""
-    fig, axes = plt.subplots(3, 2, figsize=(10.5, 7.2), sharex=True, facecolor=CHART["bg"])
-    panels = [("heart_rate", None), ("spo2", None), ("systolic_bp", "diastolic_bp"), ("temperature", None), ("glucose", None)]
+def period_text(start, end):
+    """The time span a chart shows, in UTC: "2 Dec 2026, 16:10 to 22:10 UTC" (both dates if it crosses midnight)."""
+    day = lambda t: f"{t.day} {t:%b %Y}"
+    if start.date() == end.date():
+        return f"{day(start)}, {start:%H:%M} to {end:%H:%M} UTC"
+    return f"{day(start)} {start:%H:%M} to {day(end)} {end:%H:%M} UTC"
+
+
+def draw_panel(ax, main, second, readings, times, alert_times, slot_s, limits, title=True):
+    """One vital on one panel: the middle value of every few minutes, its lowest to highest band, Warning and Critical
+    dots, the patient's own limits, alert times and the NEWS2-style background bands."""
+    ax.set_facecolor(CHART["bg"])
+    for side, s in ax.spines.items():
+        s.set_color(CHART["grid"])
+        s.set_visible(side in ("left", "bottom"))        # an open frame: only the two axes
+    if title:
+        ax.set_title(f"{NAMES[main]} ({UNITS[main]})" if not second else f"{NAMES[main]}: background bands; {NAMES[second]}: lower line ({UNITS[main]})",
+                     fontsize=10, loc="left", color=CHART["ink"])
+    if not readings:
+        ax.text(0.5, 0.5, "no readings in this period", ha="center", va="center", transform=ax.transAxes, color=CHART["muted"])
+        return
+    if all(r[main] is None for r in readings):
+        why = "not monitored: this patient does not have diabetes" if main == "glucose" else "no readings of this vital in this period"
+        ax.text(0.5, 0.5, why, ha="center", va="center", transform=ax.transAxes, color=CHART["muted"], fontsize=9.5)
+        ax.set_yticks([])
+    for name, colour in [(main, CHART["main"]), (second, CHART["second"])]:
+        if name is None:
+            continue
+        xs, mid, lo, hi, worst = trend(times, [r[name] for r in readings], [r["status"] for r in readings], slot_s)
+        ax.fill_between(xs, lo, hi, color=colour, alpha=0.12, lw=0, zorder=1)   # soft band: lowest to highest in each slot
+        ax.plot(xs, mid, color=colour, lw=1.6, solid_joinstyle="round", solid_capstyle="round", zorder=2)
+        for status in ("Warning", "Critical"):                                   # one dot per slot that had such a reading
+            px = [x for x, w in zip(xs, worst) if w == status]
+            py = [m for m, w in zip(mid, worst) if w == status]
+            ax.scatter(px, py, s=18, color=STATUS_COLOUR[status], edgecolors=CHART["bg"], linewidths=0.8, zorder=3)
+        for key, style in (("warn_low", ":"), ("warn_high", ":"), ("crit_low", "--"), ("crit_high", "--")):
+            lim = limits.get(name, {}).get(key)
+            if lim is not None:
+                ax.axhline(lim, color=STATUS_COLOUR["Warning"] if key.startswith("warn") else STATUS_COLOUR["Critical"], ls=style, lw=1)
+    for when in (alert_times if any(r[main] is not None for r in readings) else []):     # no alert lines on an empty panel
+        ax.axvline(when, color=STATUS_COLOUR["Critical"], alpha=0.45, lw=1.2)
+    ax.set_xlim(times[0], times[-1])
+    if any(r[main] is not None for r in readings):
+        lo, hi = ax.get_ylim()
+        if hi - lo < MIN_SPAN[main]:
+            mid_y = (lo + hi) / 2
+            lo, hi = mid_y - MIN_SPAN[main] / 2, mid_y + MIN_SPAN[main] / 2
+            if main == "spo2" and hi > 100.5:
+                lo, hi = lo - (hi - 100.5), 100.5                                  # SpO2 cannot go above 100%
+            ax.set_ylim(lo, hi)
+        shade_bands(ax, main)
+    ax.grid(axis="y", color=CHART["grid"], lw=0.6)                       # horizontal lines only: easier to read values across
+    ax.tick_params(labelsize=8.5, colors=CHART["muted"], length=0, pad=5)
+
+
+def chart_inputs(readings, alerts):
     times = [datetime.fromisoformat(r["measured_at"]) for r in readings]
     # Only alerts inside the period shown: an old alert must not stretch the time axis and squash the readings.
     alert_times = [t for t in (datetime.fromisoformat(a["measured_at"]) for a in alerts) if readings and times[0] <= t <= times[-1]]
     span_s = (times[-1] - times[0]).total_seconds() if readings else 0
-    slot_s = max(120, span_s / 100)                      # about 100 points per line: 2-minute slots for 1 hour, about 4 minutes for 6 hours
+    return times, alert_times, max(120, span_s / 100)   # about 100 points per line: 2-minute slots for 1 hour, about 4 minutes for 6 hours
+
+
+def png_of(fig, transparent=False):
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=150, facecolor="none" if transparent else CHART["bg"], transparent=transparent)   # sharp on high-resolution screens
+    plt.close(fig)
+    return buf.getvalue()
+
+
+def draw_chart(pid, readings, alerts, limits):
+    """Trend chart (R8): one small panel per vital sign, with status colours, alert times and the patient's own limits."""
+    fig, axes = plt.subplots(3, 2, figsize=(10.5, 7.2), sharex=True, facecolor=CHART["bg"])
+    panels = [("heart_rate", None), ("spo2", None), ("systolic_bp", "diastolic_bp"), ("temperature", None), ("glucose", None)]
+    times, alert_times, slot_s = chart_inputs(readings, alerts)
     for ax, (main, second) in zip(axes.flat, panels):
-        ax.set_facecolor(CHART["bg"])
-        for s in ax.spines.values():
-            s.set_color(CHART["grid"])
-        title = f"{NAMES[main]} ({UNITS[main]})" if not second else f"{NAMES[main]}: background bands; {NAMES[second]}: lower line ({UNITS[main]})"
-        ax.set_title(title, fontsize=9, loc="left", color=CHART["ink"])
-        if not readings:
-            ax.text(0.5, 0.5, "no readings in this period", ha="center", va="center", transform=ax.transAxes, color=CHART["muted"])
-            continue
-        if all(r[main] is None for r in readings):
-            why = "not monitored: this patient does not have diabetes" if main == "glucose" else "no readings of this vital in this period"
-            ax.text(0.5, 0.5, why, ha="center", va="center", transform=ax.transAxes, color=CHART["muted"], fontsize=9)
-            ax.set_yticks([])
-        for name, colour in [(main, CHART["main"]), (second, CHART["second"])]:
-            if name is None:
-                continue
-            xs, mid, lo, hi, worst = trend(times, [r[name] for r in readings], [r["status"] for r in readings], slot_s)
-            ax.fill_between(xs, lo, hi, color=colour, alpha=0.16, lw=0, zorder=1)   # soft band: lowest to highest in each slot
-            ax.plot(xs, mid, color=colour, lw=1.8, solid_joinstyle="round", solid_capstyle="round", zorder=2)
-            for status in ("Warning", "Critical"):                                   # one dot per slot that had such a reading
-                px = [x for x, w in zip(xs, worst) if w == status]
-                py = [m for m, w in zip(mid, worst) if w == status]
-                ax.scatter(px, py, s=22, color=STATUS_COLOUR[status], edgecolors=CHART["bg"], linewidths=0.8, zorder=3)
-            for key, style in (("warn_low", ":"), ("warn_high", ":"), ("crit_low", "--"), ("crit_high", "--")):
-                lim = limits.get(name, {}).get(key)
-                if lim is not None:
-                    ax.axhline(lim, color=STATUS_COLOUR["Warning"] if key.startswith("warn") else STATUS_COLOUR["Critical"], ls=style, lw=1)
-        for when in alert_times:
-            ax.axvline(when, color=STATUS_COLOUR["Critical"], alpha=0.5, lw=1.5)
-        ax.set_xlim(times[0], times[-1])
-        if any(r[main] is not None for r in readings):
-            lo, hi = ax.get_ylim()
-            if hi - lo < MIN_SPAN[main]:
-                mid_y = (lo + hi) / 2
-                lo, hi = mid_y - MIN_SPAN[main] / 2, mid_y + MIN_SPAN[main] / 2
-                if main == "spo2" and hi > 100.5:
-                    lo, hi = lo - (hi - 100.5), 100.5                                  # SpO2 cannot go above 100%
-                ax.set_ylim(lo, hi)
-            shade_bands(ax, main)
-        ax.grid(color=CHART["grid"], lw=0.7)
-        ax.tick_params(labelsize=8, colors=CHART["muted"])
+        draw_panel(ax, main, second, readings, times, alert_times, slot_s, limits)
     for ax in axes.flat[len(panels):]:
         ax.axis("off")
         ax.set_facecolor(CHART["bg"])
-    axes.flat[5].text(0.02, 0.6, "Line: middle value of every few minutes\nSoft band: lowest to highest value\nBackground: NEWS2-style points\n(amber 1 and 2, red 3)\nAmber / red dot: a Warning /\nCritical reading in those minutes\nRed lines: alert raised\nDotted / dashed lines: this\npatient's warning / critical limits",
-                      fontsize=9, va="center", transform=axes.flat[5].transAxes, color=CHART["muted"])
-    axes[2, 0].xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
+    legend = [Line2D([], [], color=CHART["main"], lw=1.6, label="Middle value of every few minutes"),
+              Patch(color=CHART["main"], alpha=0.12, label="Lowest to highest value"),
+              Patch(color=BAND[1][0], alpha=0.35, label="NEWS2-style points 1 or 2 (background)"),
+              Patch(color=BAND[3][0], alpha=0.35, label="NEWS2-style points 3 (background)"),
+              Line2D([], [], ls="", marker="o", ms=6, color=STATUS_COLOUR["Warning"], label="A Warning reading in those minutes"),
+              Line2D([], [], ls="", marker="o", ms=6, color=STATUS_COLOUR["Critical"], label="A Critical reading in those minutes"),
+              Line2D([], [], color=STATUS_COLOUR["Critical"], alpha=0.6, lw=1.2, label="Alert raised"),
+              Line2D([], [], color=STATUS_COLOUR["Warning"], ls=":", lw=1, label="This patient's warning limit"),
+              Line2D([], [], color=STATUS_COLOUR["Critical"], ls="--", lw=1, label="This patient's critical limit")]
+    axes.flat[5].legend(handles=legend, loc="center left", frameon=False, fontsize=9, labelcolor=CHART["muted"], handlelength=1.8, borderaxespad=0, labelspacing=0.7)
+    if readings:
+        axes[2, 0].xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
     axes[1, 1].tick_params(labelbottom=True)          # the panel under it is the legend, so show the times here too
-    fig.suptitle(f"Patient {pid}: vital signs", fontsize=11, x=0.01, ha="left", color=CHART["ink"])
+    fig.suptitle(f"Patient {pid}: vital signs" + (f" · {period_text(times[0], times[-1])}" if readings else ""),
+                 fontsize=12, fontweight="semibold", x=0.01, ha="left", color=CHART["ink"])
+    for ax in (axes[2, 0], axes[1, 1]):
+        ax.set_xlabel("Time (UTC)", fontsize=8.5, color=CHART["muted"], labelpad=4)
     fig.tight_layout()
-    buf = io.BytesIO()
-    fig.savefig(buf, format="png", dpi=100, facecolor=CHART["bg"])
-    plt.close(fig)
-    return buf.getvalue()
+    return png_of(fig)
+
+
+def draw_one(pid, vital, readings, alerts, limits):
+    """The Ward Overview's chart: one vital (the tab chosen), wide and short, drawn by the same panel code as the
+    patient page, so both always show the same line, bands, dots, limits and alert times."""
+    main, second = ("systolic_bp", "diastolic_bp") if vital == "bp" else (vital, None)
+    fig, ax = plt.subplots(figsize=(10.5, 2.3), facecolor=CHART["bg"])
+    times, alert_times, slot_s = chart_inputs(readings, alerts)
+    draw_panel(ax, main, second, readings, times, alert_times, slot_s, limits, title=False)
+    ax.set_facecolor("none")                         # see-through: the chart sits on the page's own glass panel
+    if readings:
+        ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
+    unit = UNITS[main] + (" · systolic upper line, diastolic lower line" if second else "")
+    ax.set_title(f"{NAMES[main] if not second else 'Blood pressure'} ({unit})" + (f" · {period_text(times[0], times[-1])}" if readings else ""),
+                 fontsize=9.5, loc="left", color=CHART["muted"], pad=6)
+    fig.tight_layout(pad=0.6)
+    return png_of(fig, transparent=True)
 
 
 if __name__ == "__main__":

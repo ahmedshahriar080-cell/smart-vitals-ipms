@@ -1,5 +1,4 @@
 """R3 (the model) and R2 / R9 (the simulator and the edge device)."""
-import json
 from datetime import datetime, timezone
 
 import numpy as np

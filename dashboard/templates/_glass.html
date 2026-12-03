@@ -1,27 +1,98 @@
-{# Glass layer, loaded after every page's own styles: frosted, slightly see-through surfaces on a soft blue canvas,
-   each with a thin light edge and a gentle gradient. The values (--canvas, --glass, --blur ...) live in _theme.html;
-   a theme without them keeps its plain surfaces, so the themes in docs/themes/ still work unchanged.
-   Text on every glass surface was measured over the brightest part of the canvas: 5.6:1 or more (WCAG 2.1 AA). #}
+{# Glass layer, loaded after every page's own styles. Joy's chosen look: frosted, slightly see-through charcoal surfaces on
+   a soft canvas, each summary card tinted with its own colour (patients blue, Critical red, Warning amber, open alerts
+   red), tinted patient cards and quick actions, and the current page as a solid blue item in the menu.
+   Kept from the later refinements: Inter and its type scale, the aligned columns, the open alerts list, the solid red
+   Critical pill, the score coloured only from the NEWS2 medium band, readable vital tints, and cards that adapt to
+   their width. The values (--canvas, --glass, --blur ...) live in _theme.html; a theme without them keeps plain
+   surfaces, and browsers without blur get solid ones. #}
 <style>
+ /* Glass surfaces */
  body{background-image:var(--canvas,none);background-attachment:fixed}
  .side{background:var(--glass-side,var(--side-bg));border-right:1px solid var(--glass-line,transparent)}
- .panel,.plist,.quick,.key-box,.counter,.today,.drop,.dlg,.glass{background:var(--glass,var(--surface));border-color:var(--glass-line,var(--line))}
- .side,.panel,.plist,.quick,.key-box,.counter,.today,.drop,.dlg,.glass,.toast,.kpi,.summary,.abar{-webkit-backdrop-filter:var(--blur,none);backdrop-filter:var(--blur,none)}
- .panel,.plist,.quick,.key-box,.counter,.kpi,.summary,.abar,.glass{box-shadow:var(--shadow),var(--glass-edge,0 0 #0000)}
- .kpi{background:linear-gradient(150deg,color-mix(in srgb,var(--kc) 18%,transparent) 0%,transparent 62%),var(--glass,var(--surface))}
- .summary{background:linear-gradient(150deg,color-mix(in srgb,var(--sc) 14%,transparent),transparent 60%),var(--glass,var(--surface));border-color:var(--glass-line,var(--line))}
- .abar{background:linear-gradient(90deg,color-mix(in srgb,var(--ok-dot) 10%,transparent),transparent 70%),var(--glass,var(--surface))}
- .abar.on{background:linear-gradient(90deg,color-mix(in srgb,var(--crit-dot) 16%,transparent),color-mix(in srgb,var(--crit-dot) 5%,transparent)),var(--glass,var(--surface))}
- .abar.esc{background:linear-gradient(90deg,color-mix(in srgb,var(--warn-dot) 14%,transparent),color-mix(in srgb,var(--warn-dot) 4%,transparent)),var(--glass,var(--surface))}
- .toast{background:linear-gradient(90deg,color-mix(in srgb,var(--crit-dot) 12%,transparent),transparent 70%),var(--glass,var(--surface))}
- .prow{background:var(--glass-2,var(--surface-2));border-color:var(--glass-line-2,var(--line2))}
- .prow.ln-act{background:linear-gradient(160deg,color-mix(in srgb,var(--crit-dot) 8%,transparent),color-mix(in srgb,var(--crit-dot) 2%,transparent)),var(--glass-2,var(--surface-2));border-color:var(--crit-dot)}
- .prow.ln-watch{background:linear-gradient(160deg,color-mix(in srgb,var(--warn-dot) 8%,transparent),color-mix(in srgb,var(--warn-dot) 2%,transparent)),var(--glass-2,var(--surface-2));border-color:var(--warn-dot)}
- .pc-vit{background:var(--well,var(--surface));border-color:var(--glass-line,var(--line))}
- .pc-score{background:color-mix(in srgb,var(--sb,var(--line2)) 16%,var(--well,var(--surface)))}
- .pc-strip{background-color:color-mix(in srgb,var(--lc) 5%,var(--well,var(--surface)))}
- .qa-tile{background:linear-gradient(160deg,color-mix(in srgb,var(--qc) 16%,transparent),transparent 70%),var(--glass-2,var(--surface-2))}
+ .panel,.plist,.quick,.key-box,.counter,.today,.drop,.dlg,.glass,.psel,.pview,.alist{background:var(--glass,var(--surface));border-color:var(--glass-line,var(--line))}
+ .side,.panel,.plist,.quick,.key-box,.counter,.today,.drop,.dlg,.glass,.toast,.kpi,.summary,.psel,.pview,.alist{-webkit-backdrop-filter:var(--blur,none);backdrop-filter:var(--blur,none)}
+ .panel,.plist,.quick,.key-box,.counter,.kpi,.summary,.glass,.psel,.pview,.alist{box-shadow:var(--shadow),var(--glass-edge,0 0 #0000)}
  .btn{background:var(--btn-grad,var(--strong))} .btn:hover{background:var(--strong-hover)}
  table tr:hover td{background:color-mix(in srgb,var(--accent) 5%,transparent)}
- @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.panel,.plist,.quick,.counter,.kpi,.summary,.abar,.toast,.dlg,.drop{background-color:var(--surface)}}
+
+ /* Colour: each summary card, the ward summary and the pop-up carry their own soft tint */
+ .kpi{background:linear-gradient(150deg,color-mix(in srgb,var(--kc) 18%,transparent) 0%,transparent 62%),var(--glass,var(--surface))}
+ .k-crit:not(.zero) .kpi-txt b,.k-alert:not(.zero) .kpi-txt b{color:var(--crit-dot)} .k-warn:not(.zero) .kpi-txt b{color:var(--warn-dot)}
+ .kpi-txt b{font-weight:600} .kpi-label{font-weight:500}
+ .summary{background:linear-gradient(150deg,color-mix(in srgb,var(--sc) 14%,transparent),transparent 60%),var(--glass,var(--surface));border-color:var(--glass-line,var(--line))}
+ .toast{background:linear-gradient(90deg,color-mix(in srgb,var(--crit-dot) 12%,transparent),transparent 70%),var(--glass,var(--surface))}
+ .qa-tile{background:linear-gradient(160deg,color-mix(in srgb,var(--qc) 16%,transparent),transparent 70%),var(--glass-2,var(--surface-2))}
+
+ /* Sidebar: a compact brand row; the current page is the solid blue item */
+ .logo{flex-direction:row;justify-content:flex-start;text-align:left;gap:8px;padding:2px 4px 6px}
+ .logo-mark{width:32px;height:32px} .logo b{font-size:16px;font-weight:600;letter-spacing:-.01em} .logo small{font-size:12px}
+ .logo span{min-width:0} .logo small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .side{padding-left:12px;padding-right:12px}
+ .nav{gap:2px} .nav a,.nav button{padding:9px 12px;border-radius:10px;font-size:14px}
+
+ /* Top bar: one height (40 px) for every control */
+ .hello .avatar{width:44px;height:44px;font-size:14px} .hello b{font-size:18px;font-weight:600}
+ .today,.help{min-height:40px;box-sizing:border-box;padding:0 14px;font-size:13px}
+ .notes summary{width:40px;height:40px}
+
+ /* Status: Critical is the one solid pill on the page, so it is found first */
+ .pill.s-Critical{background:#dc2626;color:#fff} .pill.s-Critical::before{background:#fff}
+
+ /* Patient cards: glass, tinted red (act now, solid frame) or amber (watch, dashed frame) */
+ .prow{background:var(--glass-2,var(--surface-2));border-color:var(--glass-line-2,var(--line2));padding:12px 12px 10px}
+ .prow.ln-act{background:linear-gradient(160deg,color-mix(in srgb,var(--crit-dot) 9%,transparent),color-mix(in srgb,var(--crit-dot) 3%,transparent)),var(--glass-2,var(--surface-2));border-color:var(--crit-dot)}
+ .prow.ln-watch{background:linear-gradient(160deg,color-mix(in srgb,var(--warn-dot) 8%,transparent),color-mix(in srgb,var(--warn-dot) 2%,transparent)),var(--glass-2,var(--surface-2));border-color:var(--warn-dot)}
+ .pr-top b{font-size:18px;font-weight:600}
+ /* The score: no colour in the NEWS2 low band (1 to 4); amber in the medium band (5 or 6, or 3 points in one vital); red at 7 or more */
+ .pc-score{background:color-mix(in srgb,var(--sb,var(--line2)) 16%,var(--well,var(--surface)))} .pc-score b{font-weight:500}
+ .sc-1{--sb:var(--line2);--sbi:var(--ink)}
+ /* A vital is missing, so the score may be too low: a dashed frame (the reason is in the tooltip and read out by screen readers) */
+ .pc-score.part{border:1.5px dashed color-mix(in srgb,var(--sb,var(--muted)) 55%,var(--muted))}
+ .pc-strip{background-color:color-mix(in srgb,var(--lc) 5%,var(--well,var(--surface)))}
+ .pc-vit{background:var(--well,var(--surface));border-color:var(--glass-line,var(--line))}
+ .pc-vit{grid-template-columns:minmax(0,.9fr) minmax(0,1.05fr) minmax(0,1.7fr) minmax(0,1.1fr) minmax(0,1fr)}   /* BP is the widest reading */
+ .pv{border-radius:8px} .pv b{font-size:18px;font-weight:500} .pv-l{gap:2px} .pv-l svg{width:11px;height:11px}
+ .pv.p1{background:var(--p1)} .pv.p2{background:var(--p2)} .pv.p3{background:var(--p3)}
+ .pv.p1 b{color:var(--p1-ink)} .pv.p2 b{color:var(--p2-ink)} .pv.p3 b{color:var(--p3-ink)}
+ .pr-alert{font-weight:500}
+
+ /* Laptop widths: the sidebar is a rail of icons (labels hidden, the current page still the blue item) */
+ @media (min-width:861px) and (max-width:1499px){
+  .logo{justify-content:center;padding:4px 0} .logo-mark{width:36px;height:36px}
+  .nav a,.nav button{justify-content:center;padding:12px 0;font-size:0}
+ }
+ /* Narrower screens: two cards a row, so the five readings never run into each other */
+ @media (max-width:1100px){.pl-body{grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr))}}
+ /* Cards adapt to their own width (container queries), so no reading ever runs into the next at any screen size:
+    a narrow patient panel shows two cards a row (an odd last card takes the full row), a narrow card uses compact
+    readings (16 px) and, below 280 px, drops the small label icons. */
+ .plist{container:plist / inline-size} .prow{container-type:inline-size}
+ @media (min-width:1101px){@container plist (max-width:830px){
+  .pl-body:not(.mine)>.prow{grid-column:span 3}
+  .pl-body:not(.mine)>.prow:last-child:nth-child(odd){grid-column:span 6}
+ }}
+ @container (max-width:309px){
+  .pc-vit{gap:2px;padding:2px;grid-template-columns:minmax(0,.9fr) minmax(0,1.06fr) minmax(0,1.72fr) minmax(0,1.1fr) minmax(0,1fr)}
+  .pv{padding-left:0;padding-right:0} .pv b{font-size:16px}
+ }
+ @container (max-width:279px){.pv-l svg{display:none}}
+ @container (max-width:265px){.pv b{font-size:14px}}          /* the smallest phones (320 px wide) */
+ /* Wide cards on taller screens: the readings one step larger (20 px), as there is room for them */
+ @media (min-height:901px){@container (min-width:390px){.pv b{font-size:20px}}}
+ /* Laptop screens (900 px high or less): the same, a little tighter */
+ @media (min-width:1101px) and (max-height:900px){
+  .prow{padding-top:8px;padding-bottom:7px} .pv b{font-size:16px} .pr-top b{font-size:16px}
+ }
+ /* Tablets and phones */
+ @media (max-width:860px){
+  .side{gap:8px} .logo{padding:0} .logo-mark{width:30px;height:30px}
+  .nav{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;gap:4px;width:100%;scrollbar-width:none}
+  .nav a,.nav button{width:auto;flex:none;padding:8px 12px;white-space:nowrap}
+  .help span{display:none}
+ }
+ @media (max-width:760px){
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}
+  .kpi{padding:10px 12px 16px;gap:10px} .kpi-ico{width:34px;height:34px} .kpi-ico svg{width:20px;height:20px} .kpi-txt b{font-size:22px} .kpi-txt small{font-size:12px}
+ }
+ @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.panel,.plist,.quick,.counter,.kpi,.summary,.psel,.pview,.alist,.toast,.dlg,.drop{background-color:var(--surface)}}
 </style>

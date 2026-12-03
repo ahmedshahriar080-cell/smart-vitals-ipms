@@ -1,0 +1,20 @@
+{# Typography and surfaces, loaded last on every page so it wins over the page styles.
+   Inter is bundled in dashboard/static/fonts (SIL Open Font License, see OFL.txt there), so every computer shows the
+   same font, even offline. One type scale: 12 · 13 · 14 · 16 · 18 · 22 · 28 px.
+   Weights: 600 headings and patient names · 500 medical readings and important labels · 400 body text. #}
+<style>
+ @font-face{font-family:"Inter";font-style:normal;font-weight:400;font-display:swap;src:url("{{ url_for('static', filename='fonts/Inter-Regular.woff') }}") format("woff")}
+ @font-face{font-family:"Inter";font-style:normal;font-weight:500;font-display:swap;src:url("{{ url_for('static', filename='fonts/Inter-Medium.woff') }}") format("woff")}
+ @font-face{font-family:"Inter";font-style:normal;font-weight:600;font-display:swap;src:url("{{ url_for('static', filename='fonts/Inter-SemiBold.woff') }}") format("woff")}
+ :root{--font:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;
+  --fs-xs:12px;--fs-sm:13px;--fs-base:14px;--fs-md:16px;--fs-lg:18px;--fs-xl:22px;--fs-2xl:28px;
+  --shadow:0 1px 2px rgba(0,0,0,.35);--shadow-lg:0 12px 32px rgba(0,0,0,.45)}
+ body{font-family:var(--font);font-weight:400;line-height:1.5;font-feature-settings:"cv11" 1,"ss01" 0;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+ button,input,select,textarea{font-family:inherit}
+ b,strong{font-weight:600}
+ /* SemiBold: headings, names and the big ward statistics */
+ h1,h2,h3,h4,.hello b,.logo b,.pr-top b,.kpi-txt b,.counter b,.sec-head h2,.toast-text b,.drop-head,.brand h1,.card h2{font-weight:600;letter-spacing:-.01em}
+ /* Medium: the medical readings and the labels a clinician acts on */
+ .pv b,.pc-score b,.pill,.lane-tag,.pr-alert,.nav a,.nav button,.kpi-txt span,th,.crumbs,.btn,.qa-tile,.chip,label{font-weight:500}
+ .pv b,.pc-score b,.kpi-txt b,.counter b,td,.num{font-variant-numeric:tabular-nums}
+</style>

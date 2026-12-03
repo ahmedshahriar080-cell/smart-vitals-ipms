@@ -5,7 +5,7 @@ Screenshots 01 to 07 are taken by `python -m tools.screenshots` while the system
 
 | No. | File | What it shows | Evidence for |
 |---|---|---|---|
-| 01 | `01_ward_board.png` | The ward board as dr_khan: the alert bar with Acknowledge, summary cards, one card per patient (solid red act now, dashed amber watch, plain stable) with the score, a heart-rate strip and the five vitals, and on the right the ward summary and quick actions; all 5 sensors streaming | R1, R2, R4; T1 |
+| 01 | `01_ward_board.png` | The Ward Overview as dr_khan: summary cards, the patient selector with a dot per patient, one selected patient (status, score, five vitals with their change, a trend chart) and the open alerts with Acknowledge; on the right the ward summary and quick actions | R1, R2, R4; T1 |
 | 02 | `02_patient_trends.png` | The trend charts of a patient with an open alert | R6, R8; T5, T6 |
 | 03 | `03_alerts.png` | The Alerts page: open, escalated and acknowledged alerts with the vitals and the reasons | R4; T3 |
 | 04 | `04_access_refused.png` | dr_khan opening dr_obi's patient P002: refused (403) | R5; T4 |

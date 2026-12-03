@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% block title %}Alert limits · Smart Vitals{% endblock %}
 {% block head %}<style>
- #slist td b a{color:var(--ink)} .lim{font-size:12.5px;white-space:nowrap} .lim.none{color:var(--muted)}
- .lim i{font-style:normal;color:var(--muted)} .change{font-weight:600;white-space:nowrap}
+ #slist td b a{color:var(--ink)} .lim{font-size:13px;white-space:nowrap} .lim.none{color:var(--muted)}
+ .lim i{font-style:normal;color:var(--muted)} .change{font-weight:500;white-space:nowrap}
  .tbl-wrap{overflow-x:auto}
 </style>{% endblock %}
 {% macro limit(v, lim) %}{% set parts = [] %}{% if lim.crit_low is not none %}{% set _ = parts.append('Critical below ' ~ '%g' % lim.crit_low) %}{% endif %}{% if lim.warn_low is not none %}{% set _ = parts.append('Warning below ' ~ '%g' % lim.warn_low) %}{% endif %}{% if lim.warn_high is not none %}{% set _ = parts.append('Warning above ' ~ '%g' % lim.warn_high) %}{% endif %}{% if lim.crit_high is not none %}{% set _ = parts.append('Critical above ' ~ '%g' % lim.crit_high) %}{% endif %}{% for p in parts %}{{ p }}{% if not loop.last %}<br>{% endif %}{% endfor %}{% endmacro %}

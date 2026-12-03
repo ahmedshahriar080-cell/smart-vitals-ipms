@@ -219,7 +219,7 @@ def test_acknowledging_and_escalating_unacknowledged_alerts():                  
     rig = Rig()
     rig.warm_up("P001")
     alert_id = rig.send("P001", 6, CRITICAL)[0]["alert_id"]
-    khan, obi, admin = rig.login("dr_khan"), rig.login("dr_obi"), rig.login("admin")
+    khan, obi = rig.login("dr_khan"), rig.login("dr_obi")
     assert rig.client.post(f"/alerts/{alert_id}/ack", headers=obi).status_code == 403    # not their patient
     rig.clock["t"] += timedelta(minutes=6)
     alerts = rig.client.get("/alerts", headers=khan).get_json()
@@ -244,3 +244,89 @@ def test_sensor_offline_flag_and_audit_log_and_retention():                     
     out = rig.client.post("/admin/purge", json={"days": 30}, headers=admin).get_json()
     assert out["readings_deleted"] == 6 and count(rig, "SELECT COUNT(*) FROM readings") == 0
     assert rig.client.post("/admin/purge", json={"days": 0}, headers=admin).status_code == 400
+
+
+def test_the_model_can_never_show_a_lower_status_than_the_points_rule(monkeypatch):          # clinical safety floor
+    import app.api as api
+    rig = Rig()
+    monkeypatch.setattr(api, "classify", lambda model, info, feats: ("Normal", {"Normal": 0.97, "Warning": 0.02, "Critical": 0.01}))
+    rig.warm_up("P001")
+    first, _ = rig.send("P001", 6, CRITICAL)
+    second, _ = rig.send("P001", 7, CRITICAL)
+    assert first["status"] == second["status"] == "Critical" and second["alert_id"]     # the rule's Critical stands, and alerts
+    khan = rig.login("dr_khan")
+    alert = rig.client.get("/alerts", headers=khan).get_json()[0]
+    assert alert["source"] == "rule" and any("the model said Normal" in r for r in alert["reasons"])
+    assert rig.send("P001", 8, NORMAL)[0]["status"] == "Normal"                          # it never raises a normal reading
+
+
+def test_a_second_acknowledgement_keeps_the_first_person_and_escalation_needs_no_open_page():   # R4, audit accuracy
+    rig = Rig()
+    rig.warm_up("P001")
+    alert_id = rig.send("P001", 6, CRITICAL)[0]["alert_id"]
+    rig.send("P001", 12, NORMAL)                                     # 6 minutes later a reading arrives; nobody has a page open
+    assert count(rig, "SELECT COUNT(*) FROM alerts WHERE escalated_at IS NOT NULL") == 1
+    khan, admin = rig.login("dr_khan"), rig.login("admin")
+    assert rig.client.post(f"/alerts/{alert_id}/ack", headers=khan).status_code == 200
+    first = rig.client.get("/alerts", headers=khan).get_json()[0]
+    rig.clock["t"] += timedelta(minutes=1)
+    assert rig.client.post(f"/alerts/{alert_id}/ack", headers=admin).status_code == 200
+    again = rig.client.get("/alerts", headers=khan).get_json()[0]
+    assert again["acknowledged_by_name"] == "dr_khan" and again["acknowledged_at"] == first["acknowledged_at"]
+
+
+def test_a_reading_from_a_device_whose_clock_runs_ahead_is_refused_and_harms_nothing():      # R9, clinical safety
+    rig = Rig()
+    rig.warm_up("P001")
+    ahead = {"message_id": "clock-ahead", "patient_id": "P001", "measured_at": (T0 + timedelta(days=365)).isoformat(), **NORMAL}
+    r = rig.client.post("/ingest", json=ahead, headers=DEVICE)
+    assert r.status_code == 400 and "future" in r.get_json()["error"]
+    first, _ = rig.send("P001", 7, CRITICAL)
+    second, _ = rig.send("P001", 8, CRITICAL)
+    assert "out_of_order" not in first["flags"] and (first["alert_id"] or second["alert_id"])   # alerts still work
+    a_few_seconds_ahead = {**ahead, "message_id": "small-skew", "measured_at": (T0 + timedelta(minutes=8, seconds=90)).isoformat()}
+    assert rig.client.post("/ingest", json=a_few_seconds_ahead, headers=DEVICE).status_code == 200   # small clock differences are fine
+
+
+def test_purge_keeps_open_alerts_and_deletes_old_acknowledged_ones_without_crashing():         # R6 (UK GDPR), R4
+    rig = Rig()
+    rig.warm_up("P001"), rig.warm_up("P003")
+    done = rig.send("P001", 6, CRITICAL)[0]["alert_id"]
+    still_open = rig.send("P003", 7, CRITICAL)[0]["alert_id"]
+    admin = rig.login("admin")
+    rig.client.post("/auth/login", json={"username": "dr_khan", "password": "wrong"})           # one failed login to clear later
+    assert rig.client.post(f"/alerts/{done}/ack", headers=admin).status_code == 200
+    rig.clock["t"] += timedelta(days=40)
+    admin = rig.login("admin")
+    assert rig.client.post("/admin/purge", json={"days": True}, headers=admin).status_code == 400
+    out = rig.client.post("/admin/purge", json={"days": 30}, headers=admin)
+    assert out.status_code == 200 and out.get_json()["alerts_deleted"] == 1
+    assert [a["id"] for a in rig.client.get("/alerts", headers=admin).get_json()] == [still_open]   # nobody answered it: kept
+    assert count(rig, "SELECT COUNT(*) FROM notifications WHERE alert_id = ?", done) == 0
+    assert count(rig, "SELECT COUNT(*) FROM readings WHERE id = (SELECT reading_id FROM alerts WHERE id = ?)", still_open) == 1
+    assert count(rig, "SELECT COUNT(*) FROM login_attempts") == 0
+
+
+def test_bad_query_values_get_a_clear_400_not_a_server_error():                               # robustness
+    rig = Rig()
+    rig.warm_up("P001")
+    khan = rig.login("dr_khan")
+    for query in ("hours=abc", "hours=nan", "hours=0", "until=yesterday"):
+        r = rig.client.get(f"/patients/P001/readings?{query}", headers=khan)
+        assert r.status_code == 400 and "error" in r.get_json(), query
+    assert rig.client.get("/patients/P001/readings?hours=1000", headers=khan).status_code == 200      # capped at 72 hours
+
+
+def test_placeholder_keys_and_passwords_are_refused_and_the_api_sends_safe_headers():          # R7, security
+    import tempfile, pytest
+    from app.api import create_app
+    from app.seed import seed
+    with tempfile.TemporaryDirectory() as tmp:
+        for keys in ({"SECRET_KEY": "change-me-long-random-text", "DEVICE_KEY": "x" * 40},
+                     {"SECRET_KEY": "k" * 40, "DEVICE_KEY": "change-me-another-long-random-text"}, {"SECRET_KEY": "", "DEVICE_KEY": "x" * 40}):
+            with pytest.raises(RuntimeError):
+                create_app({"DATABASE_PATH": f"{tmp}/a.db", **keys})
+        with pytest.raises(RuntimeError):
+            seed(f"{tmp}/b.db", "data/sim_patients.csv", password="change-me-please", n_patients=2)
+    r = Rig().client.get("/health")
+    assert r.headers["X-Content-Type-Options"] == "nosniff" and r.headers["Cache-Control"] == "no-store"

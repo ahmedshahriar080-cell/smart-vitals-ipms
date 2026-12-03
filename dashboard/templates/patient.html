@@ -9,33 +9,33 @@
  .vcard.pt3{border-color:var(--crit-line);box-shadow:var(--shadow),inset 3px 0 0 var(--crit-dot)}
  .vc-top{display:flex;align-items:center;gap:12px}
  .vc-ico{width:46px;height:46px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--vc);background:color-mix(in srgb,var(--vc) 18%,transparent)}
- .vc-label{font-size:15px;font-weight:600}
- .vc-val{margin-top:10px;white-space:nowrap} .vc-val b{font-size:34px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums} .vc-val small{font-size:14px;color:var(--muted);margin-left:4px}
+ .vc-label{font-size:16px;font-weight:500}
+ .vc-val{margin-top:10px;white-space:nowrap} .vc-val b{font-size:32px;font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums} .vc-val small{font-size:14px;color:var(--muted);margin-left:4px}
  .pt1 .vc-val b{color:var(--p1-ink)} .pt2 .vc-val b{color:var(--p2-ink)} .pt3 .vc-val b{color:var(--p3-ink)}
- .vc-change{font-size:12.5px;color:var(--muted)} .vc-change .up,.vc-change .down{font-weight:600;color:var(--ink)}
- .vc-note{font-size:12.5px;font-weight:600;color:var(--ok);margin-top:2px} .pt1 .vc-note{color:var(--p1-ink)} .pt2 .vc-note{color:var(--p2-ink)} .pt3 .vc-note{color:var(--p3-ink)}
+ .vc-change{font-size:13px;color:var(--muted)} .vc-change .up,.vc-change .down{font-weight:500;color:var(--ink)}
+ .vc-note{font-size:13px;font-weight:500;color:var(--ok);margin-top:2px} .pt1 .vc-note{color:var(--p1-ink)} .pt2 .vc-note{color:var(--p2-ink)} .pt3 .vc-note{color:var(--p3-ink)}
  .vc-spark{display:block;width:calc(100% + 36px);height:46px;margin:auto -18px 0;padding-top:8px}
  .vc-spark path{fill:none;stroke:var(--vc);stroke-width:2;stroke-linejoin:round;opacity:.85}
  /* Health summary */
  .health{padding:18px} .h-top{display:flex;align-items:center;gap:16px}
  .h-ring{width:86px;height:86px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;border:5px solid currentColor}
  .h-ok .h-ring{color:var(--ok-dot)} .h-warn .h-ring{color:var(--warn-dot)} .h-crit .h-ring{color:var(--crit-dot)}
- .h-head{display:block;font-size:19px;font-weight:600;line-height:1.25} .h-top small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
- .h-list{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:9px} .h-list li{display:flex;align-items:center;gap:9px;font-size:13.5px}
+ .h-head{display:block;font-size:18px;font-weight:500;line-height:1.25} .h-top small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+ .h-list{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:9px} .h-list li{display:flex;align-items:center;gap:9px;font-size:14px}
  .h-list li.good svg{color:var(--ok)} .h-list li.bad svg{color:var(--warn)}
  /* Recent readings */
- table.recent th,table.recent td{padding:8px 14px} table.recent th .u{font-size:11px;opacity:.85} table.recent td.v{font-weight:500;background:none!important;box-shadow:none!important}
- .state{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600} .state::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+ table.recent th,table.recent td{padding:8px 14px} table.recent th .u{font-size:12px;opacity:.85} table.recent td.v{font-weight:500;background:none!important;box-shadow:none!important}
+ .state{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500} .state::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
  .t-Normal{color:var(--ok)} .t-Warning{color:var(--warn)} .t-Critical{color:var(--crit)} .t-off{color:var(--muted)}
  .palerts{display:flex;flex-direction:column;gap:8px;padding:12px 14px 14px;max-height:470px;overflow:auto}
  .pal{padding:10px 12px;border-radius:10px;background:var(--surface-2);border-left:3px solid var(--crit)} .pal.esc{border-left-color:var(--warn)} .pal.done{border-left-color:var(--line2);opacity:.75}
- .pal-top{display:flex;align-items:center;gap:8px} .pal-top b{font-size:14px} .pal-top .muted{font-size:12px} .pal-top .pill{margin-left:auto;font-size:11px;padding:2px 9px}
- .pal-why{font-size:12.5px;margin:5px 0 0} .pal-act{display:flex;justify-content:flex-end;margin-top:6px} .pal-act form{margin:0}
+ .pal-top{display:flex;align-items:center;gap:8px} .pal-top b{font-size:14px} .pal-top .muted{font-size:12px} .pal-top .pill{margin-left:auto;font-size:12px;padding:2px 9px}
+ .pal-why{font-size:13px;margin:5px 0 0} .pal-act{display:flex;justify-content:flex-end;margin-top:6px} .pal-act form{margin:0}
  .pgrid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:16px;align-items:start} @media (max-width:1100px){.pgrid{grid-template-columns:1fr}}
- .meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 16px;color:var(--muted);font-size:12.5px} .meta b{color:var(--ink)}
+ .meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 16px;color:var(--muted);font-size:13px} .meta b{color:var(--ink)}
  .bar{width:90px;height:7px;border-radius:9px;background:var(--track);overflow:hidden;display:inline-block} .bar i{display:block;height:100%;background:var(--crit)}
  .seg{display:inline-flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden;background:var(--surface)}
- .seg a{padding:5px 13px;color:var(--ink);font-size:13px;font-weight:600;border-right:1px solid var(--line2)} .seg a:last-child{border-right:0}
+ .seg a{padding:5px 13px;color:var(--ink);font-size:13px;font-weight:500;border-right:1px solid var(--line2)} .seg a:last-child{border-right:0}
  .seg a:hover{background:var(--surface-2);text-decoration:none} .seg a.on{background:var(--strong);color:var(--on-strong)}
  img.chart{width:100%;display:block;transition:opacity .3s}
  .head-right{display:flex;align-items:center;gap:10px} .lost{background:var(--crit-bg);color:var(--crit);border-color:var(--crit-line)}
@@ -45,7 +45,7 @@
 {% block live %}{% if role != 'patient' %}<div class="conn" id="clock" role="status"><b><i class="dot"></i>Device feed connected</b><small id="clockTxt">Live monitoring…</small><svg class="ecg" viewBox="0 0 220 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30h70l8-6 6 6h18l6-24 8 34 7-16 5 6h92"/></svg></div>{% else %}{{ super() }}{% endif %}{% endblock %}
 {% block body %}
 <div class="page-head"><div>
-  <div class="crumbs"><a href="{{ url_for('home') }}">{{ 'My readings' if role == 'patient' else 'Ward board' }}</a> / {{ 'Details' if role == 'patient' else 'Patient' }}</div>
+  <div class="crumbs"><a href="{{ url_for('home') }}">{{ 'My readings' if role == 'patient' else 'Ward Overview' }}</a>{% if role != 'patient' %} / <a href="{{ url_for('patient_list') }}">Patient List</a>{% endif %} / {{ 'Details' if role == 'patient' else pid }}</div>
   <h1>Patient {{ pid }}</h1>
   <p class="page-sub">{% if info.age %}{{ info.age }} years · {% endif %}{% if info.risk_level %}<span class="lvl r-{{ info.risk_level }}">{{ {1:'Low',2:'Medium',3:'High'}.get(info.risk_level,'') }} risk</span> · {% endif %}{{ info.conditions.replace(',', ', ') if info.conditions else 'no conditions recorded' }}{% if info.diabetic %} · glucose monitored{% endif %}</p>
 </div><div class="head-right"><div id="livePill">{% set part = 'pill' %}{% include "_strip.html" with context %}</div></div></div>
@@ -68,7 +68,7 @@
 <section class="panel">
  <div class="panel-head"><div><h2>Alerts for this patient</h2><p class="muted">Newest first, with the readings and the reasons.</p></div></div>
  <div class="palerts">{% for a in alerts %}<div class="pal{{ ' done' if a.acknowledged_at else ' esc' if a.escalated_at else '' }}">
-  <div class="pal-top"><b class="num">{{ a.created_at[11:16] }}</b><span class="muted">{{ a.created_at[:10] }}</span>
+  <div class="pal-top"><b class="num">{{ a.created_at[11:16] }} UTC</b><span class="muted">{{ a.created_at[:10] }}</span>
    {% if a.acknowledged_at %}<span class="pill s-acknowledged">acknowledged</span>{% elif a.escalated_at %}<span class="pill s-escalated">escalated</span>{% else %}<span class="pill s-open">open</span>{% endif %}</div>
   <div class="pal-why">{% for r in a.reasons if not r.startswith('Model confidence') %}{{ r }}{% if not loop.last %} · {% endif %}{% endfor %}</div>
   {% if not a.acknowledged_at and role != 'patient' %}<div class="pal-act"><form method="post" action="{{ url_for('ack', alert_id=a.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ url_for('patient', pid=pid) }}"><button class="btn small">Acknowledge</button></form></div>{% endif %}
@@ -77,7 +77,7 @@
 </div>
 <section class="panel">
  <div class="panel-head"><div><h2>Sensor problems handled (latest)</h2><p class="muted">Missing, late or impossible values the system caught and dealt with.</p></div></div>
- <table><tr><th>Measured</th><th>What happened</th><th>Status given</th></tr>
+ <table><tr><th>Measured (UTC)</th><th>What happened</th><th>Status given</th></tr>
  {% for r in flagged %}<tr><td class="num">{{ r.measured_at[11:19] }}</td><td>{% for f in r.flags %}<span class="tag">{{ f }}</span>{% endfor %}</td><td>{% if r.status in ('Normal', 'Warning', 'Critical') %}<span class="pill s-{{ r.status }}">{{ r.status }}</span>{% else %}<span class="pill s-NoData">rejected</span>{% endif %}</td></tr>{% else %}<tr><td colspan="3" class="muted">None in this period.</td></tr>{% endfor %}</table>
 </section>
 

@@ -2,14 +2,14 @@
 
 The system must be running (docker compose up -d). In a second terminal:
 
-  python -m tools.demo critical          P005 gets 2 Critical readings: an alert, a pop-up on the ward board
+  python -m tools.demo critical          P005 gets 2 Critical readings: an alert, a pop-up on the Ward Overview
   python -m tools.demo critical P006     the same for another patient
   python -m tools.demo dropout           P006's SpO2 sensor goes silent for one reading: no false alert
   python -m tools.demo dropout P003      the same for another patient
 
 The readings go through POST /ingest with the device key from .env, exactly like the simulator's: the model, the
 alert rule, the notifications and the audit trail all work as normal. Nothing is changed by hand in the database.
-In the demo ward dr_khan looks after every patient except P002 (dr_obi's), so the demo shows on his ward board.
+In the demo ward dr_khan looks after every patient except P002 (dr_obi's), so the demo shows on his Ward Overview.
 The readings are simulated, like every reading in this project: no real patient data.
 """
 import argparse
@@ -90,18 +90,19 @@ def main(argv=None):
         print(f"  The model said: {', '.join(s or 'rejected' for s in r['statuses'])}")
         if r["alert_id"]:
             print(f"  Alert {r['alert_id']} raised and dr_khan notified.")
-            print("  On the ward board, within 5 seconds: a pop-up, the patient's card gets a red frame (Act now) and the alert bar at the top shows it.")
+            print("  On the Ward Overview, within 5 seconds: a pop-up, a red dot on the patient's button, and the alert in Open alerts with Acknowledge.")
         else:
             print(f"  No new alert: {pid} already has an alert episode open (one alert per episode, ADR 3).")
             other = "P003" if pid == "P006" else "P006"
-            print(f"  Acknowledge {pid}'s alert on the board, or use another patient:  python -m tools.demo critical {other}")
+            print(f"  Acknowledge {pid}'s alert on the Ward Overview, or use another patient:  python -m tools.demo critical {other}")
     else:
         r = dropout(args.api, key, pid)
         print(f"{pid}: 1 reading sent with the SpO2 sensor silent (heart rate 76, BP 122/78, temperature 36.8).")
         shown = [f for f in r["flags"] if not f.startswith("ignored:")]
         print(f"  The model said: {r['status'] or 'rejected'}   flags: {', '.join(shown) or 'none'}")
         print("  " + ("No false alert." if not r["alert_id"] else f"Alert {r['alert_id']} raised: check this before the demo."))
-        print(f"  Open {pid}'s page: SpO2 shows '-' and the problem is listed under 'Sensor problems handled'.")
+        print(f"  Click {pid}, then 'Full record and history': the reading is at the top of 'Sensor problems handled', and there is no alert.")
+        print("  (The SpO2 tile shows 'missing now' only until the next reading arrives, about 5 seconds later.)")
 
 
 if __name__ == "__main__":

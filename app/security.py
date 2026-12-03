@@ -7,6 +7,12 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 MAX_FAILED_LOGINS = 5
 LOCKOUT_MINUTES = 5
+MAKE_KEY = 'python -c "import secrets; print(secrets.token_hex(32))"'
+
+
+def is_placeholder(value):
+    """True for a missing value or one still copied from .env.example ("change-me..."): those are public, so not secret."""
+    return not value or "change-me" in str(value).lower()
 
 
 def hash_password(password):
@@ -15,6 +21,11 @@ def hash_password(password):
 
 def verify_password(password, password_hash):
     return check_password_hash(password_hash, password)
+
+
+# Checked against when the username does not exist, so a wrong username takes as long as a wrong password
+# and the answer's timing cannot reveal which usernames exist.
+DUMMY_HASH = hash_password("no-such-user")
 
 
 def make_token(user, secret, minutes=60):

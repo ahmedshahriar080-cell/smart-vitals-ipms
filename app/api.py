@@ -25,15 +25,18 @@ from svitals.alerts import AlertPolicy, update_alert_state
 from svitals.cleaning import DELAY_LIMIT_S, clean_vitals, delay_seconds, is_frozen, is_usable, parse_time
 from svitals.explain import reasons
 from svitals.features import row_features
+from svitals.labels import score_reading
 from svitals.model_io import classify, load_model
 from svitals.vitals import PLAUSIBLE, VITALS
 
 from . import db as database
-from .security import (LOCKOUT_MINUTES, can_view, make_token, read_token, same_secret, too_many_failed_logins,
-                       verify_password)
+from .security import (DUMMY_HASH, LOCKOUT_MINUTES, MAKE_KEY, can_view, is_placeholder, make_token, read_token, same_secret,
+                       too_many_failed_logins, verify_password)
 
 ROOT = Path(__file__).resolve().parents[1]
+RANK = {"Normal": 0, "Warning": 1, "Critical": 2}
 LATE_ALERT_LIMIT_S = 15 * 60       # a Critical reading that arrives out of order can still raise an alert if under 15 minutes old
+FUTURE_LIMIT_S = 5 * 60            # a reading may be measured at most 5 minutes after the server's time (small clock differences)
 
 
 def create_app(config=None):
@@ -46,8 +49,9 @@ def create_app(config=None):
         OFFLINE_MINUTES=int(os.environ.get("OFFLINE_MINUTES", "5")), ALERT_CONFIRM_N=int(os.environ.get("ALERT_CONFIRM_N", "2")),
         NOW=lambda: datetime.now(timezone.utc))
     app.config.update(config or {})
-    if not app.config["SECRET_KEY"] or not app.config["DEVICE_KEY"]:
-        raise RuntimeError("SECRET_KEY and DEVICE_KEY must be set (see .env.example). Keys are never kept in the code.")
+    if is_placeholder(app.config["SECRET_KEY"]) or is_placeholder(app.config["DEVICE_KEY"]):
+        raise RuntimeError("Set SECRET_KEY and DEVICE_KEY in .env to your own random values, not the change-me examples "
+                           f"(make each with: {MAKE_KEY}). Keys are never kept in the code.")
     database.init_db(app.config["DATABASE_PATH"]).close()
     app.model, app.model_info = load_model(app.config["MODEL_PATH"])
     app.policy = AlertPolicy(confirm_n=app.config["ALERT_CONFIRM_N"])
@@ -57,6 +61,12 @@ def create_app(config=None):
         conn = g.pop("db", None)
         if conn is not None:
             conn.close()
+
+    @app.after_request
+    def security_headers(response):
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Cache-Control"] = "no-store"          # patient data is never kept in a browser or proxy cache
+        return response
 
     register_routes(app)
     return app
@@ -190,8 +200,15 @@ def process_reading(patient, body, received, edge_flag=False):
         feats = row_features(hist_clean[-4:], clean, {"risk_level": patient["risk_level"], "diabetic": diabetic})
         status, probs = classify(current_app.model, current_app.model_info, feats)
         p_crit = probs.get("Critical")
+        # Safety floor: the model may raise a status above the points rule, never lower it. On the 30 unseen test
+        # patients this cut the missed Critical readings from 33 to 22 for 8 more false ones (docs/progress-log.md).
+        rule_status = score_reading(clean, diabetic)["status"]
+        if RANK[rule_status] > RANK[status]:
+            notes.append(f"the points rule rates this reading {rule_status} (the model said {status})")
+            status, source = rule_status, "rule"
         limits = c.execute("SELECT * FROM thresholds WHERE patient_id = ?", (patient["id"],)).fetchall()
-        status, source, notes = apply_thresholds(limits, clean, status, source)
+        status, source, more = apply_thresholds(limits, clean, status, source)
+        notes += more
 
     cur = c.execute("INSERT INTO readings(msg_id, patient_id, measured_at, received_at, heart_rate, spo2, systolic_bp, diastolic_bp,"
                     " temperature, glucose, status, source, p_critical, flags) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -271,16 +288,23 @@ def register_routes(app):
         if not isinstance(mid, str) or not mid or len(mid) > 80 or not isinstance(pid, str):
             return error(400, "message_id and patient_id must be text")
         try:
-            parse_time(body.get("measured_at"))
+            measured = parse_time(body.get("measured_at"))
         except ValueError:
             return error(400, "measured_at must be an ISO 8601 time")
+        # A device whose clock runs ahead would make its reading the patient's "latest" for as long as the clock is wrong,
+        # and every real reading after it would look out of order. Refuse it, so the device can be fixed.
+        if (measured - now()).total_seconds() > FUTURE_LIMIT_S:
+            current_app.logger.warning("reading %s refused: measured_at %s is in the future", mid, iso(measured))
+            return error(400, "measured_at is in the future: check the device's clock")
         c = conn()
         patient = c.execute("SELECT * FROM patients WHERE id = ?", (pid,)).fetchone()
         if patient is None:
             return error(404, "unknown patient")
         if c.execute("SELECT 1 FROM readings WHERE msg_id = ?", (mid,)).fetchone():     # the same message sent twice (MQTT QoS 1)
             return jsonify({"result": "duplicate", "ignored": True})
-        return jsonify(process_reading(dict(patient), body, now(), bool(body.get("edge_critical"))))
+        answer = process_reading(dict(patient), body, now(), bool(body.get("edge_critical")))
+        escalate_overdue(c, now(), app.config["ESCALATE_MINUTES"])   # on time even when nobody has a page open
+        return jsonify(answer)
 
     @app.post("/auth/login")
     def login():
@@ -290,7 +314,8 @@ def register_routes(app):
         if too_many_failed_logins(c, username, at):
             return error(429, f"too many failed logins: wait {LOCKOUT_MINUTES} minutes")
         row = c.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
-        if row is None or not verify_password(password, row["password_hash"]):
+        password_ok = verify_password(password, row["password_hash"] if row else DUMMY_HASH)   # same work either way
+        if row is None or not password_ok:
             c.execute("INSERT INTO login_attempts(username, at) VALUES (?,?)", (username, iso(at)))
             audit(None, "login:failed", detail=username)
             c.commit()
@@ -393,9 +418,14 @@ def register_routes(app):
         refused = patient_or_refuse(pid)
         if refused:
             return refused
-        hours = min(float(request.args.get("hours", 6)), 72)
-        end = request.args.get("until")
-        until = parse_time(end) if end else now()
+        try:
+            hours = min(float(request.args.get("hours", 6)), 72)        # at most 3 days in one answer
+            end = request.args.get("until")
+            until = parse_time(end) if end else now()
+        except ValueError:
+            return error(400, "hours must be a number and until an ISO 8601 time")
+        if not hours > 0:                                               # also refuses "nan"
+            return error(400, "hours must be more than 0")
         since = until - timedelta(hours=hours)
         sql, args = "SELECT * FROM readings WHERE patient_id = ? AND measured_at >= ? AND measured_at <= ?", [pid, iso(since), iso(until)]
         if request.args.get("status") in ("Normal", "Warning", "Critical"):          # Records: only one status
@@ -440,7 +470,7 @@ def register_routes(app):
         refused = patient_or_refuse(a["patient_id"])
         if refused:
             return refused
-        c.execute("UPDATE alerts SET acknowledged_by = ?, acknowledged_at = COALESCE(acknowledged_at, ?) WHERE id = ?",
+        c.execute("UPDATE alerts SET acknowledged_by = COALESCE(acknowledged_by, ?), acknowledged_at = COALESCE(acknowledged_at, ?) WHERE id = ?",
                   (g.user["id"], iso(now()), alert_id))
         audit(g.user, "ack:alert", a["patient_id"], str(alert_id))
         c.commit()
@@ -499,7 +529,15 @@ def register_routes(app):
             "FROM notifications n LEFT JOIN alerts a ON a.id = n.alert_id "
             "WHERE n.recipient_id = ? ORDER BY n.created_at DESC, n.id DESC LIMIT 20", (g.user["id"],)).fetchall()
         items = [dict(r) for r in rows]
-        return jsonify({"unread": sum(1 for i in items if i["alert_id"] and not i["acknowledged_at"]), "items": items})
+        # open_alerts: every alert the caller may see that nobody has acknowledged (their own patients; an admin: the whole
+        # ward). The sidebar shows it, so it always matches the Alerts page and the board. An admin is notified only of
+        # escalations, so for an admin "unread" (the bell) can be lower than open_alerts.
+        if g.user["role"] == "admin":
+            open_alerts = conn().execute("SELECT COUNT(*) FROM alerts WHERE acknowledged_at IS NULL").fetchone()[0]
+        else:
+            open_alerts = conn().execute("SELECT COUNT(*) FROM alerts a JOIN patients p ON p.id = a.patient_id "
+                                         "WHERE p.clinician_id = ? AND a.acknowledged_at IS NULL", (g.user["id"],)).fetchone()[0]
+        return jsonify({"unread": sum(1 for i in items if i["alert_id"] and not i["acknowledged_at"]), "open_alerts": open_alerts, "items": items})
 
     @app.get("/admin/audit")
     @login_required("admin")
@@ -510,16 +548,20 @@ def register_routes(app):
     @app.post("/admin/purge")
     @login_required("admin")
     def purge():
-        """Storage limitation (UK GDPR): delete readings, alerts and notifications older than `days`."""
+        """Storage limitation (UK GDPR): delete readings, acknowledged alerts, notifications and failed-login records older
+        than `days`. An alert nobody has acknowledged is never deleted (it still needs a clinician), nor is its reading.
+        The audit log is kept: it is the record of who did what."""
         days = (request.get_json(silent=True) or {}).get("days")
-        if not isinstance(days, int) or days < 1:
+        if isinstance(days, bool) or not isinstance(days, int) or days < 1:
             return error(400, "days must be a whole number of at least 1")
         cutoff = iso(now() - timedelta(days=days))
         c = conn()
-        n_alerts = c.execute("DELETE FROM alerts WHERE created_at < ?", (cutoff,)).rowcount
+        old = "SELECT id FROM alerts WHERE created_at < ? AND acknowledged_at IS NOT NULL"
+        c.execute(f"DELETE FROM notifications WHERE alert_id IN ({old})", (cutoff,))        # first: they point at the alerts
+        n_alerts = c.execute(f"DELETE FROM alerts WHERE id IN ({old})", (cutoff,)).rowcount
         c.execute("DELETE FROM notifications WHERE created_at < ? AND alert_id IS NULL", (cutoff,))
-        c.execute("DELETE FROM notifications WHERE alert_id IS NOT NULL AND alert_id NOT IN (SELECT id FROM alerts)")
         n_readings = c.execute("DELETE FROM readings WHERE measured_at < ? AND id NOT IN (SELECT reading_id FROM alerts)", (cutoff,)).rowcount
+        c.execute("DELETE FROM login_attempts WHERE at < ?", (cutoff,))
         audit(g.user, "purge", detail=f"older than {days} days: {n_readings} readings, {n_alerts} alerts")
         c.commit()
         return jsonify({"readings_deleted": n_readings, "alerts_deleted": n_alerts})

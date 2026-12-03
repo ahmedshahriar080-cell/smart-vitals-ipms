@@ -1,11 +1,16 @@
-{% extends "base.html" %}{% block title %}Ward board · Smart Vitals{% endblock %}
+{% extends "base.html" %}{% block title %}{{ 'My readings' if role == 'patient' else ('Patient List' if view == 'list' else 'Ward Overview') }} · Smart Vitals{% endblock %}
 {% block head %}<style>
- /* The ward board, after the Smart Vitals reference dashboard ("Crimson night"). Colours come from _theme.html. */
+ /* The Ward Overview and the Patient List (one template, _board.html). Colours come from _theme.html, surfaces from _glass.html. */
  .page-head{margin:0} .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
  .wall{display:flex;flex-direction:column;gap:16px}
- .board-grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(272px,21.5vw,340px);gap:16px}
+ .board-grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(272px,21.5vw,340px);gap:16px;align-items:start}
+ /* Every panel starts the same way: a title, and on the right a link where there is one */
+ .sec-head{position:relative;display:flex;align-items:center;gap:12px;padding:0 2px 12px;text-align:left}
+ .sec-head h2{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:600;margin:0}
+ .sec-head p{margin:2px 0 0;font-size:13px;color:var(--muted)} .sec-head>a{margin-left:auto;font-size:14px;font-weight:500;white-space:nowrap}
+ .sec-head .n{min-width:22px;text-align:center;border-radius:99px;padding:1px 7px;font-size:12px;background:var(--track);color:var(--ink)} .sec-head .n.hot{background:var(--badge);color:#fff}
 
- /* 1. Summary cards: each tinted in its own colour, with a soft wave along the bottom */
+ /* 1. Summary cards: number, name and one line; each tinted in its own colour, with a soft wave along the bottom */
  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
  .kpi{position:relative;display:flex;align-items:flex-start;gap:14px;padding:14px 18px 26px;border-radius:18px;overflow:hidden;
   border:1px solid color-mix(in srgb,var(--kc) 35%,var(--line));
@@ -13,36 +18,96 @@
  .k-patients{--kc:var(--k-patients)} .k-crit{--kc:var(--k-crit)} .k-warn{--kc:var(--k-warn)} .k-alert{--kc:var(--k-alert)}
  .kpi.zero{--kc:color-mix(in srgb,var(--k-patients) 70%,var(--muted))}      /* a card at 0 falls back to the calm theme colour */
  .kpi-ico{width:48px;height:48px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--kc);background:color-mix(in srgb,var(--kc) 18%,transparent)}
- .kpi-txt{position:relative;z-index:1;min-width:0;flex:1} .kpi-label{display:block;font-size:14px;font-weight:500;color:var(--ink)}
- .kpi-txt b{display:block;font-size:30px;font-weight:600;line-height:1.15;letter-spacing:-.01em;color:var(--ink)}
- .kpi-txt small{display:block;font-size:12.5px;color:var(--muted)}
+ .kpi-txt{position:relative;z-index:1;min-width:0;flex:1} .kpi-label{display:block;font-size:15px;font-weight:500;color:var(--ink)}
+ .kpi-txt b{display:block;font-size:28px;font-weight:600;line-height:1.1;letter-spacing:-.01em;color:var(--ink)}
+ .kpi-txt small{display:block;font-size:13px;color:var(--muted)}
  .wave{position:absolute;left:0;right:0;bottom:0;width:100%;height:28px} .wave .wf{fill:var(--kc);opacity:.12} .wave .wl{fill:none;stroke:var(--kc);stroke-width:2;opacity:.75;vector-effect:non-scaling-stroke}
- .drawer{display:block;margin-top:4px} .linkbtn{background:none;border:0;padding:0;color:var(--accent);font-weight:600;cursor:pointer;font-size:12.5px}
- .tucked-list{display:none;flex-wrap:wrap;gap:6px;margin-top:6px} .board.show-off .tucked-list{display:flex}
- .chip{display:inline-flex;gap:5px;align-items:center;padding:2px 9px;border:1px solid var(--line);border-radius:99px;background:var(--surface-2);font-size:11.5px;color:var(--muted)}
- .chip b{color:var(--ink)} .when-shown{display:none} .board.show-off .when-shown{display:inline} .board.show-off .when-hidden{display:none}
 
- /* 0. The alert bar: the oldest open alert, always in view at the top, with Open chart and Acknowledge; green when there is none */
- .abar{display:flex;align-items:center;gap:14px;min-height:54px;padding:9px 14px 9px 16px;border-radius:16px;color:var(--ok-dot);
-  background:color-mix(in srgb,var(--ok-dot) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--ok-dot) 30%,var(--line))}
- .abar.on{color:var(--crit-dot);background:color-mix(in srgb,var(--crit-dot) 13%,var(--surface));border-color:var(--crit-line)}
- .abar.esc{color:var(--warn-dot);background:color-mix(in srgb,var(--warn-dot) 11%,var(--surface));border-color:var(--warn-line)}
- .abar-ico{flex:none;display:flex} .abar.on .abar-ico{animation:bell 2.4s ease-in-out infinite;transform-origin:50% 10%}
- .abar-text{flex:1;min-width:0;display:flex;align-items:baseline;gap:12px;color:var(--ink)} .abar-text b{font-size:15px;font-weight:600;white-space:nowrap}
- .abar-text span{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- .abar-esc{font-size:12.5px;color:var(--muted);white-space:nowrap} .esc-tag{color:var(--warn);font-weight:600} .countdown{color:var(--warn)}
- .abar-act{display:flex;align-items:center;gap:16px;flex:none} .abar-act a{font-size:13px;font-weight:600} .abar-act form{margin:0} .abar-act .abar-more{color:var(--muted)}
- .abar.fresh{animation:pop .6s ease-out 3}
- @keyframes bell{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(14deg)}20%{transform:rotate(-12deg)}30%{transform:rotate(8deg)}40%{transform:rotate(-4deg)}}
- @keyframes pop{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--crit-dot) 35%,transparent)}}
+ /* 2. The Ward Overview's main column: the patient selector, the selected patient and the open alerts */
+ .main-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+ .psel,.pview,.alist{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 18px;box-shadow:var(--shadow);min-width:0}
+ .pills{display:flex;flex-wrap:wrap;gap:10px}
+ .pick{--dc:var(--ok-dot);display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:108px;padding:9px 18px;border-radius:999px;
+  font-size:15px;font-weight:600;color:var(--ink);background:var(--surface-2);border:1px solid var(--line2);font-variant-numeric:tabular-nums}
+ .pick:hover{text-decoration:none;border-color:var(--accent)}
+ .pick .dot{width:9px;height:9px;flex:none;border-radius:50%;background:var(--dc)}
+ .pick.ln-act{--dc:var(--crit-dot)} .pick.ln-watch{--dc:var(--warn-dot)} .pick.off{--dc:var(--muted)}
+ .pick.on{background:var(--strong);border-color:var(--strong);color:#fff;box-shadow:0 4px 14px color-mix(in srgb,var(--strong) 40%,transparent)}
+ .pick.on .dot{box-shadow:0 0 0 2px #fff}
+ .pick.fresh,.al-row.fresh{animation:pop .6s ease-out 4}
+ /* the selected patient: who, status and score, then the five vitals, then one vital's trend chart */
+ .pv-head{display:flex;align-items:center;gap:16px;padding:2px 2px 14px;border-bottom:1px solid var(--line)}
+ .pv-av{width:56px;height:56px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+ .pv-who{flex:1;min-width:0}
+ .pv-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap} .pv-top h2{margin:0;font-size:28px;font-weight:600;letter-spacing:-.01em;line-height:1.15}
+ .pv-who p{margin:4px 0 0;font-size:15px;color:var(--muted)}
+ .pv-alert{font-size:13px;font-weight:600;color:var(--crit)}
+ .lvl{font-weight:500;white-space:nowrap;color:var(--ink)}
+ .pv-score{display:flex;align-items:center;gap:12px;flex:none}
+ .pv-score-l{display:flex;flex-direction:column;align-items:flex-end;font-size:15px;font-weight:500;color:var(--ink)} .pv-score-l small{font-size:12px;font-weight:400;color:var(--muted)}
+ .pv-ring{position:relative;width:64px;height:64px;display:flex;align-items:center;justify-content:center}
+ .pv-ring svg{position:absolute;inset:0;width:100%;height:100%} .pv-ring circle{fill:color-mix(in srgb,var(--sb,var(--line2)) 10%,transparent);stroke:var(--sb,var(--line2));stroke-width:4}
+ .pv-score.part .pv-ring circle{stroke-dasharray:5 4}
+ .pv-ring b{position:relative;font-size:26px;font-weight:600;color:var(--sbi,var(--ink));font-variant-numeric:tabular-nums}
+ .sc-1{--sb:var(--p1e);--sbi:var(--p1-ink)} .sc-2{--sb:var(--p2e);--sbi:var(--p2-ink)} .sc-3{--sb:var(--p3e);--sbi:var(--p3-ink)}
+ .pv-vitals{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);gap:12px;padding:14px 0}
+ .vt{display:flex;align-items:flex-start;gap:10px;min-width:0;padding:12px 12px 11px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line2)}
+ .vt-ico{flex:none;margin-top:1px;color:var(--accent)}
+ .vk-heart_rate .vt-ico{color:var(--v-hr)} .vk-spo2 .vt-ico{color:var(--v-spo2)} .vk-bp .vt-ico{color:var(--v-bp)} .vk-temperature .vt-ico{color:var(--v-temp)} .vk-glucose .vt-ico{color:var(--v-glu)}
+ .vt-txt{display:flex;flex-direction:column;gap:1px;min-width:0}
+ .vt-l{font-size:14px;font-weight:500;color:var(--ink);white-space:nowrap}
+ .vt-v{white-space:nowrap} .vt-v b{font-size:24px;font-weight:500;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+ .vt-v i{font-style:normal;font-size:13px;color:var(--muted)}
+ .vt-ch{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .vt-ch small{font-size:12px} .arr{font-weight:600;color:var(--ink)}
+ .vt.p1{background:var(--p1);border-color:color-mix(in srgb,var(--p1e) 45%,var(--line2))} .vt.p1 .vt-v b{color:var(--p1-ink)}
+ .vt.p2{background:var(--p2);border-color:color-mix(in srgb,var(--p2e) 55%,var(--line2))} .vt.p2 .vt-v b{color:var(--p2-ink)}
+ .vt.p3{background:var(--p3);border-color:color-mix(in srgb,var(--p3e) 60%,var(--line2))} .vt.p3 .vt-v b{color:var(--p3-ink)}
+ .vt.pna .vt-v b{color:var(--muted);font-weight:400}
+ .pv-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+ .tabs{display:flex;flex-wrap:wrap;gap:6px}
+ .tab{padding:7px 14px;border-radius:10px;font-size:14px;font-weight:500;color:var(--ink);background:var(--surface-2);border:1px solid var(--line2)}
+ .tab:hover{text-decoration:none;border-color:var(--accent)} .tab.on{background:var(--strong);border-color:var(--strong);color:#fff}
+ .vchart{display:block;width:100%;height:auto;border-radius:12px}
+ .pv-cap{display:flex;justify-content:space-between;align-items:baseline;gap:6px 16px;flex-wrap:wrap;margin:6px 2px 0;font-size:12px;color:var(--muted)}
+ .pv-cap a{font-size:14px;font-weight:500;white-space:nowrap}
+ /* the open alerts, oldest first: patient, why, when, status, then Open and Acknowledge */
+ .alist .sec-head h2 svg{color:var(--crit-dot)}
+ .al-body{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+ .al-row{display:grid;grid-template-columns:10px 46px minmax(0,1fr) auto auto auto auto;align-items:center;gap:12px;padding:9px 8px;border-top:1px solid var(--line);border-radius:10px}
+ .al-row:first-child{border-top-color:transparent}
+ .al-row.sel{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+ .al-dot{width:9px;height:9px;border-radius:50%;background:var(--crit-dot)} .al-row.esc .al-dot{background:var(--warn-dot)}
+ .al-pid{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+ .al-why{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .al-time{font-size:13px;color:var(--muted);white-space:nowrap} .countdown{color:var(--warn)} .esc-tag{color:var(--warn);font-weight:500}
+ .al-open{font-size:14px;font-weight:500} .al-row form{margin:0}
+ .al-none{margin:0;padding:2px;font-size:14px;color:var(--muted)}
 
- /* 2. The patients: one card each, most urgent first, after the reference monitors.
+ /* 3. The right column: ward summary and quick actions */
+ .rail{display:flex;flex-direction:column;gap:16px;min-width:0}
+ .summary,.quick{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow)}
+ .s-ok{--sc:var(--ok-dot)} .s-warn{--sc:var(--warn-dot)} .s-crit{--sc:var(--crit-dot)}
+ .ws-stats{display:flex;flex-direction:column;gap:10px;padding:0 2px 12px;border-bottom:1px solid var(--line)}
+ .ws-stat{display:flex;align-items:center;gap:12px;font-size:15px}
+ .ws-ico{width:38px;height:38px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+ .ws-stat.hot .ws-ico{color:var(--crit-dot);background:color-mix(in srgb,var(--crit-dot) 16%,transparent)}
+ .ws-stat b{min-width:22px;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+ .ws-lines{list-style:none;margin:12px 0 0;padding:0 2px;display:flex;flex-direction:column;gap:7px;font-size:14px;line-height:1.4}
+ .ws-lines li{display:flex;align-items:baseline;gap:10px}
+ .ws-lines li::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--muted);transform:translateY(-1px)}
+ .ws-lines .lv-crit::before{background:var(--crit-dot)} .ws-lines .lv-warn::before{background:var(--warn-dot)} .ws-lines .lv-ok::before{background:var(--ok-dot)}
+ .quick .sec-head{padding-bottom:10px}
+ .qa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .qa-tile{display:flex;align-items:center;gap:8px;padding:8px;border-radius:12px;font-size:14px;font-weight:500;color:var(--ink);min-width:0;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--qc) 18%,transparent),transparent 70%),var(--surface-2);border:1px solid color-mix(in srgb,var(--qc) 35%,var(--line))}
+ .qa-tile span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .qa-tile:hover{text-decoration:none;border-color:var(--qc)} .qa-ico{width:30px;height:30px;flex:none;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--qc);background:color-mix(in srgb,var(--qc) 16%,transparent)}
+ .q-urgent,.q-alerts,.q-export,.q-limits{--qc:var(--accent)}            /* one colour for every action, as the theme asks */
+
+ /* 4. The Patient List (and the patient's own card): every patient as a card, most urgent first.
     The frame says what to do in shape as well as colour: solid red = act now, dashed amber = watch, plain = stable */
  .plist{display:flex;flex-direction:column;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 16px 14px;box-shadow:var(--shadow)}
- /* Every panel starts the same way: a title, then one line saying what it shows */
- .sec-head{position:relative;padding:0 4px 12px;text-align:left} .sec-head h2{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:600;margin:0}
- .sec-head p{margin:2px 0 0;font-size:12.5px;color:var(--muted)} .sec-head a{position:absolute;right:4px;top:2px;font-size:12.5px;font-weight:600}
- .sec-head .n{min-width:22px;text-align:center;border-radius:99px;padding:1px 7px;font-size:11.5px;background:var(--track);color:var(--ink)} .sec-head .n.hot{background:var(--badge);color:#fff}
+ .plist .sec-head{display:block} .plist .sec-head>a{position:absolute;right:4px;top:2px}
  .pl-body{display:grid;grid-template-columns:repeat(auto-fill,minmax(252px,1fr));gap:12px;align-content:start;padding:2px}
  .grp-empty{margin:0;padding:12px 14px;border:1px dashed var(--line2);border-radius:12px;color:var(--muted);font-size:13px}
  .prow{--lc:var(--ok-dot);position:relative;display:flex;flex-direction:column;gap:8px;min-width:0;padding:11px 10px 9px;border-radius:16px;color:var(--ink);
@@ -52,161 +117,128 @@
  .prow.ln-watch{--lc:var(--warn-dot);border:2px dashed var(--warn-dot);background:color-mix(in srgb,var(--warn-dot) 6%,var(--surface-2))}
  .prow.off{--lc:var(--muted);border-style:dashed;opacity:.75}
  .prow.fresh{animation:pop .6s ease-out 4}
+ @keyframes pop{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--crit-dot) 35%,transparent)}}
  .pc-head{display:flex;align-items:flex-start;gap:10px}
- .pr-who{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0} .pr-top{display:flex;align-items:center;gap:8px} .pr-top b{font-size:18px;font-weight:600;letter-spacing:-.01em}
+ .pr-who{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0} .pr-top{display:flex;align-items:center;gap:8px} .pr-top b{font-size:18px;font-weight:500;letter-spacing:-.01em}
  .pr-who small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- .lvl{font-weight:500;white-space:nowrap}
- .lvl::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px;background:var(--rc2,var(--muted))}
- .lvl.r-1,.lvl.r-2,.lvl.r-3{--rc2:var(--ok-dot)}     /* risk is a fixed fact, not an alarm: said in words, in the theme colour */
+ .pr-who .lvl::before,.pv-who .lvl::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px;background:var(--ok-dot)}
  .pc-score{flex:none;min-width:56px;display:flex;flex-direction:column;align-items:center;padding:4px 8px 5px;border-radius:12px;
   background:color-mix(in srgb,var(--sb,var(--line2)) 16%,var(--surface));border:1px solid color-mix(in srgb,var(--sb,var(--line2)) 45%,transparent)}
- .pc-score small{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
- .pc-score b{font-size:26px;font-weight:600;line-height:1.05;color:var(--sbi,var(--ink));font-variant-numeric:tabular-nums}
- .sc-1{--sb:var(--p1e);--sbi:var(--p1-ink)} .sc-2{--sb:var(--p2e);--sbi:var(--p2-ink)} .sc-3{--sb:var(--p3e);--sbi:var(--p3-ink)}
+ .pc-score small{font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+ .pc-score b{font-size:28px;font-weight:500;line-height:1.05;color:var(--sbi,var(--ink));font-variant-numeric:tabular-nums}
  /* the monitor strip: the heart rate over the last hour on a faint grid */
  .pc-strip{position:relative;display:block;height:44px;padding:16px 10px 4px;border-radius:10px;overflow:hidden;
   background-color:color-mix(in srgb,var(--lc) 5%,var(--surface));
   background-image:linear-gradient(color-mix(in srgb,var(--lc) 13%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--lc) 13%,transparent) 1px,transparent 1px);
   background-size:11px 11px;border:1px solid color-mix(in srgb,var(--lc) 18%,var(--line))}
- .pc-strip>.pv-l{position:absolute;left:8px;top:3px;font-size:11px;color:var(--muted)}
+ .pc-strip>.pv-l{position:absolute;z-index:1;left:5px;top:3px;padding:0 5px;border-radius:5px;background:var(--surface-2);font-size:12px;color:var(--muted)}
  .pc-none{display:block;font-size:12px;color:var(--muted);padding-top:3px}
  .spark-wrap{position:relative;display:block;height:100%}
  .spark{width:100%;height:100%;display:block;overflow:visible} .spark path{fill:none;stroke:var(--lc);stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke}
  .hb-dot{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--lc)}
  .hb-dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--lc);animation:hb 1.4s ease-out infinite}
  @keyframes hb{from{transform:scale(.45);opacity:.9}to{transform:scale(1.7);opacity:0}}
- /* the five vitals: icon and name, the number, the unit; tinted amber (1 or 2 points) or red (3 points) */
+ /* the five vitals on a card: icon and name, the number, the unit; tinted amber (1 or 2 points) or red (3 points) */
  .pc-vit{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr) minmax(0,1.5fr) minmax(0,1.15fr) minmax(0,1fr);gap:3px;padding:3px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
  .pv{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:5px 2px 4px;border-radius:9px;text-align:center}
- .pv-l{display:flex;align-items:center;gap:3px;font-size:11px;color:var(--muted);white-space:nowrap}
+ .pv-l{display:flex;align-items:center;gap:3px;font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap}
  .pv-l svg{flex:none} .vk-heart_rate svg{color:var(--v-hr)} .vk-spo2 svg{color:var(--v-spo2)} .vk-bp svg{color:var(--v-bp)} .vk-temperature svg{color:var(--v-temp)} .vk-glucose svg{color:var(--v-glu)}
- .pv b{font-size:17px;font-weight:500;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
- .pv i{font-style:normal;font-size:11px;color:var(--muted);white-space:nowrap}
+ .pv b{font-size:16px;font-weight:500;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+ .pv i{font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap}
  .pv.p1{box-shadow:inset 0 -2px 0 var(--p1e)} .pv.p2{box-shadow:inset 0 -2px 0 var(--p2e)} .pv.p3{box-shadow:inset 0 -2px 0 var(--p3e)}
  .pv.pna{background:none} .pv.pna b{color:var(--muted);font-weight:400}
  .pc-foot{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);min-width:0}
- .lane-tag{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ok)} .lane-tag::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--lc)}
+ .lane-tag{display:inline-flex;align-items:center;gap:6px;font-weight:500;color:var(--ok)} .lane-tag::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--lc)}
  .ln-act .lane-tag{color:var(--crit)} .ln-watch .lane-tag{color:var(--warn)}
- .pr-alert{margin-left:auto;color:var(--crit);font-weight:600;white-space:nowrap} .pc-open{margin-left:auto;font-weight:600;color:var(--accent)}
- .count{margin-left:4px}
-
- /* 3. The right column: ward summary, quick actions, how to read a box */
- .rail{display:flex;flex-direction:column;gap:14px;min-width:0}
- .summary{background:linear-gradient(150deg,color-mix(in srgb,var(--sc) 14%,transparent),transparent 60%),var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px 12px;box-shadow:var(--shadow)} .summary .sec-head{padding-bottom:8px}
- .summary .sec-head h2 svg{color:var(--accent)}
- .s-ok{--sc:var(--ok-dot)} .s-warn{--sc:var(--warn-dot)} .s-crit{--sc:var(--crit-dot)}
- .sum-body{display:flex;gap:14px;align-items:flex-start}
- .gauge{position:relative;width:76px;height:76px;margin:0;flex:none} .gauge>svg{width:100%;height:100%;transform:rotate(-90deg)}
- .g-track{fill:none;stroke:var(--track);stroke-width:10} .g-val{fill:none;stroke:var(--sc);stroke-width:10;stroke-linecap:round}
- .g-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px} .g-mid b{font-size:17px;font-weight:600;color:var(--ink)} .g-mid small{font-size:11px;color:var(--muted)}
- .sum-text{min-width:0} .sum-head{display:block;font-size:15px;font-weight:600;margin:2px 0 6px}
- .sum-text ul{margin:0;padding:0 0 0 16px;font-size:12.5px;color:var(--ink);line-height:1.45} .sum-text li{margin:2px 0} .sum-text li::marker{color:var(--sc)}
- .quick{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px 14px;box-shadow:var(--shadow)} .quick .sec-head{padding-bottom:8px} .quick .sec-head h2{font-size:15px}
- .qa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- .qa-tile{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;font-size:13px;font-weight:500;color:var(--ink);min-width:0;
-  background:linear-gradient(160deg,color-mix(in srgb,var(--qc) 18%,transparent),transparent 70%),var(--surface-2);border:1px solid color-mix(in srgb,var(--qc) 35%,var(--line))}
- .qa-tile span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- .qa-tile:hover{text-decoration:none;border-color:var(--qc)} .qa-ico{width:32px;height:32px;flex:none;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--qc);background:color-mix(in srgb,var(--qc) 16%,transparent)}
- .q-urgent,.q-alerts,.q-export,.q-limits{--qc:var(--accent)}            /* one colour for every action, as the theme asks */
- .kv{font-weight:600;background:none!important;box-shadow:none!important}
-
- /* The patient role: their own card */
- .ring{width:40px;height:40px;flex:none;border-radius:50%;border:2px solid var(--sb,var(--line2));display:flex;align-items:center;justify-content:center} .ring b{font-size:15px;font-weight:600}
+ .pr-alert{margin-left:auto;color:var(--crit);font-weight:500;white-space:nowrap} .pc-open{margin-left:auto;font-weight:500;color:var(--accent)}
  .mine{grid-template-columns:minmax(0,440px)}             /* a patient sees the same card as the staff, minus the triage words */
  .mine .prow.prow{--lc:var(--ok-dot);border:1px solid var(--glass-line-2,var(--line2));background:var(--glass-2,var(--surface-2))} .mine .lane-tag,.mine .pr-alert{display:none} .mine .pc-open{margin-left:auto}
-
- /* Pop-up for a new alert: bottom right, so it never covers the alert bar and its Acknowledge button */
- .toasts{position:fixed;right:18px;bottom:18px;z-index:60;display:flex;flex-direction:column;gap:8px;width:min(440px,calc(100vw - 28px))}
- .toast{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--crit-line);box-shadow:var(--lift),inset 3px 0 0 var(--crit-dot);animation:toast-in .3s ease-out;transition:opacity .3s,transform .3s}
- .toast.out{opacity:0;transform:translateY(10px)} @keyframes toast-in{from{opacity:0;transform:translateY(14px)}}
- .alarm-icon{color:var(--crit-dot);margin-top:2px}
- .toast-text{flex:1;min-width:0} .toast-text small{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--crit)}
- .toast-text b{display:block;font-size:15px;font-weight:600;color:var(--ink)} .toast-text .why{display:block;font-size:12.5px;color:var(--muted);margin:2px 0 6px}
- .toast-text a{font-weight:600;font-size:13px}
- .toast-x{background:none;border:0;color:var(--muted);font-size:20px;line-height:1;cursor:pointer;padding:0 2px} .toast-x:hover{color:var(--ink)}
- .pl-body,.rail{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
- @media (min-width:1101px) and (min-height:600px){
-  .content{height:100vh} main{flex:1;min-height:0;display:flex;flex-direction:column}
-  #board{flex:1;min-height:0} .wall{height:100%} .board-grid{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)} .rail,.plist{min-height:0}
-  .pl-body{flex:1;min-height:0;overflow-y:auto;margin-right:-6px;padding-right:6px}
-  .rail{overflow-y:auto;margin-right:-4px;padding-right:4px}
- }
- /* Laptop screens (900 px high or less): tighter cards, so all five patients fit on one screen */
- @media (min-width:1101px) and (max-height:900px){
-  .kpi{padding:10px 16px 20px} .kpi-ico{width:42px;height:42px} .kpi-txt b{font-size:26px}
-  .rail{gap:10px} .summary{padding:12px 14px 10px} .gauge{width:68px;height:68px}
-  .quick{padding:10px 12px} .qa-tile{padding:6px 8px} .qa-ico{width:28px;height:28px}
-  .prow{padding:8px 10px 7px;gap:5px} .pl-body{gap:8px} .pc-strip{height:30px;padding-top:12px} .pc-strip>.pv-l{top:1px} .pv{padding:3px 2px} .pc-score{padding:2px 8px 3px} .pc-score b{font-size:21px}
-  .abar{min-height:46px;padding:6px 12px 6px 14px} .wall{gap:12px}
-  .kpi{padding:8px 14px 14px} .kpi-ico{width:36px;height:36px} .kpi-ico svg{width:22px;height:22px} .kpi-txt b{font-size:22px} .wave{height:18px}
-  .plist{padding:12px 14px 10px} .plist .sec-head{padding-bottom:8px} .pr-who{gap:1px} .pr-top b{font-size:17px}
- }
- /* Big screens: three cards a row, and no empty slot: when the last row is short, its cards widen to fill it
-    (5 patients = 3 + 2 wide; 4 = 2 + 2; 7 = 3 + 2 + 2). With 4 or more patients the cards also grow to the panel's
-    height, and the extra room goes to the heart-rate strip, so the panel is never half empty. */
+ /* Big screens: three cards a row, and no empty slot: when the last row is short, its cards widen to fill it (5 = 3 + 2 wide) */
  @media (min-width:1101px){
   .pl-body:not(.mine){grid-template-columns:repeat(6,minmax(0,1fr))}
   .pl-body:not(.mine)>.prow{grid-column:span 2}
   .pl-body:not(.mine)>.prow:last-child:nth-child(3n+2),.pl-body:not(.mine)>.prow:nth-last-child(2):nth-child(3n+1),
   .pl-body:not(.mine)>.prow:nth-last-child(4):nth-child(3n+1),.pl-body:not(.mine)>.prow:nth-last-child(3):nth-child(3n+2),
   .pl-body:not(.mine)>.prow:nth-last-child(2):nth-child(3n+3),.pl-body:not(.mine)>.prow:last-child:nth-child(3n+4){grid-column:span 3}
+  .pl-body.fill .pc-strip{height:64px}
  }
- @media (min-width:1101px) and (min-height:600px){
-  .pl-body.fill{grid-auto-rows:minmax(min-content,1fr);align-content:stretch}
-  .pl-body.fill .pc-strip{flex:1 1 0;height:auto;min-height:30px;display:flex;flex-direction:column}
-  .pl-body.fill .spark-wrap{flex:1 1 0;height:auto;min-height:14px}
+
+ /* Pop-up for a new alert: bottom right */
+ .toasts{position:fixed;right:18px;bottom:18px;z-index:60;display:flex;flex-direction:column;gap:8px;width:min(440px,calc(100vw - 28px))}
+ .toast{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--crit-line);box-shadow:var(--lift),inset 3px 0 0 var(--crit-dot);animation:toast-in .3s ease-out;transition:opacity .3s,transform .3s}
+ .toast.out{opacity:0;transform:translateY(10px)} @keyframes toast-in{from{opacity:0;transform:translateY(14px)}}
+ .alarm-icon{color:var(--crit-dot);margin-top:2px}
+ .toast-text{flex:1;min-width:0} .toast-text small{display:block;font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--crit)}
+ .toast-text b{display:block;font-size:16px;font-weight:500;color:var(--ink)} .toast-text .why{display:block;font-size:13px;color:var(--muted);margin:2px 0 6px}
+ .toast-text a{font-weight:500;font-size:13px}
+ .toast-x{background:none;border:0;color:var(--muted);font-size:18px;line-height:1;cursor:pointer;padding:0 2px} .toast-x:hover{color:var(--ink)}
+
+ /* The four summary cards line up with the columns under them: three over the main column, the last over the right column */
+ @media (min-width:1101px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr)) clamp(272px,21.5vw,340px)}}
+ /* The vitals and quick actions adapt to their own width (container queries), so no reading or label is ever cut:
+    five tiles a row when there is room, then 3 + 2, then two a row, then one; smaller quick-action icons in a narrow column */
+ .pview{container:pview / inline-size} .quick{container:quick / inline-size}
+ @container pview (max-width:940px){.pv-vitals{grid-template-columns:repeat(6,minmax(0,1fr))} .vt{grid-column:span 2} .vt:nth-child(n+4){grid-column:span 3}}
+ @container pview (max-width:600px){.pv-vitals{grid-template-columns:repeat(2,minmax(0,1fr))} .vt,.vt:nth-child(n+4){grid-column:auto} .vt.vk-bp{grid-column:1/-1}}
+ @container pview (max-width:340px){.pv-vitals{grid-template-columns:1fr}}
+ @container quick (max-width:300px){.qa-tile{gap:5px;padding:7px 5px;font-size:13px} .qa-ico{width:24px;height:24px} .qa-ico svg{width:18px;height:18px}}
+ /* Laptop screens (900 px high or less): a little tighter, so the selected patient and the first alerts fit on one screen */
+ @media (min-width:1101px) and (max-height:900px){
+  .wall,.main-col,.rail{gap:12px}
+  .kpi{padding:10px 16px 18px} .kpi-ico{width:40px;height:40px} .kpi-ico svg{width:22px;height:22px} .kpi-txt b{font-size:24px} .wave{height:16px}
+  .psel,.pview,.alist,.summary,.quick{padding:12px 16px} .sec-head{padding-bottom:8px} .pick{padding:7px 16px}
+  .pv-head{padding-bottom:10px} .pv-av{width:48px;height:48px} .pv-top h2{font-size:24px} .pv-ring{width:56px;height:56px} .pv-ring b{font-size:22px}
+  .pv-vitals{padding:10px 0;gap:10px} .vt{padding:9px 10px} .vt-v b{font-size:20px}
+  .al-row{padding:6px 8px}
  }
+ /* Tablets and phones: one column; the vitals wrap; each alert takes two lines */
  @media (max-width:1100px){.board-grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
- @media (max-width:1100px){.abar{flex-wrap:wrap}.abar-text{flex-basis:calc(100% - 40px)}}
- @media (max-width:760px){.kpis{grid-template-columns:1fr}.abar-text{flex-direction:column;gap:2px}.abar-text span{white-space:normal}}
+ @media (max-width:760px){
+  .kpis{grid-template-columns:1fr} .pv-head{flex-wrap:wrap} .pv-score{margin-left:auto}
+  .pick{min-width:0;padding:8px 14px} .pv-tools{flex-direction:column;align-items:flex-start}
+  .al-row{grid-template-columns:10px 46px minmax(0,1fr) auto} .al-why{grid-column:3/-1;grid-row:2} .al-time{grid-column:2/4}
+ }
 </style>{% endblock %}
 {% block live %}<div class="conn" id="clock" role="status"><b><i class="dot"></i>Device feed connected</b><small id="clockTxt">Live monitoring…</small><svg class="ecg" viewBox="0 0 220 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30h70l8-6 6 6h18l6-24 8 34 7-16 5 6h92"/></svg></div>{% endblock %}
 {% block body %}
 <div class="page-head{{ ' sr-only' if role != 'patient' }}"><div>
-  <h1>{{ 'My readings' if role == 'patient' else 'Ward board' }}</h1>
-  <p class="page-sub">{% if role == 'patient' %}My latest readings, updated every {{ poll }} seconds.{% else %}{{ 'My patients' if role == 'clinician' else 'All patients' }}, most urgent first.{% endif %}</p></div>
+  <h1>{{ 'My readings' if role == 'patient' else ('Patient List' if view == 'list' else 'Ward Overview') }}</h1>
+  <p class="page-sub">{% if role == 'patient' %}My latest readings, updated every {{ poll }} seconds.{% else %}{{ 'My patients' if role == 'clinician' else 'All patients' }}, updated every {{ poll }} seconds.{% endif %}</p></div>
 </div>
 <div id="board">{% include "_board.html" %}</div>
 {% if role != 'patient' %}<div class="toasts" id="toasts" aria-live="assertive"></div>{% endif %}
 {% endblock %}
 {% block scripts %}<script>
-/* Every few seconds (5 by default, or what Settings says), ask the dashboard for the board's new cards and swap them in:
-   no page reload. Stops while the tab is in the background or updates are paused, and says so if the connection is lost. */
+/* Every few seconds (5 by default, or what Settings says), ask the dashboard for the board's new HTML and swap it in: no page
+   reload. Choosing a patient, a vital or a time range does the same at once, and keeps the choice in the address (?p=, ?v=, ?h=),
+   so a refresh or the back button keeps it too. Stops while the tab is in the background or updates are paused. */
 (function(){
-  var POLL = {{ poll }} * 1000, timer = null, wrap = document.getElementById("board"), clock = document.getElementById("clock"), txt = document.getElementById("clockTxt");
-  var showOff = false; try { showOff = sessionStorage.getItem("sv-show-off") === "1"; } catch (e) {}
+  var POLL = {{ poll }} * 1000, VIEW = {{ view|tojson }}, timer = null, seq = 0, shown = 0;
+  var wrap = document.getElementById("board"), clock = document.getElementById("clock"), txt = document.getElementById("clockTxt");
   var title = document.title, normalTitle = title, drawnAt = Date.now(), blink = null;
 {% if role != 'patient' %}
   /* New-alert pop-up: alerts already open when the page loaded are known; any other alert in a live update pops up once. */
   var seen = {}; {{ board.banner|map(attribute='id')|list|tojson }}.forEach(function(i){ seen[i] = true; });
-  var role = {{ role|tojson }}, toasts = document.getElementById("toasts"), chart = "{{ url_for('patient', pid='PID') }}";
+  var role = {{ role|tojson }}, toasts = document.getElementById("toasts"), overview = "{{ url_for('home') }}";
   var BELL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15L6 16z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20.5a2 2 0 004 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
   function closeToast(el){ el.classList.add("out"); setTimeout(function(){ if (el.parentNode) el.parentNode.removeChild(el); }, 300); }
   /* One pop-up at a time: a newer alert replaces the old pop-up, and several at once become "+2 more".
-     Settings can turn pop-ups off; the alert bar, the bell and the tab title still show every alert. */
+     Settings can turn pop-ups off; the open alerts list, the bell and the tab title still show every alert. */
   function popUp(a, more){
-    if (role === "clinician") {                    /* a new alert on my patient is also a new notification for me */
-      var s = document.querySelector(".notes summary"), n = s && s.querySelector(".num");
-      if (s && !n) { n = document.createElement("span"); n.className = "num"; n.textContent = "0"; s.appendChild(n); }
-      if (n) n.textContent = (parseInt(n.textContent, 10) || 0) + 1 + more;
-      var side = document.querySelector('.nav a[title="Alerts"]'), m = side && side.querySelector(".num");   /* and the sidebar's count */
-      if (side && !m) { m = document.createElement("span"); m.className = "num"; m.textContent = "0"; side.appendChild(m); }
-      if (m) m.textContent = (parseInt(m.textContent, 10) || 0) + 1 + more;
-    }
     var k = 0; clearInterval(blink);               /* the tab title blinks, so it is seen from another tab */
     blink = setInterval(function(){ document.title = k % 2 ? normalTitle : "New alert: " + a.pid; if (++k > 11) { clearInterval(blink); blink = null; document.title = normalTitle; } }, 1000);
     if (!SV.popups()) return;
     while (toasts.firstChild) toasts.removeChild(toasts.firstChild);
     var el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "alert");
-    el.innerHTML = '<span class="alarm-icon" aria-hidden="true">' + BELL + '</span><div class="toast-text"><small>New alert</small><b></b><span class="why"></span><a>Open chart</a></div><button type="button" class="toast-x" aria-label="Close">&times;</button>';
+    el.innerHTML = '<span class="alarm-icon" aria-hidden="true">' + BELL + '</span><div class="toast-text"><small>New alert</small><b></b><span class="why"></span><a>Open patient</a></div><button type="button" class="toast-x" aria-label="Close">&times;</button>';
     el.querySelector("b").textContent = a.pid + " needs a clinician" + (more ? " (+" + more + " more)" : ""); el.querySelector(".why").textContent = a.why;
-    el.querySelector("a").href = chart.replace("PID", encodeURIComponent(a.pid));
+    el.querySelector("a").href = overview + "?p=" + encodeURIComponent(a.pid);
     el.querySelector(".toast-x").onclick = function(){ closeToast(el); };
     toasts.appendChild(el);
     setTimeout(function(){ closeToast(el); }, 15000);
   }
 {% else %}
-  var seen = {}; function popUp(){}                 /* patients get no alerts on their board */
+  var seen = {}, role = "patient"; function popUp(){}          /* patients get no alerts on their board */
 {% endif %}
   function stamp(){ txt.textContent = "Live · updated " + new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", second: "2-digit"}); }
   function next(){ clearTimeout(timer); timer = null; var ms = SV.every();
@@ -217,24 +249,73 @@
     wrap.querySelectorAll("[data-every]").forEach(function(el){ el.textContent = SV.everyText(); });
     var n = wrap.querySelector("[data-open-alerts]"), k = n ? parseInt(n.getAttribute("data-open-alerts"), 10) || 0 : 0;
     normalTitle = (k ? "(" + k + (k === 1 ? " alert) " : " alerts) ") : "") + title;   /* seen even from another tab */
-    if (!blink) document.title = normalTitle;
-    wrap.querySelectorAll(".board").forEach(function(t){ t.classList.toggle("show-off", showOff); });
-    var b = wrap.querySelector("[data-toggle-off]"); if (b) b.onclick = function(){ showOff = !showOff; try { sessionStorage.setItem("sv-show-off", showOff ? "1" : "0"); } catch (e) {} wire(); }; }
-  /* Escalation countdowns tick every second between the 5-second updates */
+    if (!blink) document.title = normalTitle; }
+  /* The sidebar's Alerts count and the bell sit outside the board, so every update sets them from the same data as the
+     board. The sidebar counts every open alert this person can see; the bell counts the ones sent to them (an admin is
+     notified only when an alert is escalated). */
+  function setBadge(el, n){ if (!el) return; var m = el.querySelector(".num");
+    if (!n) { if (m) m.parentNode.removeChild(m); return; }
+    if (!m) { m = document.createElement("span"); m.className = "num"; el.appendChild(m); }
+    m.textContent = n; }
+  function syncBadges(list){
+    setBadge(document.querySelector('.nav a[title="Alerts"]'), list.length);
+    var bell = document.querySelector(".notes summary"), mine = role === "admin" ? list.filter(function(a){ return a.escalated; }).length : list.length;
+    setBadge(bell, mine);
+    if (bell) bell.setAttribute("aria-label", "Notifications sent to you: " + mine + " not acknowledged");
+  }
+  /* Escalation countdowns tick every second between the updates */
   setInterval(function(){ var gone = (Date.now() - drawnAt) / 1000;
     wrap.querySelectorAll(".countdown").forEach(function(el){ var left = Math.max(0, Math.round(parseInt(el.getAttribute("data-left"), 10) - gone));
       el.textContent = left ? Math.floor(left / 60) + ":" + ("0" + left % 60).slice(-2) : "a moment"; }); }, 1000);
+  /* Which control has the keyboard focus, so it can have it again after the update */
+  function focusKey(el){
+    if (!el || !wrap.contains(el) || el === wrap) return null;
+    var attrs = ["data-pick", "data-v", "data-h", "data-pid"];
+    for (var i = 0; i < attrs.length; i++) if (el.hasAttribute(attrs[i])) return el.tagName.toLowerCase() + "." + el.classList[0] + "[" + attrs[i] + '="' + el.getAttribute(attrs[i]) + '"]';
+    var f = el.closest("form"); return f ? 'form[action="' + f.getAttribute("action") + '"] button' : null;
+  }
+  function apply(d){
+    var key = focusKey(document.activeElement), old = wrap.querySelector("img.vchart");
+    wrap.innerHTML = d.html;
+    /* The chart is redrawn once a minute: in between, the image already on screen is kept, so it does not flicker or reload */
+    var img = wrap.querySelector("img.vchart");
+    if (old && img && old.getAttribute("data-key") === img.getAttribute("data-key")) {
+      var src = img.getAttribute("src");
+      img.parentNode.replaceChild(old, img);
+      if (old.getAttribute("src") !== src) {
+        var pre = new Image(); pre.className = "vchart"; pre.alt = old.alt; pre.width = old.width; pre.height = old.height;
+        pre.setAttribute("data-key", old.getAttribute("data-key"));
+        pre.onload = function(){ if (old.parentNode) old.parentNode.replaceChild(pre, old); }; pre.src = src;
+      }
+    }
+    if (key) { var t = wrap.querySelector(key); if (t) t.focus({preventScroll: true}); }
+    wire(); clock.classList.remove("lost"); stamp();
+    var news = (d.alerts || []).filter(function(a){ return !seen[a.id]; });   /* a new alert: one pop-up, and its patient and alert pulse */
+    news.forEach(function(a){ seen[a.id] = true;
+      wrap.querySelectorAll('.pick[data-pick="' + a.pid + '"], .prow[data-pid="' + a.pid + '"], .al-row[data-alert="' + a.id + '"]').forEach(function(el){ el.classList.add("fresh"); }); });
+    if (news.length) popUp(news[0], news.length - 1);
+    syncBadges(d.alerts || []);
+  }
   function tick(){
     if (document.hidden) { timer = setTimeout(tick, POLL); return; }
-    fetch("{{ url_for('monitor_data') }}", {credentials: "same-origin", headers: {"Accept": "application/json"}})
+    var q = new URLSearchParams(location.search); if (VIEW === "list") q.set("view", "list");
+    var mine = ++seq;
+    fetch("{{ url_for('monitor_data') }}?" + q.toString(), {credentials: "same-origin", headers: {"Accept": "application/json"}})
       .then(function(r){ if (r.status === 401) { location.href = "{{ url_for('login') }}"; throw 0; } if (!r.ok) throw r.status; return r.json(); })
-      .then(function(d){ wrap.innerHTML = d.html; wire(); clock.classList.remove("lost"); stamp();
-        var news = (d.alerts || []).filter(function(a){ return !seen[a.id]; });   /* a new alert: one pop-up, the alert bar and the card pulse */
-        news.forEach(function(a){ seen[a.id] = true; var card = wrap.querySelector('.prow[data-pid="' + a.pid + '"]'); if (card) card.classList.add("fresh"); });
-        if (news.length) { popUp(news[0], news.length - 1); var bar = wrap.querySelector(".abar.on"); if (bar) bar.classList.add("fresh"); } })
+      .then(function(d){ if (mine > shown) { shown = mine; apply(d); } })     /* an older answer never replaces a newer one */
       .catch(function(){ clock.classList.add("lost"); txt.textContent = "Connection lost · retrying"; })
-      .then(next);
+      .then(function(){ if (mine === seq) next(); });
   }
+  /* Choosing a patient, a vital or a time range: the link's address becomes the page's, and the board updates at once */
+  wrap.addEventListener("click", function(e){
+    var a = e.target.closest("a[data-pick], a[data-v], a[data-h]");
+    if (!a || VIEW !== "overview" || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    history.replaceState(null, "", a.getAttribute("href"));
+    if (a.hasAttribute("data-pick")) wrap.querySelectorAll(".pick").forEach(function(p){ p.classList.toggle("on", p.getAttribute("data-pick") === a.getAttribute("data-pick")); });
+    if (a.classList.contains("al-open")) { var pv = wrap.querySelector(".pview"); if (pv) pv.scrollIntoView({behavior: "smooth", block: "start"}); }
+    clearTimeout(timer); timer = null; tick();
+  });
   wire(); stamp(); next();
 })();
 </script>{% endblock %}
