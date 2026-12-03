@@ -14,5 +14,5 @@ Screenshots 01 to 07 are taken by `python -m tools.screenshots` while the system
 | 07 | `07_sensor_problems.png` | Missing, late, out-of-order or impossible values the system caught, and the status it gave | R9; T7, T8, T9 |
 | 08 | `08_tests_passed.png` | `python -m pytest`: all tests pass | all; test plan |
 | 09 | `09_model_results.png` | The independent evaluation (`docs/results/independent_evaluation.md`): the final system on 120 new patients, run once, beside the 30 development patients, with the confusion matrix and the results by patient group | R3; T2 |
-| 10 | `10_docker_running.png` | `docker compose up -d`, then `docker compose ps`: the three containers running. It needs a computer with Docker | R11; T12 |
+| 10 | `10_docker_running.png` | `docker compose up -d`, then `docker compose ps`: the three containers running. Taken on my own computer with Docker | R11; T12 |
 | 11 | `11_door_check.png` | `python -m tools.try_the_doors`: 40 of 40 doors behave | R5; T4 |
