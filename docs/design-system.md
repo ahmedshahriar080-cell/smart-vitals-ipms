@@ -62,6 +62,7 @@ and red for 3. A patient's risk group (low, medium, high) is a fixed fact, not a
 To change the look, copy a file from [`docs/themes/`](themes/) over it and restart the dashboard: *Monochrome teal* (built on
 `#0E4749`) and *Monochrome warm stone* (light, built on `#E9E7E1`) follow the same three-colour rule; *Warm stone*, *Crimson night*
 and *Deep teal* are the earlier, more colourful versions.
+**Note (checked 4 December 2026):** only *Monochrome blue* defines all the colours the pages use now. The other five were saved before the frosted-glass panels and lack their ten glass values (`--glass`, `--blur`, `--canvas` and others), so they are kept as a record of the palettes tried, not as drop-in themes; adding those ten values from `_theme.html` would make one usable again.
 
 ### Measured contrast (WCAG 2.1, minimum 4.5:1 for text)
 
@@ -100,7 +101,7 @@ The other themes were measured the same way: at least 4.6:1 (teal), 4.8:1 (warm 
 
 | Bug found in review | Fix |
 |---|---|
-| The new-alert pop-up sat at the bottom right, **covering the open alerts and their Acknowledge buttons** | Acknowledge now lives in the alert bar at the top, which nothing covers; the pop-up sits at the bottom right, where it covers nothing you need to click |
+| The new-alert pop-up sat at the bottom right, **covering the open alerts and their Acknowledge buttons** | Acknowledge now lives in the open-alerts list at the top of the right column, which nothing covers; the pop-up sits at the bottom right, where it covers nothing you need to click |
 | On Stable cards **the temperature and the score ring could collide** when glucose was shown | Every patient card uses the same fixed layout |
 
 ### Typography
@@ -243,14 +244,14 @@ and supporting text, semi-bold (600) for names, numbers and headings.
 2. **One page, one job.** The Ward Overview answers *who needs me now?* with one patient at a time; every patient at once, Records, Settings and the alert history are one click away in the sidebar, so the overview stays uncluttered.
 3. **Triage from top to bottom.** The summary cards first, then the coloured dots in the patient selector, the selected patient, and, at the top right, the open alerts with Acknowledge.
 4. **Three colours, one meaning each.** Blue for everything, amber for watch, red for act now. On a quiet ward the screen is all blue, so anything amber or red is something to look at; and it is never colour alone (a word, a number or a frame shape always comes with it).
-5. **Two bugs found and fixed in review.** Nothing can cover Acknowledge now that it lives in the alert bar; the parts of a card can no longer collide.
+5. **Two bugs found and fixed in review.** Nothing can cover Acknowledge now that it lives in the open-alerts list; the parts of a card can no longer collide.
 6. **Show less first.** The board shows only what a clinician acts on; *How it works*, *Settings*, the vitals history and the alert log are one click away, and only one pop-up ever shows at a time. Every panel still starts with a title and one line saying what it shows.
 7. **A summary in words, without AI.** The ward summary reads like the AI summaries on commercial dashboards, but fixed rules write it from the same numbers as the list, so it can be checked and never invents anything. The quick actions all do something real, and the export is audited.
 8. **Measured, not guessed.** Every text colour checked against WCAG 2.1 AA; tints softened where muted text dipped below 4.5:1.
 
 ## 9. Roadmap
 
-1. A switch in the top bar between the monochrome themes (blue, teal, warm stone): each is already one file in `docs/themes/`.
+1. A switch in the top bar between the monochrome themes (blue, teal, warm stone): each is already one file in `docs/themes/` (teal and warm stone first need the ten glass values; see *One file per theme*).
 2. A shift handover page, printable.
 3. Acknowledge with a note, kept in the audit log.
 4. Draw the trend charts in the browser instead of sending a picture every minute.

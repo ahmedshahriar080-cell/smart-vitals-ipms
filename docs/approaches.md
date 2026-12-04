@@ -15,7 +15,7 @@ Each model's Critical threshold was chosen on validation, to catch at least 93% 
 | Recall for Critical, 30 held-out patients (development) | 0.939 | 0.982 | 0.969 |
 | False alarms per 100 Normal, 30 held-out patients (development) | 20.70 | 0.87 | 0.74 |
 | Can a clinician see why it decided? | Partly: one weight per input | No: hundreds of trees | No: many small trees |
-| Size and speed (could it run on the edge?) | 3 KB, 1.1 ms per 1,000 readings | 5,486 KB, 11.0 ms | **444 KB**, 9.1 ms (speeds vary a little between runs) |
+| Size and speed (could it run on the edge?) | 3 KB, 1.1 ms per 1,000 readings | 5,486 KB, 11.0 ms | **444 KB** as compared (the deployed file, also trained on sensor dropouts, is 463 KB), 9.1 ms (speeds vary a little between runs) |
 
 Also measured: the points rule on the measured values, with no model, caught only 0.802 of Critical readings on the held-out patients, because sensor noise moves single readings across its bands. The always-Normal baseline caught none.
 
@@ -23,7 +23,7 @@ Also measured: the points rule on the measured values, with no model, caught onl
 
 - Logistic regression is the easiest to explain, but it reaches the recall target only by calling about 13 of every 100 Normal readings Critical on validation. That would cause alarm fatigue.
 - Random forest and gradient boosting both reach the target on validation, with almost the same false alarms: 0.45 and 0.48 per 100 Normal readings, a difference of 0.03.
-- **Tie rule:** results within 0.1 false alarms of the best count as a tie, and a tie goes to the smaller model. Gradient boosting's file is about 12 times smaller (444 KB against 5,486 KB), so it needs less storage and energy and starts faster. That suits a lightweight deployment, and possibly a future model on the phone.
+- **Tie rule:** results within 0.1 false alarms of the best count as a tie, and a tie goes to the smaller model. Gradient boosting's file is about 12 times smaller (444 KB against 5,486 KB, both trained the same way for the comparison), so it needs less storage and energy and starts faster. That suits a lightweight deployment, and possibly a future model on the phone.
 - **Honesty note:** my first version chose by the held-out patients' results. The tie rule was set on 3 December 2026, after I had seen the validation numbers (never the held-out ones), to correct that.
 - Neither tree model explains itself. The system therefore shows each alert's reasons from the points rule (which vitals were out of range, and by how many points), and the patient page shows how sure the model is (Géron, 2022; Kelleher, Mac Namee and D'Arcy, 2020).
 

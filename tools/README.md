@@ -4,6 +4,7 @@ Run from the project folder.
 
 | Tool | Command | What it writes |
 |---|---|---|
+| Retrain the model | `python -m tools.train` | `models/model.joblib`, `models/model.json`, `docs/results/metrics.json`: compares the models on the 120 learning patients (validation only), applies the tie rule (ADR 2) and trains the chosen one with the sensor-dropout copies (ADR 4) |
 | Model scorecard | `python -m tools.scorecard` | `docs/results/scorecard.md`, `dropout_before_after.png`, `confusion_matrix.png`: the final model's scores on the 30 development patients, results by patient group, on 60 other patients, and when one sensor stops working (ADR 4). The independent result is made by `tools.independent_evaluation` |
 | Independent evaluation | `python -m tools.independent_evaluation` | `docs/results/independent_evaluation.md`, `.json`, `confusion_matrix_independent.png`: the frozen final system (model, threshold, safety floor, alert rule) on 120 new patients (seed 20261203), run once. `--figure-only` redraws the chart from the saved results |
 | Carbon estimate | `python -m tools.carbon` | `docs/results/carbon.md`, `carbon.png`: grams of CO2e per patient-day (SCI, ISO/IEC 21031:2024), using the model's measured speed and illustrative server values |

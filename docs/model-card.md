@@ -7,7 +7,7 @@ A short, honest description of what the model is for, how well it works, for who
 | **What it is** | A gradient boosting classifier (scikit-learn `HistGradientBoostingClassifier`) that labels each reading **Normal, Warning or Critical**. It says Critical when its probability of Critical reaches **0.05** (ADR 2). In the live system its answer is never lower than the points rule on the measured reading (a safety floor: recall for Critical 0.973 instead of 0.952 on 120 new patients) |
 | **Inputs** | Heart rate, SpO2, blood pressure, temperature and glucose (glucose only for patients with diabetes); the patient's risk group and diabetes; and a short memory of the last 5 readings (14 inputs). Missing values are allowed |
 | **Trained on** | 120 simulated patients, plus copies of some of them with one sensor dead for the whole time (ADR 4). Chosen on those patients only (validation), with a tie rule in favour of the smaller file (ADR 2, corrected 3 December 2026). Retrained 3 December 2026: the file is byte for byte the same as the 30 November one |
-| **Version** | `models/model.joblib` with `models/model.json` |
+| **Version** | `models/model.joblib` (474,063 bytes, 463 KB) with `models/model.json`. Rebuilt with `python -m tools.train`; the same data and library versions give the same file, byte for byte |
 
 ## Intended use
 - **Use:** flag possible deterioration in adults monitored at home, so that a **clinician reviews the patient**. It is decision support: the clinician decides. It is a teaching prototype, **not a medical device**.

@@ -37,7 +37,7 @@ Use **gradient boosting** and call a reading Critical when its probability of be
 - Logistic regression reaches the target only with 20.7 false alarms per 100 Normal readings: unusable.
 - The rule alone, on measured values, catches 0.802: the model's use of the last five readings smooths sensor noise.
 - On 60 other patients (seed 2024; used for no choice in the code, but their result was seen during development): recall 0.947, 0.29 false alarms per 100 Normal.
-- Size and speed: 444 KB (random forest: 5,486 KB), about 9 to 11 ms per 1,000 readings on a CPU (it varies a little between runs).
+- Size and speed: 444 KB in the comparison (random forest: 5,486 KB); the deployed file, also trained on the sensor-dropout copies (ADR 4), is 474,063 bytes (463 KB), about 9 to 11 ms per 1,000 readings on a CPU (it varies a little between runs).
 
 ## Correction (3 December 2026)
 **What was wrong.** A review found that `svitals.training.main()` and notebook 02 chose the model by its results on the 30 held-out patients. The thresholds were already chosen on the learning patients, but the model choice was not, so the 30 patients' results could not count as an independent test.
@@ -49,6 +49,8 @@ Use **gradient boosting** and call a reading Critical when its probability of be
 | logistic regression | 0.931 | 13.16 | 0.13 | 3 KB |
 | random forest | 0.932 | **0.45** | 0.21 | 5,486 KB |
 | gradient boosting | 0.925 | 0.48 | 0.05 | **444 KB** |
+
+Model file sizes are for each model trained on the learning patients for this comparison (joblib, compression level 3). The deployed gradient-boosting file is a little larger (463 KB) because it is also trained on the sensor-dropout copies (ADR 4).
 
 All three reach the recall target. Under the old rule (fewest false alarms), random forest would win by 0.03 false alarms per 100 Normal readings. **Tie rule:** models within 0.1 false alarms per 100 Normal readings of the fewest count as a tie, and a tie goes to the smallest model file. Gradient boosting is about 12 times smaller (444 KB against 5,486 KB), which means less storage, a faster start and less energy (`docs/results/carbon.md`), and it fits the lightweight deployment this project aims for. **This tie rule was set on 3 December 2026, after seeing these validation numbers (never the held-out ones), and is recorded here for that reason.** Retrained with the corrected code, the final model file is byte for byte the same as before.
 

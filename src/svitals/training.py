@@ -1,6 +1,6 @@
 """Training and evaluating the Normal / Warning / Critical classifier.
 
-Used by notebooks/02_model_comparison.ipynb and by `python -m svitals.training`. Every score is measured on PATIENTS the
+Used by notebooks/02_model_comparison.ipynb and by `python -m tools.train`. Every score is measured on PATIENTS the
 model never saw: readings from one person look alike, so splitting rows at random would be too kind.
 
 Three sets of patients, each used for one job: the 120 LEARNING patients train the models; out-of-fold predictions of those

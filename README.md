@@ -16,7 +16,7 @@ The design is modelled on the paper **NEWS2 observation chart** used in UK hospi
 
 The demo ward has **6 patients**, never more: dr_khan looks after 5, dr_obi looks after P002 (so the access-control demo still works), and the admin sees all 6. The design is calm: three colours only, and amber or red appear only where something is wrong. The full design specification (colours with measured contrast, components, accessibility, breakpoints) is in [`docs/design-system.md`](docs/design-system.md).
 
-The look is charcoal glass: a near-black page (like a hospital monitor) with frosted, slightly see-through panels, and only three colours, each with one meaning: **blue** for everything that is not an alarm, **amber** for watch and **red** for act now. On a quiet ward the screen is all blue, so anything amber or red needs a look. Teal and light warm-stone versions are one file each in `docs/themes/`. Critical is never shown by colour alone: it always comes with its word, its score and its alert. Status colours (blue Normal, amber Warning, red Critical) and NEWS2 point colours (amber for 1 and 2, red for 3) always mean the same thing. All of the dashboard's colours are in one file, [`dashboard/templates/_theme.html`](dashboard/templates/_theme.html).
+The look is charcoal glass: a near-black page (like a hospital monitor) with frosted, slightly see-through panels, and only three colours, each with one meaning: **blue** for everything that is not an alarm, **amber** for watch and **red** for act now. On a quiet ward the screen is all blue, so anything amber or red needs a look. Earlier palettes are kept in `docs/themes/` as a record of what was tried; only the monochrome blue one can replace the current theme as it is (see [`docs/design-system.md`](docs/design-system.md)). Critical is never shown by colour alone: it always comes with its word, its score and its alert. Status colours (blue Normal, amber Warning, red Critical) and NEWS2 point colours (amber for 1 and 2, red for 3) always mean the same thing. All of the dashboard's colours are in one file, [`dashboard/templates/_theme.html`](dashboard/templates/_theme.html).
 
 | Page | What it shows, in one sentence |
 |---|---|
@@ -27,50 +27,16 @@ The look is charcoal glass: a near-black page (like a hospital monitor) with fro
 | **Notifications** | The bell shows how many of my alerts nobody has acknowledged yet; each one links to the patient. |
 | **Audit log** | Admin only: who looked at or changed what. |
 
-## Architecture
-![Architecture](docs/architecture.png)
-
-| Part | Folder | What it does |
-|---|---|---|
-| Simulated sensors and phone (edge) | [`simulator/`](simulator/) | Makes realistic readings with built-in problems (dropouts, glitches, frozen sensors, late and repeated messages). The phone buffers readings while the network is down and sends them oldest first |
-| API | [`app/`](app/) | Receives readings, cleans them, runs the model, applies the alert rule, stores everything, and controls who can see what. Every endpoint is listed in [`app/README.md`](app/README.md) |
-| Dashboard | [`dashboard/`](dashboard/) | The web pages clinicians and admins use: a live **Ward Overview** with one selected patient at a time, a **Patient List**, alerts, notifications, each patient's trends, and the audit log |
-| Shared code | [`src/svitals/`](src/svitals/) | Risk groups, cleaning, features, labels, alert rule, model training |
-| Evaluation tools | [`tools/`](tools/) | The model scorecard (results by patient group and when a sensor stops working), the security door check and the carbon estimate |
-| Containers | [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml) | API, dashboard and simulator each run in their own container |
-
-The reasons for the main choices are recorded as decision records in [`docs/adr/`](docs/adr/): the first model (ADR 1), the final model and its threshold (ADR 2), the alert rule and edge buffer (ADR 3), and training the model on long sensor dropouts (ADR 4).
-
-## Model and results
-The aim is to miss as few Critical readings as possible, so the main measure is **recall for Critical** (my target: at least 0.90).
-
-**How the model was chosen.** On the 120 learning patients only: each candidate's threshold and its validation scores come from out-of-fold predictions of those patients. Random forest (0.45 false alarms per 100 Normal readings) and gradient boosting (0.48) both reached the target; a difference under 0.1 counts as a tie, and the tie goes to the smaller file, so **gradient boosting** (444 KB against 5,486 KB) was chosen. This corrects an earlier version that chose by the test patients' results; the tie rule was set on 3 December 2026, after seeing the validation numbers ([ADR 2](docs/adr/0002-model-and-threshold.md)).
-
-**Independent result.** 120 new simulated patients (71,069 readings, 2,826 truly Critical), made after every decision was frozen and run once ([`docs/results/independent_evaluation.md`](docs/results/independent_evaluation.md)):
-
-| Measure | Model alone | Final system (model + safety floor) |
-|---|---|---|
-| Recall for Critical | 0.952 | **0.973** |
-| Critical readings missed (of 2,826) | 137 | **76** |
-| Precision for Critical | 0.638 | 0.637 |
-| False alarms per 100 Normal readings | 0.34 | 0.34 |
-| Accuracy | 0.948 | 0.948 |
-| F1 (macro) | 0.816 | 0.818 |
-
-- The **safety floor** is the points rule on the measured values: the model can make a reading more serious than the rule, never less.
-- With the **alert rule**, 104 of 108 Critical episodes raised an alert, with **49 false alerts in 1,200 patient-hours** (about 4 per 100 patient-hours).
-- Recall is lower for **patients with diabetes** (0.940, 49 patients) than without (0.991). This is a known weak spot.
-- **Precision for Critical is 0.637**: about a third of Critical calls are not truly Critical, most of them Warning readings.
-- These patients come from the same simulator, so this is independent of every development decision, but not of the simulator. It says nothing about real patients.
-
-**Development results.** The 30 held-out patients (17,696 readings) were never trained on, but their results were looked at while choosing the model, the alert rule, the safety floor and dropout training, so they are not an independent test. On them: recall 0.972 for the model alone (33 missed of 1,173) and 0.981 with the safety floor; 40 of 41 episodes alerted with 5 false alerts in 300 patient-hours. When one sensor stops working for hours, recall stays at 0.905 or more on these patients, because the model also learned from long sensor dropouts (ADR 4).
-
-**Model card** (what the model is for, how well it works, for whom, and its weak spots): [`docs/model-card.md`](docs/model-card.md). Full scorecard: [`docs/results/scorecard.md`](docs/results/scorecard.md). How the model was chosen against logistic regression and random forest: [`docs/results/model_comparison.md`](docs/results/model_comparison.md).
-
-![Confusion matrix of the final system on the 120 new patients](docs/results/confusion_matrix_independent.png)
-
-## How the requirements are met
-[`docs/requirements-checklist.md`](docs/requirements-checklist.md) lists each requirement (R1 to R11), where it is built, and the test that proves it. [`docs/test-plan.md`](docs/test-plan.md) gives the result and screenshot for each test case. Screenshots are in [`docs/screenshots/`](docs/screenshots/).
+## Technologies
+| Part | Technology |
+|---|---|
+| Language | Python 3.12 in Docker (the tests were last run with Python 3.13) |
+| API and dashboard | Flask 3, served by gunicorn in Docker; login tokens with PyJWT; passwords hashed with Werkzeug |
+| Machine learning | scikit-learn (`HistGradientBoostingClassifier`; logistic regression and random forest compared), pandas, NumPy, joblib |
+| Charts | matplotlib, drawn on the server |
+| Database | SQLite |
+| Deployment | Docker and Docker Compose: three containers (API, dashboard, simulated phones) |
+| Testing and evidence | pytest; Playwright for the screenshots (optional); Jupyter notebooks for the model work |
 
 ## How to run it
 
@@ -95,29 +61,112 @@ python -m simulator.run --patients 6 --live      # terminal 3: readings for the 
 
 **Log in** with `dr_khan` or `dr_obi` (clinicians) or `admin`, using the `DEMO_PASSWORD` from `.env`.
 
-**Database.** SQLite, one file: `data/smartvitals.db` (in Docker, the `vitals-data` volume). `python -m app.seed` creates the tables, the 3 staff accounts, one patient account and the 6 demo patients; delete the file and seed again to start fresh. Git ignores it.
-
-**3. Run the tests.**
-```bash
-python -m pytest
-```
-79 automatic tests check every requirement, including bad data, dead sensors, a device clock running ahead, access control, the live monitor, the data purge and the container set-up.
+**3. Run the tests.** `python -m pytest -q` (see [Testing](#testing)).
 
 **4. Rebuild the evidence.**
 ```bash
-python -m tools.scorecard        # model scorecard, about a minute
-python -m tools.try_the_doors     # security check: 40 doors, a few seconds
-python -m tools.carbon            # carbon estimate per patient-day, about 30 seconds
-python -m tools.screenshots       # screenshots 01 to 07 of the running system (needs: pip install playwright)
-python -m tools.demo critical     # live demo: P005 deteriorates and raises an alert, on cue
-python -m tools.demo dropout      # live demo: P006's SpO2 sensor goes silent, no false alert
+python -m tools.train                    # retrain the model (validation-only choice, ADR 2 and 4), about a minute
+python -m tools.independent_evaluation   # the frozen system on the 120 new patients, about 10 seconds
+python -m tools.scorecard                # model scorecard, about a minute
+python -m tools.try_the_doors            # security check: 40 doors, a few seconds
+python -m tools.carbon                   # carbon estimate per patient-day, about 30 seconds
+python -m tools.screenshots              # screenshots 01 to 07 of the running system (needs: pip install playwright)
+python -m tools.demo critical            # live demo: P005 deteriorates and raises an alert, on cue
+python -m tools.demo dropout             # live demo: P006's SpO2 sensor goes silent, no false alert
 ```
+
+## Architecture
+![Architecture](docs/architecture.png)
+
+| Part | Folder | What it does |
+|---|---|---|
+| Simulated sensors and phone (edge) | [`simulator/`](simulator/) | Makes realistic readings with built-in problems (dropouts, glitches, frozen sensors, late and repeated messages). The phone buffers readings while the network is down and sends them oldest first |
+| API | [`app/`](app/) | Receives readings, cleans them, runs the model, applies the alert rule, stores everything, and controls who can see what. Every endpoint is listed in [`app/README.md`](app/README.md) |
+| Dashboard | [`dashboard/`](dashboard/) | The web pages clinicians and admins use: a live **Ward Overview** with one selected patient at a time, a **Patient List**, alerts, notifications, each patient's trends, and the audit log |
+| Shared code | [`src/svitals/`](src/svitals/) | Risk groups, cleaning, features, labels, alert rule, model training |
+| Training and evaluation tools | [`tools/`](tools/) | Retraining the model, the independent evaluation, the model scorecard (results by patient group and when a sensor stops working), the security door check, the carbon estimate, the screenshots and the live demo |
+| Containers | [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml) | API, dashboard and simulator each run in their own container |
+
+The reasons for the main choices are recorded as decision records in [`docs/adr/`](docs/adr/): the first model (ADR 1), the final model and its threshold (ADR 2), the alert rule and edge buffer (ADR 3), and training the model on long sensor dropouts (ADR 4).
+
+## Database
+SQLite, one file: `data/smartvitals.db` (in Docker, the `vitals-data` volume). Git ignores it. `python -m app.seed` creates it with 9 tables:
+
+| Table | Holds |
+|---|---|
+| `users` | Staff and patient accounts, with salted password hashes and a role (clinician, admin or patient) |
+| `patients` | The 6 demo patients: risk group, diabetes, conditions, age and their clinician |
+| `readings` | Every reading with its status, the model's probability of Critical and any sensor flags |
+| `alerts` | One alert per episode: the vitals, the reasons, who acknowledged it and when, and escalation |
+| `patient_state` | Each patient's alert episode (Critical readings in a row) and when they were last seen |
+| `thresholds` | Alert limits set for one patient only |
+| `notifications` | What each clinician has been told |
+| `audit_log` | Who looked at or changed what |
+| `login_attempts` | Failed logins, for the 5-minute lock-out |
+
+Every query passes values as parameters. Delete the file and seed again to start fresh. An admin can delete old readings and acknowledged alerts (`POST /admin/purge`, UK GDPR storage limitation); open alerts and the audit log are kept.
+
+## Model and results
+The aim is to miss as few Critical readings as possible, so the main measure is **recall for Critical** (my target: at least 0.90).
+
+**How the model was chosen.** On the 120 learning patients only: each candidate's threshold and its validation scores come from out-of-fold predictions of those patients. Random forest (0.45 false alarms per 100 Normal readings) and gradient boosting (0.48) both reached the target; a difference under 0.1 counts as a tie, and the tie goes to the smaller file, so **gradient boosting** (444 KB against 5,486 KB, as compared) was chosen. The deployed file, `models/model.joblib`, is also trained on the sensor-dropout copies (ADR 4), so it is a little larger: 474,063 bytes (463 KB); both sizes are measured the same way (joblib, compression level 3). This corrects an earlier version that chose by the test patients' results; the tie rule was set on 3 December 2026, after seeing the validation numbers ([ADR 2](docs/adr/0002-model-and-threshold.md)).
+
+**Independent result.** 120 new simulated patients (71,069 readings, 2,826 truly Critical), made after every decision was frozen and run once ([`docs/results/independent_evaluation.md`](docs/results/independent_evaluation.md)):
+
+| Measure | Model alone | Final system (model + safety floor) |
+|---|---|---|
+| Recall for Critical | 0.952 | **0.973** |
+| Critical readings missed (of 2,826) | 137 | **76** |
+| Precision for Critical | 0.638 | 0.637 |
+| False alarms per 100 Normal readings | 0.34 | 0.34 |
+| Accuracy | 0.948 | 0.948 |
+| F1 (macro) | 0.816 | 0.818 |
+
+- The **safety floor** is the points rule on the measured values: the model can make a reading more serious than the rule, never less.
+- With the **alert rule**, 104 of 108 Critical episodes raised an alert, with **49 false alerts in 1,200 patient-hours** (about 4 per 100 patient-hours).
+- Recall is lower for **patients with diabetes** (0.940, 49 patients) than without (0.991). This is a known weak spot.
+- **Precision for Critical is 0.637**: about a third of Critical calls are not truly Critical, most of them Warning readings.
+- These patients come from the same simulator, so this is independent of every development decision, but not of the simulator. It says nothing about real patients.
+
+**Development results.** The 30 held-out patients (17,696 readings) were never trained on, but their results were looked at while choosing the model, the alert rule, the safety floor and dropout training, so they are not an independent test. On them: recall 0.972 for the model alone (33 missed of 1,173) and 0.981 with the safety floor; 40 of 41 episodes alerted with 5 false alerts in 300 patient-hours. When one sensor stops working for hours, recall stays at 0.905 or more on these patients, because the model also learned from long sensor dropouts (ADR 4).
+
+**Model card** (what the model is for, how well it works, for whom, and its weak spots): [`docs/model-card.md`](docs/model-card.md). Full scorecard: [`docs/results/scorecard.md`](docs/results/scorecard.md). How the model was chosen against logistic regression and random forest: [`docs/results/model_comparison.md`](docs/results/model_comparison.md).
+
+![Confusion matrix of the final system on the 120 new patients](docs/results/confusion_matrix_independent.png)
+
+## Testing
+```bash
+python -m pytest -q
+```
+79 automated tests in `tests/`, last run on 3 December 2026: **79 passed** (screenshot 08).
+
+| What they check | File | Tests |
+|---|---|---|
+| API: alerts, access control, history, sensor problems, late and repeated messages, passwords, purge, safe headers | `test_api.py` | 26 |
+| Cleaning, window features (past readings only) and the alert rule | `test_cleaning_features_alerts.py` | 13 |
+| Live monitor and Ward Overview: own patients only, the selected patient, alerts and acknowledgement | `test_live_monitor.py` | 11 |
+| Model, validation-only choice, simulator and edge buffer | `test_model_and_simulator.py` | 10 |
+| Dashboard pages, sign-in and form tokens | `test_dashboard.py` | 6 |
+| Risk groups and NEWS2-style labels | `test_labels_and_risk.py` | 6 |
+| Containers, secrets kept out of the repository, no real patient data | `test_deploy.py` | 3 |
+| Training on long sensor dropouts | `test_sensor_dropouts.py` | 3 |
+| The live demo tool | `test_demo_tool.py` | 1 |
+
+Beyond these: `python -m tools.try_the_doors` (40 access checks against a throw-away copy of the system), `python -m tools.independent_evaluation` and `python -m tools.scorecard`. Each test case, its requirement, its result and its screenshot are in [`docs/test-plan.md`](docs/test-plan.md).
+
+## Screenshots
+The evidence for the test plan is in [`docs/screenshots/`](docs/screenshots/): 01 to 07 the running dashboard (made by `python -m tools.screenshots`), 08 the tests passing, 09 the independent results, 10 Docker running, 11 the door check. What each one shows, and which requirement it supports: [`docs/screenshots/README.md`](docs/screenshots/README.md).
+
+## How the requirements are met
+[`docs/requirements-checklist.md`](docs/requirements-checklist.md) lists each requirement (R1 to R11), where it is built, and the test that proves it. [`docs/test-plan.md`](docs/test-plan.md) gives the result and screenshot for each test case. Screenshots are in [`docs/screenshots/`](docs/screenshots/).
 
 ## Data
 All data is simulated by my own code; **no real patient data is used anywhere**. How readings and labels are made: [`data/DATA_CARD.md`](data/DATA_CARD.md).
 
 ## Assumptions and limitations
 - The labels come from a points rule modelled on NEWS2, not from clinicians, so the model learns my rule, not real outcomes.
+- The alert bands and the safety floor follow that NEWS2-style rule for teaching. They are not clinically approved thresholds, and nothing here has been clinically validated.
+- All readings are simulated; results on simulated patients say nothing about real patients or real sensors.
 - The simulated SpO2 has no skin-tone effect, so this prototype cannot show the known bias of pulse oximeters.
 - Patients need a phone with a signal; patients without one would be left out.
 - The prototype uses HTTP inside Docker; a real system would use HTTPS everywhere.
@@ -131,16 +180,18 @@ All data is simulated by my own code; **no real patient data is used anywhere**.
 Full list: [`docs/assumptions.md`](docs/assumptions.md).
 
 ## Use of AI tools
-I used Claude (Anthropic's AI assistant) during this project, and I declare it here as the university requires.
-- **Code:** Claude wrote most of the code and automatic tests with me, step by step, and explained each part. This includes the model scorecard, which found the sensor-dropout weakness, the fix in ADR 4, the security door check and the carbon estimate. I ran everything on my own computer, reported problems, and checked the results.
-- **Design:** Claude produced the dashboard design (the observation-chart idea, colours and layout) and the design specification at my request.
-- **Documentation:** Claude filled in the requirements checklist, the test plan, the approaches comparison (`docs/approaches.md`), the model card and this README from my project's results, and drew the architecture diagram. I checked them against my own screenshots.
-- **Presentation:** Claude built the slides and speaker notes from the project's results at my request; I present them myself.
-- **My own work:** I set up and ran the system, Docker and GitHub on my computer, ran the tests, and chose the design direction (three colours, one patient at a time on the Ward Overview after a reference design, five patients per clinician). Screenshots 01 to 07 are made by the project's screenshot tool (`python -m tools.screenshots`); Claude ran it again on 3 December 2026 after the alert-lines change. Screenshots 08, 09 and 11 were made by Claude the same day from real runs of this code in its own workspace (the tests, the saved independent results and the door check).
-- **Model-selection correction and independent evaluation:** after a reviewer found that the model had been chosen using the test patients, Claude corrected the selection code (validation only), ran notebook 02 again and ran the independent evaluation on 120 new patients. I chose the tie rule that keeps gradient boosting (ADR 2).
-- **Backup demo video:** Claude recorded a 2-minute backup demo of the running system automatically, with captions, for use if the live demo fails.
-- **Audit:** at the end, at my request, Claude audited the whole project (code, health logic, security and documentation), fixed the problems it found and added a test for each; they are listed in `docs/progress-log.md`.
-- **Report:** I wrote the technical report myself. Claude explained concepts, gave feedback, suggested edits that I accepted or rejected, and, at my request, added the set-book references and citations, corrected a few sentences after the dashboard and the model evaluation changed, and shortened repeated sentences to fit the word limit.
+Declared here as the module guidance asks. I used Claude (Anthropic's AI assistant) in these areas:
+
+| Area | Claude's contribution | My contribution |
+|---|---|---|
+| Code and tests | Wrote most of the code and automated tests with me, step by step, explaining each part, including the model scorecard (which found the sensor-dropout weakness), the fix in ADR 4, the security door check and the carbon estimate. After a reviewer found that the model had been chosen using the test patients, corrected the selection code (validation only), ran notebook 02 again and ran the independent evaluation on 120 new patients. At the end, audited the whole project (code, health logic, security and documentation), fixed the problems it found and added a test for each (listed in `docs/progress-log.md`) | Set up and ran the system, Docker and GitHub on my computer; ran the tests; reported problems and checked the results; chose the tie rule that keeps gradient boosting (ADR 2) |
+| Dashboard design | Produced the design (the observation-chart idea, colours and layout) and the design specification | Chose the direction: three colours, one patient at a time on the Ward Overview after a reference design, five patients per clinician |
+| Documentation | Filled in the requirements checklist, the test plan, the approaches comparison (`docs/approaches.md`), the model card and this README from the project's results; drew the architecture diagram | Checked them against my own screenshots |
+| Screenshots and demo video | Ran the screenshot tool (`python -m tools.screenshots`) again for screenshots 01 to 07 on 3 December 2026, after the alert-lines change; made screenshots 08, 09 and 11 the same day from real runs of this code in its own workspace; recorded a 2-minute captioned backup demo of the running system, for use if the live demo fails | Took screenshot 10 (Docker running) on my own computer |
+| Presentation | Built the slides and speaker notes from the project's results | I present them myself |
+| Technical report | Explained concepts, gave feedback and suggested edits; at my request, added the set-book references and citations, corrected a few sentences after the dashboard and the model evaluation changed, and shortened repeated sentences to fit the word limit | Wrote the report; accepted or rejected each suggested edit |
+
+Every result comes from running the project's code (saved in `docs/results`), not from the AI tool. No real patient data was shared with it.
 
 ## References
 Harvard style: [`docs/report/references.md`](docs/report/references.md).
