@@ -47,7 +47,7 @@ On the 30 development patients, with one core sensor dead for 10 hours, recall s
 
 ## Known weak spots and limits
 - **The labels come from my own points rule**, modelled on NEWS2, applied to simulated true values. The model learns that rule, not real patient outcomes, and has not been checked by clinicians.
-- **Lower recall for patients with diabetes and high-risk patients**, as above.
+- **Lower recall for patients with diabetes** (0.940), and for Medium and High risk patients (0.968 and 0.969) than for Low risk (0.993), as above. All of these are simulated results.
 - **No skin-tone effect is simulated.** Real pulse oximeters over-estimate oxygen in people with darker skin (DHSC, 2024), so a real deployment could miss low SpO2 in those patients. This model cannot show or correct that.
 - **Not tested:** two sensors failing at once, glucose sensor failures, or patients outside the simulated ranges.
 
