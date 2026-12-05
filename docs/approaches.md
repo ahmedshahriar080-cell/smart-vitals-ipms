@@ -5,7 +5,7 @@ Two decisions are compared with my own measurements: which model labels the read
 **Which patients each number comes from.** The 150 simulated patients were split once by patient: 120 **learning** patients and 30 **held-out** patients. *Validation* numbers are out-of-fold predictions of the learning patients (4 folds; each patient is predicted by a model that never saw them). They are the only numbers used to choose. The 30 held-out patients were never trained on, but until 3 December 2026 their results were used to choose the model and to judge the alert rule, so they are **development** results. The **independent** result comes from 120 new patients, simulated after every decision was frozen and used once ([`results/independent_evaluation.md`](results/independent_evaluation.md)).
 
 ## Comparison 1: which model?
-Each model's Critical threshold was chosen on validation, to catch at least 93% of Critical readings there (the 0.90 target plus a margin).
+The recall target is 0.90. Each model's Critical threshold was chosen on validation: the highest threshold that catches at least 93% of Critical readings there (the target plus a safety margin), or the lowest threshold tried (0.05) if none does. Random forest (0.21) and logistic regression (0.13) reached the margin; gradient boosting did not, so it uses 0.05 and caught 92.5%, above the 0.90 target.
 
 | Criterion | A: Logistic regression | B: Random forest | C: Gradient boosting |
 |---|---|---|---|
