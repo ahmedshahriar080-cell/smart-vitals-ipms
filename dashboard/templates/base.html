@@ -100,7 +100,7 @@
  .count{display:inline-block;min-width:22px;text-align:center;border-radius:999px;padding:2px 7px;font-size:12px;font-weight:500;background:var(--badge);color:#fff}
  code.act{background:var(--tag-bg);border-radius:5px;padding:2px 7px;font-size:12px;color:var(--tag-ink)}
 
- /* NEWS2-style point bands, used by the board, the patient page and the key */
+ /* NEWS2-inspired point bands, used by the board, the patient page and the key */
  .p0{background:var(--p0)} .p1{background:var(--p1);box-shadow:inset 3px 0 0 var(--p1e);color:var(--p1-ink)} .p2{background:var(--p2);box-shadow:inset 3px 0 0 var(--p2e);color:var(--p2-ink)} .p3{background:var(--p3);box-shadow:inset 3px 0 0 var(--p3e);color:var(--p3-ink)}
  .pna{background:repeating-linear-gradient(135deg,var(--na-a) 0 6px,var(--na-b) 6px 12px);color:var(--muted)}
 
@@ -210,7 +210,7 @@
 <dialog class="dlg" id="howDlg" aria-labelledby="howTitle"><form method="dialog" class="dlg-in">
   <div class="dlg-head"><div><h2 id="howTitle">How Smart Vitals works</h2><p>Four ideas explain the Ward Overview and the Patient List.</p></div><button class="dlg-x" value="close" aria-label="Close">&times;</button></div>
   <ol class="how">
-    <li><div><b>Every reading gets points</b><p>Each of the five vitals scores 0 to 3 points on the NEWS2-style rule, the same rule that labelled the model's training data. The <strong>Score</strong> beside the patient (and on each card) is the total. A dashed score box means a vital is missing, so the real score may be higher.</p>
+    <li><div><b>Every reading gets points</b><p>Each of the five vitals scores 0 to 3 points on the NEWS2-inspired rule, the same rule that labelled the model's training data. The <strong>Score</strong> beside the patient (and on each card) is the total. A dashed score box means a vital is missing, so the real score may be higher.</p>
       <div class="eg"><span><i class="sw p1"></i>1 point</span><span><i class="sw p2"></i>2 points</span><span><i class="sw p3"></i>3 points</span><span>a plain number scores 0</span></div></div></li>
     <li><div><b>The model makes the decision</b><p>A machine-learning model reads all five vitals together and says Normal, Warning or Critical (the pill beside the patient and on each card). It can make a reading more serious than the points say, never less, and so can a patient's own alert limits.</p>
       <div class="eg"><span class="pill s-Normal">Normal</span><span class="pill s-Warning">Warning</span><span class="pill s-Critical">Critical</span></div></div></li>

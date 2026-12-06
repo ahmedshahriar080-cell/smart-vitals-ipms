@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% block title %}{{ pid }} · Smart Vitals{% endblock %}
 {% block head %}<style>
  /* Vital cards, as in the reference design: each tinted in its vital's own colour, with its icon and its trend as a wave.
-    Whether the value is normal is said by the value's colour (NEWS2-style points) and in words under it. */
+    Whether the value is normal is said by the value's colour (NEWS2-inspired points) and in words under it. */
  .vcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:6px}
  .vcard{position:relative;overflow:hidden;display:flex;flex-direction:column;min-height:176px;padding:16px 18px 0;border-radius:18px;border:1px solid color-mix(in srgb,var(--vc) 35%,var(--line));
   background:linear-gradient(150deg,color-mix(in srgb,var(--vc) 20%,transparent) 0%,transparent 62%),var(--surface);box-shadow:var(--shadow)}
@@ -54,7 +54,7 @@
 
 <div class="pgrid">
 <section class="panel">
- <div class="panel-head"><div><h2>Vitals trend (last {{ hours }} hour{{ 's' if hours|string != '1' }})</h2><p class="muted">The middle value of every few minutes, with a soft band from lowest to highest, on the NEWS2-style bands (light amber 1, amber 2, red 3). An amber or red dot means a Warning or Critical reading in those minutes, red lines are alerts, and this patient's own limits are dotted (warning) or dashed (critical).</p></div>
+ <div class="panel-head"><div><h2>Vitals trend (last {{ hours }} hour{{ 's' if hours|string != '1' }})</h2><p class="muted">The middle value of every few minutes, with a soft band from lowest to highest, on the NEWS2-inspired bands (light amber 1, amber 2, red 3). An amber or red dot means a Warning or Critical reading in those minutes, red lines are alerts, and this patient's own limits are dotted (warning) or dashed (critical).</p></div>
   <div class="seg">{% for h in ['1','6','12'] %}<a href="?hours={{ h }}" class="{{ 'on' if hours == h }}">{{ h }} h</a>{% endfor %}</div></div>
  <div class="panel-body"><img class="chart" src="{{ url_for('chart', pid=pid, hours=hours) }}" alt="Trend charts of each vital sign for patient {{ pid }}"></div>
 </section>

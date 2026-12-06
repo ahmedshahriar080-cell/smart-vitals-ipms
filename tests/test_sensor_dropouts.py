@@ -1,5 +1,4 @@
 """R9 and ADR 4: a sensor that stops working for a long time must not flood the clinician with false alarms."""
-import numpy as np
 
 from svitals.features import FEATURES, drop_vital
 from svitals.model_io import load_model

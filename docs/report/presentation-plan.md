@@ -2,15 +2,21 @@
 
 Ten minutes, live. Rehearse with a timer, and have a recorded demo ready in case something fails on the day.
 
-| Minutes | What | Show |
-|---|---|---|
-| 1 | MedLink's problem and your system in one sentence | Title slide |
-| 2 | Architecture and your two key decisions | Diagram, ADRs |
-| 4 | **Live demo:** readings arrive; a Critical reading raises an alert; a clinician cannot see another clinician's patient; a dropped reading causes no false alert; a threshold changed for one patient | The running system |
-| 2 | Results: the independent test on 120 new patients (run once), test results | Confusion matrix, test table |
-| 1 | Ethics, limitations, what you would do next | One slide |
+| Minutes | Slide | What | Show |
+|---|---|---|---|
+| 1 | 1 Project introduction | MedLink's problem, the aim and objectives, and the simulated-prototype scope | Title slide |
+| 1 | 2 System architecture | Edge (simulated sensors and phone), API, database, dashboard, three Docker containers | Architecture diagram |
+| 1 | 3 Intelligent system and machine learning | Simulated data, model comparison, why gradient boosting | Model table |
+| 2 | 4 Implementation and demonstration | Dashboard, alerts, sensor simulation and edge buffering; **live demo** (below) | The running system, backup video |
+| 1.5 | 5 Testing and evaluation | 79 automated tests, 40 access checks, the independent test on 120 new patients, confusion matrix | Confusion matrix |
+| 1 | 6 Security, ethics and privacy | Authentication, roles, privacy, fairness, human oversight | One slide |
+| 1 | 7 Sustainability and technical decisions | Carbon estimate, trade-offs | One slide |
+| 1 | 8 Limitations and future work | Simulated data, no clinical validation, next steps | One slide |
+| 0.5 | 9 Conclusion and questions | Findings, conclusion, questions | One slide |
 
-## The live demo, step by step (4 minutes)
+The deck has exactly 9 slides, with speaker notes. The live demo (about 2 minutes of the 10) sits on slide 4; the steps are below.
+
+## The live demo, step by step (2 to 4 minutes; do the first three steps if short of time)
 
 Before, on the day: about 15 minutes before the demo, start fresh with `docker compose down -v` then `docker compose up -d` (clean data: 2 hours of history, then 12 hours of live readings). Chrome on `localhost:8000`, signed in as dr_khan; a second terminal open in the project folder.
 

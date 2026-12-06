@@ -23,7 +23,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-# Clearly Critical on the NEWS2-style rule: fast pulse, low oxygen, low blood pressure, fever
+# Clearly Critical on the NEWS2-inspired rule: fast pulse, low oxygen, low blood pressure, fever
 CRITICAL = {"heart_rate": 132, "spo2": 88, "systolic_bp": 92, "diastolic_bp": 58, "temperature": 39.2}
 # Ordinary readings, except that the SpO2 sensor sends nothing
 DROPOUT = {"heart_rate": 76, "spo2": None, "systolic_bp": 122, "diastolic_bp": 78, "temperature": 36.8}

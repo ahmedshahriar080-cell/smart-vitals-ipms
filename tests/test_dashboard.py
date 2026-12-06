@@ -5,7 +5,7 @@ import threading
 from werkzeug.serving import make_server
 
 from dashboard.app import create_app as create_dashboard
-from tests.helpers import CRITICAL, NORMAL, PASSWORD, Rig
+from tests.helpers import CRITICAL, PASSWORD, Rig
 
 
 class Live:

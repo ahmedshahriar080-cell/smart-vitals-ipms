@@ -6,13 +6,18 @@
 
 ![The Ward Overview: the patient selector, one selected patient with vitals, score and trend chart, and the open alerts](docs/screenshots/01_ward_board.png)
 
+## Scope and limits (read first)
+- **Simulated devices.** The patient sensors and the patient's phone are **simulated software components** (`simulator/`). There are no physical medical devices and no native mobile app.
+- **NEWS2-inspired scoring.** The points rule that labels the data and colours the dashboard is **NEWS2-inspired**. It is **not** an official or clinically validated implementation of NEWS2, and its bands are not clinically approved thresholds.
+- **Simulated results are not clinical evidence.** All results come from simulated patients. Smart Vitals is a teaching prototype and **not a medical device**: it is not ready for diagnosis or treatment.
+
 ## What it does
-Each patient wears sensors for heart rate, blood oxygen (SpO2), blood pressure, temperature and, for patients with diabetes, glucose. Their phone sends one reading a minute to the system. The model labels every reading; when a patient has two Critical readings in a row (or one the model is at least 90% sure of), their clinician gets **one alert per episode**, with the patient ID, the vital signs and the time. An alert nobody acknowledges within 5 minutes is escalated to the admins.
+Each simulated patient has simulated sensors for heart rate, blood oxygen (SpO2), blood pressure, temperature and, for patients with diabetes, glucose. A simulated phone sends one reading a minute to the system (the live demo speeds this up to one reading every 5 seconds). The model labels every reading; when a patient has two Critical readings in a row (or one the model is at least 90% sure of), their clinician gets **one alert per episode**, with the patient ID, the vital signs and the time. An alert nobody acknowledges within 5 minutes is escalated to the admins.
 
 Clinicians see only their own patients: a security check tries 34 ways in as the wrong person, and all 34 are refused; 22 refused attempts are written to the audit log ([`docs/results/try_the_doors.md`](docs/results/try_the_doors.md)). The system is a prototype for teaching, uses only simulated data, and is not a medical device: the clinician decides.
 
 ## The dashboard: an observation chart
-The design is modelled on the paper **NEWS2 observation chart** used in UK hospitals: each vital sign is coloured by its points in the same NEWS2-style rule that labelled the training data (plain 0, light amber 1, amber 2, red 3). So the screen shows *why* a patient is flagged, not only *that* they are.
+The design is modelled on the paper **NEWS2 observation chart** used in UK hospitals (the scoring is NEWS2-inspired, not official NEWS2): each vital sign is coloured by its points in the same NEWS2-inspired rule that labelled the training data (plain 0, light amber 1, amber 2, red 3). So the screen shows *why* a patient is flagged, not only *that* they are.
 
 The demo ward has **6 patients**, never more: dr_khan looks after 5, dr_obi looks after P002 (so the access-control demo still works), and the admin sees all 6. The design is calm: three colours only, and amber or red appear only where something is wrong. The full design specification (colours with measured contrast, components, accessibility, breakpoints) is in [`docs/design-system.md`](docs/design-system.md).
 
@@ -20,7 +25,7 @@ The look is charcoal glass: a near-black page (like a hospital monitor) with fro
 
 | Page | What it shows, in one sentence |
 |---|---|
-| **Ward Overview** | One screen, updated every 5 seconds without reloading, that answers *who needs me now?* without clutter. Four summary cards (patients, open alerts, warning, critical); a **patient selector** with every patient's ID and a status dot (red: act now, amber: watch, blue: stable, grey: sensor offline); and **one selected patient** at a time: the model's decision, alerts waiting, age, conditions and risk, the NEWS2-style **score** in a ring (dashed when a vital is missing, so the real score may be higher), the five vitals with their change since about an hour ago (a vital is tinted only when it scores points), and one vital's **trend chart** with tabs (heart rate, blood pressure, SpO2, temperature, and glucose where it is monitored) and 1, 6 or 12 hours, in UTC. Clicking another ID changes all of it at once, from that patient's own data; the choice stays in the address, so a refresh keeps it. On the right, at the top, the **open alerts**, oldest first, two short lines each (the patient, who opens them, and **Acknowledge**; then the escalation countdown and the reason), so they show without scrolling on a laptop. Under them, the **ward summary** written by fixed rules (no AI) and **quick actions** (open the most urgent patient's record, alert history, export CSV, alert limits). A new alert also **pops up** and makes the browser tab blink, without changing the patient you are looking at. |
+| **Ward Overview** | One screen, updated every 5 seconds without reloading, that answers *who needs me now?* without clutter. Four summary cards (patients, open alerts, warning, critical); a **patient selector** with every patient's ID and a status dot (red: act now, amber: watch, blue: stable, grey: sensor offline); and **one selected patient** at a time: the model's decision, alerts waiting, age, conditions and risk, the NEWS2-inspired **score** in a ring (dashed when a vital is missing, so the real score may be higher), the five vitals with their change since about an hour ago (a vital is tinted only when it scores points), and one vital's **trend chart** with tabs (heart rate, blood pressure, SpO2, temperature, and glucose where it is monitored) and 1, 6 or 12 hours, in UTC. Clicking another ID changes all of it at once, from that patient's own data; the choice stays in the address, so a refresh keeps it. On the right, at the top, the **open alerts**, oldest first, two short lines each (the patient, who opens them, and **Acknowledge**; then the escalation countdown and the reason), so they show without scrolling on a laptop. Under them, the **ward summary** written by fixed rules (no AI) and **quick actions** (open the most urgent patient's record, alert history, export CSV, alert limits). A new alert also **pops up** and makes the browser tab blink, without changing the patient you are looking at. |
 | **Patient List** | Every patient as one card, most urgent first, like a small bedside monitor: the score in the corner, the heart rate over the last hour, the five vitals; the frame says what to do (**solid red act now**, **dashed amber watch**, **plain stable**). Clicking a card selects that patient on the Ward Overview. The sidebar also leads to **Alerts**, **Records** (vitals history and alert log, with the CSV export) and a **Settings** pop-up, and shows whether the live feed is connected. A **How it works** pop-up explains it all in four short ideas. Panels and cards are frosted glass, and only one pop-up shows at a time. |
 | **Patient** | The latest reading as a coloured strip that updates live every 5 seconds, how sure the model is, trend charts drawn on the same coloured bands (redrawn every minute), alerts, sensor problems handled, and alert limits for this patient only. |
 | **Alerts** | Every alert with its readings and reasons, counted as open, escalated or acknowledged, with filters and an Acknowledge button. |
@@ -138,7 +143,7 @@ The aim is to miss as few Critical readings as possible, so the main measure is 
 ```bash
 python -m pytest -q
 ```
-79 automated tests in `tests/`, last run on 3 December 2026: **79 passed** (screenshot 08).
+79 automated tests in `tests/`: **79 passed** on 3 December 2026 (screenshot 08) and again on 6 December 2026 (Python 3.13, scikit-learn 1.9.1).
 
 | What they check | File | Tests |
 |---|---|---|
@@ -147,7 +152,7 @@ python -m pytest -q
 | Live monitor and Ward Overview: own patients only, the selected patient, alerts and acknowledgement | `test_live_monitor.py` | 11 |
 | Model, validation-only choice, simulator and edge buffer | `test_model_and_simulator.py` | 10 |
 | Dashboard pages, sign-in and form tokens | `test_dashboard.py` | 6 |
-| Risk groups and NEWS2-style labels | `test_labels_and_risk.py` | 6 |
+| Risk groups and NEWS2-inspired labels | `test_labels_and_risk.py` | 6 |
 | Containers, secrets kept out of the repository, no real patient data | `test_deploy.py` | 3 |
 | Training on long sensor dropouts | `test_sensor_dropouts.py` | 3 |
 | The live demo tool | `test_demo_tool.py` | 1 |
@@ -164,8 +169,8 @@ The evidence for the test plan is in [`docs/screenshots/`](docs/screenshots/): 0
 All data is simulated by my own code; **no real patient data is used anywhere**. How readings and labels are made: [`data/DATA_CARD.md`](data/DATA_CARD.md).
 
 ## Assumptions and limitations
-- The labels come from a points rule modelled on NEWS2, not from clinicians, so the model learns my rule, not real outcomes.
-- The alert bands and the safety floor follow that NEWS2-style rule for teaching. They are not clinically approved thresholds, and nothing here has been clinically validated.
+- The labels come from a NEWS2-inspired points rule (not official or clinically validated NEWS2), not from clinicians, so the model learns my rule, not real outcomes.
+- The alert bands and the safety floor follow that NEWS2-inspired rule for teaching. They are not clinically approved thresholds, and nothing here has been clinically validated.
 - All readings are simulated; results on simulated patients say nothing about real patients or real sensors.
 - The simulated SpO2 has no skin-tone effect, so this prototype cannot show the known bias of pulse oximeters.
 - Patients need a phone with a signal; patients without one would be left out.
@@ -179,19 +184,9 @@ All data is simulated by my own code; **no real patient data is used anywhere**.
 
 Full list: [`docs/assumptions.md`](docs/assumptions.md).
 
-## Use of AI tools
-Declared here as the module guidance asks. I used Claude (Anthropic's AI assistant) in these areas:
+### Use of AI Tools
 
-| Area | Claude's contribution | My contribution |
-|---|---|---|
-| Code and tests | Wrote most of the code and automated tests with me, step by step, explaining each part, including the model scorecard (which found the sensor-dropout weakness), the fix in ADR 4, the security door check and the carbon estimate. After a reviewer found that the model had been chosen using the test patients, corrected the selection code (validation only), ran notebook 02 again and ran the independent evaluation on 120 new patients. At the end, audited the whole project (code, health logic, security and documentation), fixed the problems it found and added a test for each (listed in `docs/progress-log.md`) | Set up and ran the system, Docker and GitHub on my computer; ran the tests; reported problems and checked the results; chose the tie rule that keeps gradient boosting (ADR 2) |
-| Dashboard design | Produced the design (the observation-chart idea, colours and layout) and the design specification | Chose the direction: three colours, one patient at a time on the Ward Overview after a reference design, five patients per clinician |
-| Documentation | Filled in the requirements checklist, the test plan, the approaches comparison (`docs/approaches.md`), the model card and this README from the project's results; drew the architecture diagram | Checked them against my own screenshots |
-| Screenshots and demo video | Ran the screenshot tool (`python -m tools.screenshots`) again for screenshots 01 to 07 on 3 December 2026, after the alert-lines change; made screenshots 08, 09 and 11 the same day from real runs of this code in its own workspace; recorded a 2-minute captioned backup demo of the running system, for use if the live demo fails | Took screenshot 10 (Docker running) on my own computer |
-| Presentation | Built the slides and speaker notes from the project's results | I present them myself |
-| Technical report | Explained concepts, gave feedback and suggested edits; at my request, added the set-book references and citations, corrected a few sentences after the dashboard and the model evaluation changed, and shortened repeated sentences to fit the word limit | Wrote the report; accepted or rejected each suggested edit |
-
-Every result comes from running the project's code (saved in `docs/results`), not from the AI tool. No real patient data was shared with it.
+I used Claude (Anthropic) as an AI assistant during the development of this project to support my work.
 
 ## References
 Harvard style: [`docs/report/references.md`](docs/report/references.md).

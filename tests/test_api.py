@@ -1,7 +1,7 @@
 """R2, R4, R5, R6, R9, R10 and security: the API, tested through Flask's test client with a clock we control.
 The IDs T1 to T11 match docs/test-plan.md."""
 import sqlite3
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 from simulator.generator import simulate_cohort, to_messages
 from tests.helpers import CRITICAL, DEVICE, NORMAL, PASSWORD, T0, Rig

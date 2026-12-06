@@ -11,7 +11,7 @@ A short, honest description of what the model is for, how well it works, for who
 
 ## Intended use
 - **Use:** flag possible deterioration in adults monitored at home, so that a **clinician reviews the patient**. It is decision support: the clinician decides. It is a teaching prototype, **not a medical device**.
-- **Not for:** diagnosis or treatment decisions; real patients (it has never seen real data); children or pregnant women (the labels follow NEWS2-style adult ranges); patients without a working wearable and phone.
+- **Not for:** diagnosis or treatment decisions; real patients (it has never seen real data); children or pregnant women (the labels follow NEWS2-inspired adult ranges); patients without a working wearable and phone.
 
 ## How well it works
 **Independent result:** 120 new simulated patients (71,069 readings, 2,826 truly Critical), made after every decision was frozen and run once (`docs/results/independent_evaluation.md`). "System" means the model plus the safety floor, as in the live API.

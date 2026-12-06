@@ -540,7 +540,7 @@ def patient_view(info, latest, series, ages, hour_ago, recent, at):
 
 
 def build_board(data):
-    """Turns the API's /monitor answer into rows for the Ward Overview and Patient List. Each vital gets its NEWS2-style points
+    """Turns the API's /monitor answer into rows for the Ward Overview and Patient List. Each vital gets its NEWS2-inspired points
     (0 to 3) from the same rule that labelled the training data, so the colours show why a patient is flagged."""
     at = datetime.fromisoformat(data["at"])
     rows, offline = [], []
@@ -700,7 +700,7 @@ def alert_banner(data):
 
 
 CHART = {k: _THEME[k] for k in ("bg", "ink", "muted", "grid", "main", "second")}           # from _theme.html, so the chart matches the pages
-BAND = {int(k): tuple(v) for k, v in _THEME["band"].items()}     # NEWS2-style points 1, 2, 3: colour and strength, as on the board
+BAND = {int(k): tuple(v) for k, v in _THEME["band"].items()}     # NEWS2-inspired points 1, 2, 3: colour and strength, as on the board
 
 
 def shade_bands(ax, name):
@@ -757,7 +757,7 @@ def period_text(start, end):
 
 def draw_panel(ax, main, second, readings, times, alert_times, slot_s, limits, title=True):
     """One vital on one panel: the middle value of every few minutes, its lowest to highest band, Warning and Critical
-    dots, the patient's own limits, alert times and the NEWS2-style background bands."""
+    dots, the patient's own limits, alert times and the NEWS2-inspired background bands."""
     ax.set_facecolor(CHART["bg"])
     for side, s in ax.spines.items():
         s.set_color(CHART["grid"])
@@ -829,8 +829,8 @@ def draw_chart(pid, readings, alerts, limits):
         ax.set_facecolor(CHART["bg"])
     legend = [Line2D([], [], color=CHART["main"], lw=1.6, label="Middle value of every few minutes"),
               Patch(color=CHART["main"], alpha=0.12, label="Lowest to highest value"),
-              Patch(color=BAND[1][0], alpha=0.35, label="NEWS2-style points 1 or 2 (background)"),
-              Patch(color=BAND[3][0], alpha=0.35, label="NEWS2-style points 3 (background)"),
+              Patch(color=BAND[1][0], alpha=0.35, label="NEWS2-inspired points 1 or 2 (background)"),
+              Patch(color=BAND[3][0], alpha=0.35, label="NEWS2-inspired points 3 (background)"),
               Line2D([], [], ls="", marker="o", ms=6, color=STATUS_COLOUR["Warning"], label="A Warning reading in those minutes"),
               Line2D([], [], ls="", marker="o", ms=6, color=STATUS_COLOUR["Critical"], label="A Critical reading in those minutes"),
               Line2D([], [], color=STATUS_COLOUR["Critical"], alpha=0.6, lw=1.2, label="Alert raised"),
