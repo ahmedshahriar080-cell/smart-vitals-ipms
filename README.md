@@ -186,7 +186,7 @@ Full list: [`docs/assumptions.md`](docs/assumptions.md).
 
 ### Use of AI Tools
 
-I used Claude (Anthropic) as an AI assistant during the development of this project to support my work.
+Claude (Anthropic) was used as an AI assistant during the development of this project to provide support with the work.
 
 ## References
 Harvard style: [`docs/report/references.md`](docs/report/references.md).

@@ -1,20 +1,21 @@
 # Presentation and demonstration plan (Output 6, LO4)
 
-Ten minutes, live. Rehearse with a timer, and have a recorded demo ready in case something fails on the day.
+Ten minutes, live. Rehearse with a timer, and have the recorded demo video ready.
 
 | Minutes | Slide | What | Show |
 |---|---|---|---|
-| 1 | 1 Project introduction | MedLink's problem, the aim and objectives, and the simulated-prototype scope | Title slide |
+| 0.8 | 1 Introduction | MedLink's problem, the aim, and the simulated-prototype scope | Title slide |
 | 1 | 2 System architecture | Edge (simulated sensors and phone), API, database, dashboard, three Docker containers | Architecture diagram |
-| 1 | 3 Intelligent system and machine learning | Simulated data, model comparison, why gradient boosting | Model table |
-| 2 | 4 Implementation and demonstration | Dashboard, alerts, sensor simulation and edge buffering; **live demo** (below) | The running system, backup video |
-| 1.5 | 5 Testing and evaluation | 79 automated tests, 40 access checks, the independent test on 120 new patients, confusion matrix | Confusion matrix |
-| 1 | 6 Security, ethics and privacy | Authentication, roles, privacy, fairness, human oversight | One slide |
-| 1 | 7 Sustainability and technical decisions | Carbon estimate, trade-offs | One slide |
-| 1 | 8 Limitations and future work | Simulated data, no clinical validation, next steps | One slide |
-| 0.5 | 9 Conclusion and questions | Findings, conclusion, questions | One slide |
+| 1 | 3 Machine learning | Simulated data, model comparison, why gradient boosting | Three model cards |
+| 1.2 | 4 Implementation | Ward Overview, alerts, one alert per episode, acknowledgement and escalation | Dashboard screenshot |
+| 1.7 | 5 Testing and evaluation | Independent test on 120 new patients, 79 tests; sensor dropouts, network outage, alert reduction | Confusion matrix |
+| 1 | 6 Security, ethics and privacy | Login, roles, privacy, fairness, human oversight, known gaps | Six cards |
+| 0.8 | 7 Sustainability and technical decisions | Carbon estimate and the main trade-offs | Carbon chart |
+| 0.7 | 8 Limitations and future work | Simulated data, no clinical validation, next steps | Two lists |
+| 2.5 | 9 Conclusion and demonstration | Findings, then the recorded demo video | Video |
+| 0.3 | 10 Thank you | Close | Closing slide |
 
-The deck has exactly 9 slides, with speaker notes. The live demo (about 2 minutes of the 10) sits on slide 4; the steps are below.
+The deck has exactly 10 slides, with speaker notes, following the brief's order: introduction, architecture, machine learning, implementation, testing, security and ethics, sustainability and decisions, limitations and future work, conclusion and demonstration. Slide 9 plays the recorded demo video (about 2 of the 10 minutes), which the presenter inserts into the slide before presenting; the steps below are what the video should show, and can also be run live.
 
 ## The live demo, step by step (2 to 4 minutes; do the first three steps if short of time)
 
@@ -26,6 +27,6 @@ Before, on the day: about 15 minutes before the demo, start fresh with `docker c
 4. **Wrong clinician refused.** Go to `localhost:8000/patient/P002` (dr_obi's patient): refused. Then say that the door check proves it 34 of 34 times (screenshot 11).
 5. **Every patient, and a limit for one** (if time): open **Patient List** in the sidebar: one card per patient, most urgent first. On P005's full record, set SpO2 *Warning below* to 94 and save; or click **Export CSV** under *Quick actions*: the CSV holds only Dr Khan's 5 patients, and the export is in the audit log.
 
-If P005 already has an open alert, the tool says so: acknowledge it, or run `python -m tools.demo critical P006`. If anything fails, play the 2-minute backup recording.
+If P005 already has an open alert, the tool says so: acknowledge it, or run `python -m tools.demo critical P006`. If a live run fails, play the demo video on slide 9.
 
 **Questions to prepare for:** Why this model? Why this edge/cloud split? What happens when the network drops? How do you know an alert is not missed? Is any real patient data used?
