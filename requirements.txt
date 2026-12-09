@@ -1,11 +1,13 @@
-numpy
-pandas>=2.0
-scikit-learn>=1.3
-matplotlib
-joblib
+# Development and test environment. Pinned to the versions used for the passing test run
+# (79 passed; Python 3.13, 9 December 2026). jupyter was not part of that run, so it is left unpinned.
+numpy==2.5.3
+pandas==3.0.5
+scikit-learn==1.9.1
+matplotlib==3.11.2
+joblib==1.6.0
 jupyter
-pytest
-flask>=3.0
-PyJWT>=2.8
-requests>=2.31
-tabulate
+pytest==9.1.1
+flask==3.1.3
+PyJWT==2.15.0
+requests==2.34.2
+tabulate==0.10.0
