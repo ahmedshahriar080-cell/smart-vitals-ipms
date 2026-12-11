@@ -94,6 +94,23 @@ python -m tools.demo dropout             # live demo: P006's SpO2 sensor goes si
 
 The reasons for the main choices are recorded as decision records in [`docs/adr/`](docs/adr/): the first model (ADR 1), the final model and its threshold (ADR 2), the alert rule and edge buffer (ADR 3), and training the model on long sensor dropouts (ADR 4).
 
+## Repository structure
+| Folder or file | Purpose |
+|---|---|
+| [`app/`](app/) | Flask API: receives and cleans readings, runs the model, applies the alert rule, controls access and stores data in SQLite; also the database seed script |
+| [`dashboard/`](dashboard/) | Flask web dashboard for clinicians and admins: templates, styles, fonts and page logic |
+| [`simulator/`](simulator/) | Simulated sensors and patient phones, including faults, network outages and the edge buffer |
+| [`src/svitals/`](src/svitals/) | Shared library used by the API, tools and notebooks: risk groups, cleaning, features, NEWS2-inspired labels, alert rule and model training |
+| [`models/`](models/) | The trained gradient boosting model (`model.joblib`) and its settings (`model.json`) |
+| [`data/`](data/) | Simulated patients and readings (training and demo data) and the data card |
+| [`notebooks/`](notebooks/) | Jupyter notebooks: first model, model comparison, and alert policy with the network-outage test |
+| [`tools/`](tools/) | Command-line tools: retraining, independent evaluation, scorecard, security check, carbon estimate, screenshots and the live demo |
+| [`tests/`](tests/) | 79 automated pytest tests for the API, dashboard, model, simulator, alerts and deployment |
+| [`docs/`](docs/) | Architecture diagram, decision records (ADRs), model card, results, screenshots, test plan, requirements checklist, ethics and security checklist, progress log and report material |
+| `Dockerfile`, `docker-compose.yml` | Container image and the three-service setup (API, dashboard, simulator) |
+| `requirements.txt`, `requirements-app.txt` | Pinned dependencies for development and for the Docker image |
+| `.env.example` | Template for the private `.env` file (secret keys and demo password); `.env` itself is never committed |
+
 ## Database
 SQLite, one file: `data/smartvitals.db` (in Docker, the `vitals-data` volume). Git ignores it. `python -m app.seed` creates it with 9 tables:
 
