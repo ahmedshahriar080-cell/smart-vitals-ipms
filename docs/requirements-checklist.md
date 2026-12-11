@@ -31,4 +31,4 @@ Every requirement and required output from the assessment brief, in the brief's 
 
 **Status on 3 December 2026.** Outputs are ticked only where the evidence is in place.
 - **Output 4:** screenshots 09 (the independent results) and 10 (the final version running in Docker on my computer, 5 December 2026) are in the folder.
-- **Output 6:** the slides, demo plan and demo tool are ready, but the presentation has not been given yet.
+- **Output 6:** the presentation and demonstration were given on 7 December 2026: 10 slides with an embedded demo video recorded from the running system (docs/report/presentation-plan.md).
