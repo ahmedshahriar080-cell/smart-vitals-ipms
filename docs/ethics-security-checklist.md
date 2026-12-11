@@ -36,8 +36,6 @@ Who Smart Vitals could harm or leave out, and what the design does about it. Eve
 ### Sustainability and society
 - [x] **Computing used:** see [`carbon.md`](results/carbon.md). Training takes about a minute, once when the Docker image is built or when the scikit-learn version changes.
 - [x] **Who could be left out:** patients without a wearable, smartphone or signal; see the societal row above.
-- [x] **AI use declared** in the README.
-
 ## If Smart Vitals were real
 
 | Rule | What it asks | Where this project stands |
